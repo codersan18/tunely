@@ -19,8 +19,9 @@ export const PLACE = {
 const PAGE = 200;
 const MIN_SECONDS = 30; // shorter files are ringtones, notification sounds and voice notes
 
-// Android gives milliseconds (the docs say seconds): no song is 10 hours long, so tell them apart.
-const toSeconds = (d) => (!d ? 0 : d > 36000 ? d / 1000 : d);
+// Android's media store always gives milliseconds (the docs say seconds). Guessing the unit from
+// the size let sub-36 s ringtones through the MIN_SECONDS filter with hours-long lengths.
+const toSeconds = (d) => (d > 0 ? d / 1000 : 0);
 
 const fromPermission = (p) => (p.granted ? 'granted' : p.canAskAgain ? 'needs-permission' : 'denied');
 

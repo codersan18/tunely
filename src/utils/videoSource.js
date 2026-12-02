@@ -15,7 +15,9 @@ export const PLACE = {
 };
 
 const PAGE = 200;
-const toSeconds = (d) => (!d ? 0 : d > 36000 ? d / 1000 : d); // Android gives milliseconds
+// Android's media store always gives milliseconds (the docs say seconds). Guessing the unit from
+// the size made every clip under 36 s show as hours long (15 s = 15000 "s" = 4:10:00).
+const toSeconds = (d) => (d > 0 ? d / 1000 : 0);
 const fromPermission = (p) => (p.granted ? 'granted' : p.canAskAgain ? 'needs-permission' : 'denied');
 
 /** 'granted' | 'needs-permission' | 'denied' */
