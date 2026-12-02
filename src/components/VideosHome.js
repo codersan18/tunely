@@ -4,9 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { useVideos } from '../context/VideosContext';
 import { PLACE } from '../utils/videoSource';
-import VideoThumb from './VideoThumb';
 
-// Home → Videos: the video folders, like MX Player. Tapping one opens VideoFolder.
+// Home → Videos: the video folders (a folder icon each, no thumbnails). Tapping one opens VideoFolder.
 export default function VideosHome({ navigation }) {
   const { supported, access, videos, folders, loading, error, start, allow, refresh, pickFolder } = useVideos();
   useEffect(() => { start(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -49,9 +48,8 @@ export default function VideosHome({ navigation }) {
       {folders.map((f) => (
         <Pressable key={f.name} onPress={() => navigation.navigate('VideoFolder', { folder: f.name })}
           style={({ pressed }) => [styles.folder, pressed && { opacity: 0.6 }]} accessibilityRole="button">
-          <View>
-            <VideoThumb video={f.videos[0]} width={112} height={64} />
-            <View style={styles.folderIcon}><Ionicons name="folder" size={14} color="#fff" /></View>
+          <View style={styles.folderIcon}>
+            <Ionicons name="folder" size={40} color={colors.accent} />
           </View>
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={styles.folderName}>{f.name}</Text>
@@ -73,7 +71,7 @@ const styles = StyleSheet.create({
   count: { color: colors.textMuted, fontSize: 13 },
   note: { color: colors.textMuted, fontSize: 14, textAlign: 'center', padding: 24 },
   folder: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 8 },
-  folderIcon: { position: 'absolute', left: 4, top: 4, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 4, padding: 2 },
+  folderIcon: { width: 56, height: 56, borderRadius: 12, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   folderName: { color: colors.text, fontSize: 15, fontWeight: '700' },
   folderSub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
 });
