@@ -16,12 +16,13 @@ import {
   getBrightness, setBrightness, restoreBrightness, getVolume, setVolume, landscape, portrait, CAN_ROTATE, DIM_WITH_OVERLAY,
 } from '../utils/videoControls';
 import { parseSubtitles, cueAt } from '../utils/subtitles';
-import { readTextFile } from '../utils/textFile';
+import { readTextFile, readSiblingText } from '../utils/textFile';
 
 // A video player like MX Player:
 // - swipe up/down on the left half: brightness; on the right half: volume (a level bar shows on that side)
 // - swipe sideways: seek; double-tap the left/right side: back/forward; tap: show/hide controls
-// - captions: the video's own subtitle tracks, or a .srt / .vtt file (size, color, background, delay)
+// - captions: the video's own subtitle tracks, a .srt / .vtt with the same name next to the video
+//   (loaded by itself), or one picked (size, color, background, delay)
 // - settings panel: speed, fit / zoom / stretch, audio track, repeat, gestures, background play
 // - lock (taps and swipes off), turn the screen
 // - carries on where each video was stopped; next/previous in the folder; plays the next one at the end
@@ -54,7 +55,7 @@ function Chips({ options, value, onPick }) {
       {options.map(([v, label]) => (
         <Pressable key={String(v)} onPress={() => onPick(v)} style={[styles.chip, value === v && styles.chipOn]}
           accessibilityState={{ selected: value === v }}>
-          <Text style={[styles.chipText, value === v && { color: colors.bg }]}>{label}</Text>
+          <Text style={[styles.chipText, value === v && { color: colors.onAccent }]}>{label}</Text>
         </Pressable>
       ))}
     </View>
@@ -92,9 +93,16 @@ function LevelBar({ kind, value, insets }) {
 }
 
 export default function VideoPlayerScreen({ route, navigation }) {
-  const { folder, index: startIndex = 0 } = route.params || {};
-  const { folders, positionOf, savePosition } = useVideos();
-  const list = useMemo(() => folders.find((f) => f.name === folder)?.videos || [], [folders, folder]);
+  // Plays `ids` in that order (a sorted folder, search results, Continue watching), else the folder.
+  const { folder, ids, index: startIndex = 0 } = route.params || {};
+  const { folders, videos: allVideos, positionOf, savePosition } = useVideos();
+  const list = useMemo(() => {
+    if (ids?.length) {
+      const byId = new Map((allVideos || []).map((v) => [v.id, v]));
+      return ids.map((id) => byId.get(id)).filter(Boolean);
+    }
+    return folders.find((f) => f.name === folder)?.videos || [];
+  }, [folders, folder, ids, allVideos]);
   const [index, setIndex] = useState(startIndex);
   const video = list[index];
   const { isPlaying: musicPlaying, pause: pauseMusic } = usePlayer();
@@ -168,12 +176,20 @@ export default function VideoPlayerScreen({ route, navigation }) {
     setSubFile(null); setShowFile(false); setSubDelay(0); setSubTracks([]); setSubTrack(null); setAudioTracks([]); setAudioTrack(null);
     if (!video) return;
     let gone = false;
-    AsyncStorage.getItem(SUBS_KEY + video.id).then((raw) => {
-      if (gone || !raw) return;
-      const { name, text } = JSON.parse(raw);
-      const cues = parseSubtitles(text);
-      if (cues.length) { setSubFile({ name, cues }); setShowFile(true); }
-    }).catch(() => {});
+    (async () => {
+      // A subtitle file picked for this video before, or else one next to it with the same name.
+      let saved = null;
+      try { saved = JSON.parse((await AsyncStorage.getItem(SUBS_KEY + video.id)) || 'null'); } catch (e) { /* none */ }
+      if (!saved) {
+        for (const ext of ['srt', 'vtt', 'SRT']) {
+          const text = await readSiblingText(video.uri, ext);
+          if (text) { saved = { name: `${video.filename.replace(/\.[^.]+$/, '')}.${ext.toLowerCase()}`, text }; break; }
+        }
+      }
+      if (gone || !saved) return;
+      const cues = parseSubtitles(saved.text);
+      if (cues.length) { setSubFile({ name: saved.name, cues }); setShowFile(true); }
+    })();
     return () => { gone = true; };
   }, [video?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEventListener(player, 'statusChange', ({ status }) => {
@@ -511,8 +527,8 @@ export default function VideoPlayerScreen({ route, navigation }) {
                 <Text style={styles.toolText}>{fit.label}</Text>
               </Pressable>
               <Pressable onPress={() => setPanel('captions')} style={[styles.tool, captionsOn && styles.toolOn]} accessibilityLabel="Captions">
-                <Ionicons name={captionsOn ? 'text' : 'text-outline'} size={18} color={captionsOn ? colors.bg : '#fff'} />
-                <Text style={[styles.toolText, captionsOn && { color: colors.bg }]}>CC</Text>
+                <Ionicons name={captionsOn ? 'text' : 'text-outline'} size={18} color={captionsOn ? colors.onAccent : '#fff'} />
+                <Text style={[styles.toolText, captionsOn && { color: colors.onAccent }]}>CC</Text>
               </Pressable>
               {CAN_ROTATE && (
                 <Pressable onPress={() => { if (rotated) portrait(); else landscape(); setRotated(!rotated); showControls(); }}
@@ -623,7 +639,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   msg: { color: '#fff', fontSize: 15, marginBottom: 16 },
   pill: { backgroundColor: colors.accent, borderRadius: 20, paddingHorizontal: 20, paddingVertical: 10 },
-  pillText: { color: colors.bg, fontWeight: '800' },
+  pillText: { color: colors.onAccent, fontWeight: '800' },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 16, paddingBottom: 12, backgroundColor: 'rgba(0,0,0,0.45)' },
   title: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '700' },
   middle: { flexDirection: 'row', alignItems: 'center', gap: 44 },

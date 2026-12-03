@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { View, Text, Pressable, StyleSheet, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -9,12 +10,26 @@ import VideoThumb, { videoTime } from '../components/VideoThumb';
 import Sheet, { SheetItem } from '../components/Sheet';
 import { EDITOR_SUPPORTED, VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
 
-// One video folder: its videos (newest first), how far each was watched, and per video: play,
+const SORTS = [
+  { key: 'newest', label: 'Newest first', icon: 'time-outline', by: (a, b) => (b.modified || 0) - (a.modified || 0) },
+  { key: 'oldest', label: 'Oldest first', icon: 'hourglass-outline', by: (a, b) => (a.modified || 0) - (b.modified || 0) },
+  { key: 'name', label: 'Name (A–Z)', icon: 'text-outline', by: (a, b) => a.filename.localeCompare(b.filename, undefined, { numeric: true, sensitivity: 'base' }) },
+  { key: 'longest', label: 'Longest first', icon: 'film-outline', by: (a, b) => (b.duration || 0) - (a.duration || 0) },
+  { key: 'shortest', label: 'Shortest first', icon: 'timer-outline', by: (a, b) => (a.duration || 0) - (b.duration || 0) },
+];
+const SORT_KEY = 'viberoom:video-sort:v1';
+
+// One video folder: its videos (sorted as chosen, remembered), how far each was watched, and per video: play,
 // edit (trim / cut / mute / rotate), or turn its sound into a song (the audio editor).
 export default function VideoFolderScreen({ route, navigation }) {
   const { folder } = route.params;
   const { folders, positionOf } = useVideos();
-  const list = folders.find((f) => f.name === folder)?.videos || [];
+  const [sort, setSort] = useState('newest');
+  const [sortMenu, setSortMenu] = useState(false);
+  useEffect(() => { AsyncStorage.getItem(SORT_KEY).then((v) => { if (SORTS.some((x) => x.key === v)) setSort(v); }).catch(() => {}); }, []);
+  const chooseSort = (v) => { setSort(v); setSortMenu(false); AsyncStorage.setItem(SORT_KEY, v).catch(() => {}); };
+  const sortInfo = SORTS.find((x) => x.key === sort);
+  const list = useMemo(() => [...(folders.find((f) => f.name === folder)?.videos || [])].sort(sortInfo.by), [folders, folder, sortInfo]);
   const [progress, setProgress] = useState({});
   const [open, setOpen] = useState(null);
 
@@ -32,7 +47,7 @@ export default function VideoFolderScreen({ route, navigation }) {
     return () => { alive = false; };
   }, [list.length, positionOf])); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const play = (i) => navigation.navigate('VideoPlayer', { folder, index: i });
+  const play = (i) => navigation.navigate('VideoPlayer', { folder, ids: list.map((v) => v.id), index: i });
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -41,6 +56,10 @@ export default function VideoFolderScreen({ route, navigation }) {
           <Ionicons name="chevron-back" size={28} color={colors.text} />
         </Pressable>
         <Text numberOfLines={1} style={styles.h1}>{folder}</Text>
+        <Pressable onPress={() => setSortMenu(true)} hitSlop={8} style={styles.sortBtn} accessibilityLabel={`Sort: ${sortInfo.label}`}>
+          <Ionicons name="swap-vertical" size={16} color={colors.text} />
+          <Text style={styles.sortText}>{sortInfo.label}</Text>
+        </Pressable>
       </View>
       <FlatList
         data={list}
@@ -63,6 +82,13 @@ export default function VideoFolderScreen({ route, navigation }) {
           </Pressable>
         )}
       />
+      <Sheet visible={sortMenu} onClose={() => setSortMenu(false)}>
+        <Text style={styles.sheetTitle}>Sort by</Text>
+        {SORTS.map((x) => (
+          <SheetItem key={x.key} icon={x.icon} label={x.label} color={sort === x.key ? colors.accent : colors.text} onPress={() => chooseSort(x.key)}
+            right={sort === x.key ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null} />
+        ))}
+      </Sheet>
       <Sheet visible={!!open} onClose={() => setOpen(null)}>
         {!!open && (
           <>
@@ -91,6 +117,8 @@ const styles = StyleSheet.create({
   h1: { flex: 1, color: colors.text, fontSize: 22, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   name: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 16, backgroundColor: colors.surfaceHigh, paddingHorizontal: 12, paddingVertical: 6 },
+  sortText: { color: colors.text, fontSize: 12, fontWeight: '700' },
   sub: { color: colors.textMuted, fontSize: 12, marginTop: 4 },
   note: { color: colors.textMuted, textAlign: 'center', padding: 24 },
   sheetTitle: { color: colors.text, fontSize: 16, fontWeight: '800', paddingHorizontal: 20, paddingBottom: 8 },

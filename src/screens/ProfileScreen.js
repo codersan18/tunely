@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { useLibrary } from '../context/LibraryContext';
+import { useLocalMusic } from '../context/LocalMusicContext';
 import { useProfiles } from '../context/ProfilesContext';
 import ProfileAvatar from '../components/ProfileAvatar';
 import ProfileEditor from '../components/ProfileEditor';
@@ -38,7 +39,8 @@ function Link({ icon, title, sub, onPress }) {
 export default function ProfileScreen({ navigation }) {
   const { user, signOut } = useAuth();
   const { profile, profiles, switchProfile } = useProfiles();
-  const { liked, playlists, downloadedTracks } = useLibrary();
+  const { liked, playlists } = useLibrary();
+  const { tracks: phoneSongs } = useLocalMusic();
   const [editing, setEditing] = useState(false);
 
   const logOut = () => confirmAction(
@@ -49,7 +51,7 @@ export default function ProfileScreen({ navigation }) {
   );
 
   return (
-    <LinearGradient colors={['#123528', colors.bg]} locations={[0, 0.45]} style={{ flex: 1 }}>
+    <LinearGradient colors={[colors.tint, colors.bg]} locations={[0, 0.45]} style={{ flex: 1 }}>
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.body}>
           <Text style={styles.h1}>Profile</Text>
@@ -70,13 +72,14 @@ export default function ProfileScreen({ navigation }) {
             <View style={styles.counts}>
               <Count value={liked.length} label="Liked" />
               <Count value={playlists.length} label={playlists.length === 1 ? 'Playlist' : 'Playlists'} />
-              <Count value={downloadedTracks.length} label="Downloads" />
+              <Count value={phoneSongs.length} label="Songs" />
             </View>
           </View>
 
           <Text style={styles.note}>
-            Likes, playlists, recently played and stats belong to this profile and show up wherever you sign in.
-            Downloads are shared on this device.
+            {user
+              ? 'Likes, playlists, recently played and stats belong to this profile and show up wherever you sign in.'
+              : 'Likes, playlists and stats are kept on this phone. Sign in to keep them in sync on your other devices.'}
           </Text>
 
           <View style={styles.links}>
@@ -84,18 +87,26 @@ export default function ProfileScreen({ navigation }) {
             <Link icon="settings-outline" title="Settings" sub="Playback, equalizer and data" onPress={() => navigation.navigate('Settings')} />
           </View>
 
-          <View style={styles.account}>
-            <Ionicons name="mail-outline" size={18} color={colors.textMuted} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.accountLabel}>Account</Text>
-              <Text numberOfLines={1} style={styles.accountEmail}>{user?.email}</Text>
-            </View>
-          </View>
-
-          <Pressable onPress={logOut} style={({ pressed }) => [styles.logOut, pressed && { opacity: 0.6 }]} accessibilityRole="button">
-            <Ionicons name="log-out-outline" size={20} color={colors.danger} />
-            <Text style={styles.logOutText}>Log out</Text>
-          </Pressable>
+          {user ? (
+            <>
+              <View style={styles.account}>
+                <Ionicons name="mail-outline" size={18} color={colors.textMuted} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.accountLabel}>Account</Text>
+                  <Text numberOfLines={1} style={styles.accountEmail}>{user.email}</Text>
+                </View>
+              </View>
+              <Pressable onPress={logOut} style={({ pressed }) => [styles.logOut, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+                <Ionicons name="log-out-outline" size={20} color={colors.danger} />
+                <Text style={styles.logOutText}>Log out</Text>
+              </Pressable>
+            </>
+          ) : (
+            <Pressable onPress={() => navigation.navigate('SignIn')} style={({ pressed }) => [styles.signIn, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+              <Ionicons name="log-in-outline" size={20} color={colors.accent} />
+              <Text style={styles.signInText}>Sign in to sync (optional)</Text>
+            </Pressable>
+          )}
         </ScrollView>
       </SafeAreaView>
       <ProfileEditor visible={editing} profile={profile} onClose={() => setEditing(false)} />
@@ -124,5 +135,7 @@ const styles = StyleSheet.create({
   accountLabel: { color: colors.textMuted, fontSize: 12 },
   accountEmail: { color: colors.text, fontSize: 14, fontWeight: '600', marginTop: 2 },
   logOut: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, paddingVertical: 14, borderWidth: 1, borderColor: colors.danger },
+  signIn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 26, paddingVertical: 14, borderWidth: 1, borderColor: colors.accent },
+  signInText: { color: colors.accent, fontSize: 16, fontWeight: '800' },
   logOutText: { color: colors.danger, fontSize: 16, fontWeight: '800' },
 });

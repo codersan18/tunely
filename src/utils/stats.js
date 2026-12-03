@@ -93,6 +93,18 @@ export function onStatsChange(fn) {
   return () => listeners.delete(fn);
 }
 
+/** All-time plays per song id (this device and the account's others): Map id → plays. */
+export async function playCounts() {
+  await load();
+  const out = new Map();
+  for (const source of [data, remote]) {
+    for (const m of Object.values(source.months || {})) {
+      for (const [id, [p]] of Object.entries(m.songs || {})) out.set(id, (out.get(id) || 0) + (p || 0));
+    }
+  }
+  return out;
+}
+
 // period: 'month' | 'year' | 'all'
 export async function getStats(period) {
   await load();

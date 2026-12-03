@@ -46,5 +46,5 @@ const styles = StyleSheet.create({
   ghost: { borderWidth: 1, borderColor: colors.textMuted },
   ghostText: { color: colors.text, fontWeight: '700' },
   primary: { backgroundColor: colors.accent },
-  primaryText: { color: colors.bg, fontWeight: '800' },
+  primaryText: { color: colors.onAccent, fontWeight: '800' },
 });

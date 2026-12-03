@@ -82,11 +82,21 @@ export function VideosProvider({ children }) {
     AsyncStorage.setItem(POSITIONS_KEY, JSON.stringify(map)).catch(() => {});
   }, [loadPositions]);
 
+  /** Videos stopped part-way, most recently watched first: [{ video, position }]. */
+  const continueWatching = useCallback(async () => {
+    const map = await loadPositions();
+    const byId = new Map((videos || []).map((v) => [v.id, v]));
+    return Object.keys(map).reverse() // saved last = watched last
+      .map((id) => ({ video: byId.get(id), position: map[id] }))
+      .filter(({ video, position }) => video && position > 5 && (!video.duration || position < video.duration - 5))
+      .slice(0, 15);
+  }, [videos, loadPositions]);
+
   const value = useMemo(() => ({
     supported: VIDEOS_SUPPORTED, access, videos, folders, loading, error,
     start, allow, refresh: load, pickFolder: changeFolder ? pickFolder : null,
-    positionOf, savePosition,
-  }), [access, videos, folders, loading, error, start, allow, load, pickFolder, positionOf, savePosition]);
+    positionOf, savePosition, continueWatching,
+  }), [access, videos, folders, loading, error, start, allow, load, pickFolder, positionOf, savePosition, continueWatching]);
 
   return <VideosContext.Provider value={value}>{children}</VideosContext.Provider>;
 }

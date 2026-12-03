@@ -60,7 +60,7 @@ export default function StatsScreen({ navigation }) {
         <View style={styles.chips}>
           {PERIODS.map((p) => (
             <Pressable key={p.key} onPress={() => setPeriod(p.key)} style={[styles.chip, period === p.key && styles.chipOn]}>
-              <Text style={[styles.chipText, period === p.key && { color: colors.bg }]}>{p.key === 'year' ? `${year}` : p.label}</Text>
+              <Text style={[styles.chipText, period === p.key && { color: colors.onAccent }]}>{p.key === 'year' ? `${year}` : p.label}</Text>
             </Pressable>
           ))}
         </View>

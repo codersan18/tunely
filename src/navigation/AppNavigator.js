@@ -1,10 +1,10 @@
 import React from 'react';
 import { View } from 'react-native';
-import { NavigationContainer, DarkTheme } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, BottomTabBar } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { colors, alpha, isLight } from '../theme';
 import HomeScreen from '../screens/HomeScreen';
 import SearchScreen from '../screens/SearchScreen';
 import LibraryScreen from '../screens/LibraryScreen';
@@ -23,6 +23,7 @@ import ProfileScreen from '../screens/ProfileScreen';
 import VideoFolderScreen from '../screens/VideoFolderScreen';
 import VideoPlayerScreen from '../screens/VideoPlayerScreen';
 import VideoEditorScreen from '../screens/VideoEditorScreen';
+import SignInScreen from '../screens/SignInScreen';
 import MiniPlayer from '../components/MiniPlayer';
 import SongLinkHandler from '../components/SongLinkHandler';
 
@@ -30,9 +31,10 @@ const Root = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
+const base = isLight ? DefaultTheme : DarkTheme;
 const theme = {
-  ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: colors.bg, card: colors.bg, primary: colors.accent, text: colors.text },
+  ...base,
+  colors: { ...base.colors, background: colors.bg, card: colors.bg, primary: colors.accent, text: colors.text },
 };
 
 // Each tab gets its own stack so the Playlist screen keeps the tab bar + mini player visible.
@@ -72,7 +74,7 @@ function Tabs({ navigation }) {
         headerShown: false,
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: 'rgba(14,14,16,0.97)', borderTopWidth: 0 },
+        tabBarStyle: { backgroundColor: alpha(colors.bg, 0.97), borderTopWidth: 0 },
         tabBarIcon: ({ focused, color, size }) => (
           <Ionicons name={focused ? icons[route.name] : `${icons[route.name]}-outline`} size={size} color={color} />
         ),
@@ -125,6 +127,11 @@ export default function AppNavigator() {
         <Root.Screen
           name="VideoEditor"
           component={VideoEditorScreen}
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
+        <Root.Screen
+          name="SignIn"
+          component={SignInScreen}
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
         />
         <Root.Screen

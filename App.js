@@ -22,14 +22,14 @@ import * as SplashScreen from 'expo-splash-screen';
 import { appReturnUrl, isGoogleReturn, googleReturnPending } from './src/utils/googleSignIn';
 import LoadingScreen from './src/components/LoadingScreen';
 import StartCurtain from './src/components/StartCurtain';
-import { colors } from './src/theme';
+import { colors, isLight } from './src/theme';
 
 registerServiceWorker(); // web only; does nothing on the phone
 
-// Signing in is required: the app itself only exists for a signed-in account. Its key is the
-// account, so switching accounts starts everything fresh.
+// Signing in is optional. Everything below is keyed by the account (or 'guest'), so signing in
+// or switching accounts starts everything fresh.
 function Gate() {
-  const { status, user } = useAuth();
+  const { status, user, googleBusy } = useAuth();
   if (status === 'forwarding') {
     return (
       <View style={styles.center}>
@@ -42,9 +42,11 @@ function Gate() {
     );
   }
   if (status === 'loading') return <LoadingScreen message={isGoogleReturn() ? 'Signing you in…' : ''} />;
-  if (status !== 'signed-in') return <SignInScreen />;
+  // Coming back from Google: finish signing in. Otherwise the app works without an account (all its
+  // songs are on the phone); signing in (Profile → Sign in) only keeps likes and playlists in sync.
+  if (status !== 'signed-in' && googleBusy) return <SignInScreen />;
   return (
-    <ProfilesProvider key={user?.id || 'me'}>
+    <ProfilesProvider key={user?.id || 'guest'}>
       <ProfileGate />
     </ProfilesProvider>
   );
@@ -99,7 +101,7 @@ export default function App() {
         <AuthProvider>
           <Gate />
         </AuthProvider>
-        <StatusBar style="light" />
+        <StatusBar style={isLight ? 'dark' : 'light'} />
         {/* The app loads underneath while the opening screen plays. */}
         {opening && <OpeningScreen onDone={() => setOpening(false)} />}
       </WebFrame>
@@ -111,5 +113,5 @@ const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32 },
   msg: { color: colors.text, fontSize: 16, textAlign: 'center', lineHeight: 22 },
   open: { marginTop: 24, backgroundColor: colors.accent, borderRadius: 26, paddingVertical: 14, paddingHorizontal: 36 },
-  openText: { color: colors.bg, fontSize: 16, fontWeight: '800' },
+  openText: { color: colors.onAccent, fontSize: 16, fontWeight: '800' },
 });

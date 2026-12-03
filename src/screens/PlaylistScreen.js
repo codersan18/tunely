@@ -181,7 +181,7 @@ export default function PlaylistScreen({ route, navigation }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
           <ShuffleButton size={28} idleColor={colors.textMuted} />
           <Pressable onPress={onPlay} style={styles.playBtn}>
-            <Ionicons name={playingThis ? 'pause' : 'play'} size={28} color={colors.bg} style={!playingThis && { marginLeft: 3 }} />
+            <Ionicons name={playingThis ? 'pause' : 'play'} size={28} color={colors.onAccent} style={!playingThis && { marginLeft: 3 }} />
           </Pressable>
         </View>
       </View>
@@ -269,5 +269,5 @@ const styles = StyleSheet.create({
   empty: { color: colors.textMuted, textAlign: 'center', marginTop: 24, paddingHorizontal: 24 },
   deviceBox: { alignItems: 'center', gap: 4, marginTop: 8 },
   allowBtn: { marginTop: 20, backgroundColor: colors.accent, borderRadius: 24, paddingHorizontal: 28, paddingVertical: 12 },
-  allowText: { color: colors.bg, fontWeight: '700', fontSize: 15 },
+  allowText: { color: colors.onAccent, fontWeight: '700', fontSize: 15 },
 });

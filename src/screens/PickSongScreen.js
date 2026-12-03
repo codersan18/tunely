@@ -8,17 +8,17 @@ import { useCatalog } from '../context/CatalogContext';
 import { useLibrary } from '../context/LibraryContext';
 import Cover from '../components/Cover';
 
-// "New edit": choose the song to cut, from the songs on the phone or the VibeRoom library.
+// "New edit": choose the song to cut, from the songs on the phone.
+// Only the phone's songs now (the online library is gone); the tab bar shows with more than one.
 const TABS = [
   { key: 'phone', title: PLACE.title, icon: PLACE.icon },
-  { key: 'library', title: 'VibeRoom songs', icon: 'musical-notes-outline' },
 ];
 
 export default function PickSongScreen({ navigation }) {
   const local = useLocalMusic();
   const { songs } = useCatalog();
   const { playableSource } = useLibrary();
-  const [tab, setTab] = useState(local.status === 'ready' && !local.tracks.length ? 'library' : 'phone');
+  const [tab, setTab] = useState('phone');
   const [query, setQuery] = useState('');
   const [section, setSection] = useState('songs'); // On this phone: songs | whatsapp | others
 
@@ -76,18 +76,18 @@ export default function PickSongScreen({ navigation }) {
         )}
       </View>
 
-      <View style={styles.tabs}>
+      {TABS.length > 1 && <View style={styles.tabs}>
         {TABS.map((t) => {
           const on = tab === t.key;
           const count = t.key === 'phone' ? local.tracks.length : songs.length;
           return (
             <Pressable key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, on && styles.tabOn]}>
-              <Ionicons name={t.icon} size={15} color={on ? colors.bg : colors.text} />
-              <Text style={[styles.tabText, on && { color: colors.bg }]}>{t.title}{count ? ` · ${count}` : ''}</Text>
+              <Ionicons name={t.icon} size={15} color={on ? colors.onAccent : colors.text} />
+              <Text style={[styles.tabText, on && { color: colors.onAccent }]}>{t.title}{count ? ` · ${count}` : ''}</Text>
             </Pressable>
           );
         })}
-      </View>
+      </View>}
 
       {tab === 'phone' && local.status === 'ready' && (
         <View style={styles.sections}>
@@ -151,5 +151,5 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', marginTop: 40, gap: 14, paddingHorizontal: 24 },
   emptyText: { color: colors.textMuted, textAlign: 'center', marginTop: 32, paddingHorizontal: 24 },
   allow: { backgroundColor: colors.accent, borderRadius: 20, paddingHorizontal: 22, paddingVertical: 10 },
-  allowText: { color: colors.bg, fontWeight: '800' },
+  allowText: { color: colors.onAccent, fontWeight: '800' },
 });

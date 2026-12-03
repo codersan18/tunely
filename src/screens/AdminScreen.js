@@ -92,7 +92,7 @@ function Unlock({ onUnlocked }) {
       />
       {!!error && <Text style={styles.error}>{error}</Text>}
       <Pressable onPress={submit} style={[styles.primary, (busy || !key.trim()) && { opacity: 0.5 }]} disabled={busy || !key.trim()}>
-        {busy ? <ActivityIndicator color={colors.bg} /> : <Text style={styles.primaryText}>Unlock</Text>}
+        {busy ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.primaryText}>Unlock</Text>}
       </Pressable>
     </View>
   );
@@ -138,7 +138,7 @@ function SongEditor({ song, adminKey, onSaved, onCancel, onLocked }) {
       <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end' }}>
         <Pressable onPress={onCancel} disabled={busy} style={styles.secondary}><Text style={styles.secondaryText}>Cancel</Text></Pressable>
         <Pressable onPress={save} disabled={busy} style={[styles.primarySmall, busy && { opacity: 0.6 }]}>
-          {busy ? <ActivityIndicator color={colors.bg} size="small" /> : <Text style={styles.primaryText}>Save</Text>}
+          {busy ? <ActivityIndicator color={colors.onAccent} size="small" /> : <Text style={styles.primaryText}>Save</Text>}
         </Pressable>
       </View>
     </View>
@@ -346,7 +346,7 @@ export default function AdminScreen({ navigation, route }) {
           <View style={styles.tabs}>
             {[['add', 'Add songs'], ['manage', `Library (${songs.length})`], ['requests', `Requests${openRequests ? ` (${openRequests})` : ''}`]].map(([k, label]) => (
               <Pressable key={k} onPress={() => setTab(k)} style={[styles.chip, tab === k && styles.chipOn]}>
-                <Text style={[styles.chipText, tab === k && { color: colors.bg }]}>{label}</Text>
+                <Text style={[styles.chipText, tab === k && { color: colors.onAccent }]}>{label}</Text>
               </Pressable>
             ))}
           </View>
@@ -455,7 +455,7 @@ export default function AdminScreen({ navigation, route }) {
                   disabled={uploading || !pending.length || storageFull}
                   style={[styles.primary, { alignSelf: 'stretch', marginTop: 8 }, (uploading || !pending.length || storageFull) && { opacity: 0.5 }]}
                 >
-                  {uploading ? <ActivityIndicator color={colors.bg} /> : (
+                  {uploading ? <ActivityIndicator color={colors.onAccent} /> : (
                     <Text style={styles.primaryText}>
                       {pending.length ? `Upload ${pending.length} ${pending.length === 1 ? 'song' : 'songs'}` : 'Nothing new to upload'}
                     </Text>
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   status: { flex: 1, fontSize: 13 },
   primary: { backgroundColor: colors.accent, borderRadius: 24, paddingVertical: 14, paddingHorizontal: 32, alignItems: 'center', minWidth: 160 },
-  primaryText: { color: colors.bg, fontWeight: '800', fontSize: 15 },
+  primaryText: { color: colors.onAccent, fontWeight: '800', fontSize: 15 },
   songRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
   needsTags: { color: '#FFB547', fontSize: 11, marginTop: 2 },
   editor: { backgroundColor: colors.surface, borderRadius: 10, padding: 12, gap: 10, marginTop: 8 },

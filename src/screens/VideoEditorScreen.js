@@ -108,7 +108,7 @@ export default function VideoEditorScreen({ route, navigation }) {
         </Pressable>
         <Text style={styles.h1}>Edit video</Text>
         <Pressable onPress={save} disabled={saving != null} style={({ pressed }) => [styles.save, (pressed || saving != null) && { opacity: 0.7 }]}>
-          {saving != null ? <ActivityIndicator color={colors.bg} size="small" /> : <Text style={styles.saveText}>Save</Text>}
+          {saving != null ? <ActivityIndicator color={colors.onAccent} size="small" /> : <Text style={styles.saveText}>Save</Text>}
         </Pressable>
       </View>
 
@@ -123,8 +123,8 @@ export default function VideoEditorScreen({ route, navigation }) {
         <View style={styles.modes}>
           {[['keep', 'Keep part', 'cut-outline'], ['cut', 'Cut out part', 'remove-circle-outline']].map(([m, label, icon]) => (
             <Pressable key={m} onPress={() => setMode(m)} style={[styles.mode, mode === m && styles.modeOn]}>
-              <Ionicons name={icon} size={16} color={mode === m ? colors.bg : colors.text} />
-              <Text style={[styles.modeText, mode === m && { color: colors.bg }]}>{label}</Text>
+              <Ionicons name={icon} size={16} color={mode === m ? colors.onAccent : colors.text} />
+              <Text style={[styles.modeText, mode === m && { color: colors.onAccent }]}>{label}</Text>
             </Pressable>
           ))}
         </View>
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10 },
   h1: { flex: 1, color: colors.text, fontSize: 20, fontWeight: '800' },
   save: { backgroundColor: colors.accent, borderRadius: 18, paddingHorizontal: 20, paddingVertical: 8, minWidth: 76, alignItems: 'center' },
-  saveText: { color: colors.bg, fontWeight: '800', fontSize: 15 },
+  saveText: { color: colors.onAccent, fontWeight: '800', fontSize: 15 },
   body: { padding: 16, paddingBottom: 48, gap: 12 },
   preview: { aspectRatio: 16 / 9, backgroundColor: '#000', borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   playBadge: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },

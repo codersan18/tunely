@@ -230,13 +230,20 @@ export function LibraryProvider({ children }) {
   const downloadedTracks = useMemo(() => Object.values(downloads).map((d) => d.track), [downloads]);
   const downloadedBytes = useMemo(() => Object.values(downloads).reduce((s, d) => s + (d.size || 0), 0), [downloads]);
 
+  // Only songs that can still play are shown: songs on the phone, and downloaded copies of songs
+  // from the old online library (the rest stay saved, and in sync, but out of sight).
+  const playsHere = useCallback((t) => t.local || isDeviceOnly(t) || isDownloaded(t.id), [isDownloaded]);
+  const likedShown = useMemo(() => liked.filter(playsHere), [liked, playsHere]);
+  const recentShown = useMemo(() => recent.filter(playsHere), [recent, playsHere]);
+  const playlistsShown = useMemo(() => playlists.map((p) => ({ ...p, tracks: p.tracks.filter(playsHere) })), [playlists, playsHere]);
+
   const value = useMemo(() => ({
     ready,
-    recent, addRecent,
-    liked, isLiked, toggleLike,
-    playlists, createPlaylist, deletePlaylist, renamePlaylist, addToPlaylist, removeFromPlaylist,
+    recent: recentShown, addRecent,
+    liked: likedShown, isLiked, toggleLike,
+    playlists: playlistsShown, createPlaylist, deletePlaylist, renamePlaylist, addToPlaylist, removeFromPlaylist,
     downloadedTracks, downloadedBytes, isDownloaded, isDownloading, download, downloadMany, removeDownload, playableSource, syncState, applySync,
-  }), [ready, recent, addRecent, liked, isLiked, toggleLike, playlists, createPlaylist, deletePlaylist, renamePlaylist, addToPlaylist,
+  }), [ready, recentShown, addRecent, likedShown, isLiked, toggleLike, playlistsShown, createPlaylist, deletePlaylist, renamePlaylist, addToPlaylist,
     removeFromPlaylist, downloadedTracks, downloadedBytes, isDownloaded, isDownloading, download, downloadMany,
     removeDownload, playableSource, syncState, applySync]);
 

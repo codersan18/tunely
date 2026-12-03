@@ -67,12 +67,12 @@ export default function SignInScreen() {
   if (googleBusy) return <LoadingScreen message="Signing you in…" onCancel={Platform.OS === 'web' ? null : cancelGoogle} />;
 
   return (
-    <LinearGradient colors={['#123528', colors.bg]} locations={[0, 0.55]} style={{ flex: 1 }}>
+    <LinearGradient colors={[colors.tint, colors.bg]} locations={[0, 0.55]} style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1 }}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             <View style={styles.logo}>
-              <Ionicons name={mode === 'forgot' || mode === 'reset' ? 'key' : 'musical-notes'} size={36} color={colors.bg} />
+              <Ionicons name={mode === 'forgot' || mode === 'reset' ? 'key' : 'musical-notes'} size={36} color={colors.onAccent} />
             </View>
             <Text style={styles.h1}>{TITLES[mode]}</Text>
             <Text style={styles.sub}>{sub}</Text>
@@ -131,7 +131,7 @@ export default function SignInScreen() {
             {!!error && <Text style={styles.error}>{error}</Text>}
 
             <Pressable onPress={submit} disabled={busy} style={({ pressed }) => [styles.primary, (pressed || busy) && { opacity: 0.7 }]}>
-              {busy ? <ActivityIndicator color={colors.bg} /> : (
+              {busy ? <ActivityIndicator color={colors.onAccent} /> : (
                 <Text style={styles.primaryText}>
                   {{ 'sign-in': 'Sign in', 'sign-up': 'Create account', forgot: 'Send code', reset: 'Set new password' }[mode]}
                 </Text>
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   notice: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
   error: { color: colors.danger, fontSize: 13, lineHeight: 18 },
   primary: { backgroundColor: colors.accent, borderRadius: 26, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
-  primaryText: { color: colors.bg, fontSize: 16, fontWeight: '800' },
+  primaryText: { color: colors.onAccent, fontSize: 16, fontWeight: '800' },
   switch: { alignSelf: 'center', paddingVertical: 8 },
   switchText: { color: colors.textMuted, fontSize: 14 },
 });

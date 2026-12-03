@@ -38,7 +38,7 @@ function Chips({ options, value, label, onChange }) {
         const on = value === o;
         return (
           <Pressable key={String(o)} onPress={() => onChange(o)} style={[styles.chip, on && styles.chipOn]}>
-            <Text style={[styles.chipText, on && { color: colors.bg }]}>{label(o)}</Text>
+            <Text style={[styles.chipText, on && { color: colors.onAccent }]}>{label(o)}</Text>
           </Pressable>
         );
       })}
@@ -232,7 +232,7 @@ export default function EditorScreen({ navigation, route }) {
               <Text style={styles.markText}>Start here</Text>
             </Pressable>
             <Pressable onPress={togglePreview} style={styles.play} accessibilityLabel={previewing ? 'Stop' : 'Play the cut'}>
-              <Ionicons name={previewing ? 'stop' : 'play'} size={30} color={colors.bg} style={!previewing && { marginLeft: 3 }} />
+              <Ionicons name={previewing ? 'stop' : 'play'} size={30} color={colors.onAccent} style={!previewing && { marginLeft: 3 }} />
             </Pressable>
             <Pressable onPress={markEnd} disabled={!previewing} style={[styles.mark, !previewing && styles.off]}>
               <Ionicons name="flag" size={16} color={colors.text} />
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   h1: { color: colors.text, fontSize: 17, fontWeight: '800' },
   artist: { color: colors.textMuted, fontSize: 13 },
   saveBtn: { backgroundColor: colors.accent, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 8 },
-  saveText: { color: colors.bg, fontWeight: '800', fontSize: 14 },
+  saveText: { color: colors.onAccent, fontWeight: '800', fontSize: 14 },
   off: { opacity: 0.4 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 32 },
   centerText: { color: colors.textMuted, fontSize: 15, textAlign: 'center' },

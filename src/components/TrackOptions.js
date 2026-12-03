@@ -7,6 +7,7 @@ import Cover from './Cover';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import { useCatalog } from '../context/CatalogContext';
+import { useLocalMusic } from '../context/LocalMusicContext';
 import { EDITOR_SUPPORTED } from '../../modules/audio-editor';
 import Sheet, { SheetItem } from './Sheet';
 import NamePrompt from './NamePrompt';
@@ -20,6 +21,7 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
     isLiked, toggleLike, playlists, addToPlaylist, createPlaylist, removeFromPlaylist, playableSource,
   } = useLibrary();
   const { songs } = useCatalog();
+  const { hideSong } = useLocalMusic();
   const [mode, setMode] = useState('menu'); // menu | pick
   const [naming, setNaming] = useState(false);
   const navigation = useNavigation();
@@ -68,6 +70,11 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
             <SheetItem icon="list-outline" label="Add to queue" onPress={() => { addToQueue(track); toast('Added to queue'); close(); }} />
             {EDITOR_SUPPORTED && (
               <SheetItem icon="cut-outline" label="Cut / make ringtone" onPress={onEdit} />
+            )}
+            {track.local && (
+              <SheetItem icon="eye-off-outline" label="Hide this song" onPress={() => {
+                hideSong(track.id); toast('Hidden. Show it again in Settings → Hidden songs.'); close();
+              }} />
             )}
             {!!track.songId && (
               <SheetItem icon="share-social-outline" label="Share" onPress={() => { close(); shareSong(track); }} />

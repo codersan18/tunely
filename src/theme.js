@@ -1,7 +1,7 @@
 import { loadThemeChoice } from './utils/themeStore';
 
-// App colors. The primary (accent) and secondary (accentDark) colors come from the theme the
-// listener picked in Settings → Theme; everything else stays the same dark look.
+// App colors. Settings → Theme picks dark or light, the primary (accent) and the secondary
+// (accentDark) color; screens read them once, when the app starts (applying restarts the app).
 
 // Ready-made themes: a bright primary and a deep secondary that goes with it.
 export const THEMES = [
@@ -29,21 +29,23 @@ export const alpha = (hex, a) => `rgba(${rgb(hex).join(',')},${a})`;
 const saved = loadThemeChoice();
 const primary = isHex(saved?.primary) ? saved.primary : THEMES[0].primary;
 const secondary = isHex(saved?.secondary) ? saved.secondary : THEMES[0].secondary;
-export const themeChoice = { id: saved?.id || 'mint', primary, secondary };
+export const isLight = saved?.mode === 'light';
+export const themeChoice = { id: saved?.id || 'mint', primary, secondary, mode: isLight ? 'light' : 'dark' };
 
-const bg = '#0E0E10';
+// Dark (default) or light: the backgrounds and text. The primary/secondary colors stay as picked.
+const BASES = {
+  dark: { bg: '#0E0E10', surface: '#1A1A1E', surfaceHigh: '#26262C', text: '#FFFFFF', textMuted: '#A7A7B0', textDim: '#6B6B75' },
+  light: { bg: '#F6F6F8', surface: '#FFFFFF', surfaceHigh: '#E6E6EC', text: '#111114', textMuted: '#55555F', textDim: '#8C8C96' },
+};
+const base = isLight ? BASES.light : BASES.dark;
 export const colors = {
-  bg,
-  surface: '#1A1A1E',
-  surfaceHigh: '#26262C',
-  text: '#FFFFFF',
-  textMuted: '#A7A7B0',
-  textDim: '#6B6B75',
+  ...base,
   accent: primary,
   accentDark: secondary,
   accentLight: mix(primary, '#FFFFFF', 0.45), // the light end of gradients
-  accentSoft: alpha(primary, 0.12), // a faint wash behind accent text
-  tint: mix(secondary, bg, 0.55), // the top of the Home background
+  accentSoft: alpha(primary, 0.14), // a faint wash behind accent text
+  onAccent: '#0E0E10', // text and icons on the (bright) primary color
+  tint: mix(secondary, base.bg, isLight ? 0.75 : 0.55), // the top of the Home background
   danger: '#FF5C7A',
 };
 

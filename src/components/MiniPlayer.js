@@ -25,17 +25,17 @@ export default function MiniPlayer() {
           <Text numberOfLines={1} style={styles.artist}>{currentTrack.artist}</Text>
         </View>
         <Pressable hitSlop={8} onPress={() => toggleLike(currentTrack)} style={styles.btn}>
-          <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.accent : colors.text} />
+          <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.accent : '#fff'} />
         </Pressable>
         <Pressable hitSlop={8} onPress={togglePlay} style={styles.btn}>
           {isBuffering && !isPlaying ? (
-            <ActivityIndicator color={colors.text} />
+            <ActivityIndicator color="#fff" />
           ) : (
-            <Ionicons name={isPlaying ? 'pause' : 'play'} size={26} color={colors.text} />
+            <Ionicons name={isPlaying ? 'pause' : 'play'} size={26} color="#fff" />
           )}
         </Pressable>
         <Pressable hitSlop={8} onPress={next} style={styles.btn}>
-          <Ionicons name="play-skip-forward" size={22} color={colors.text} />
+          <Ionicons name="play-skip-forward" size={22} color="#fff" />
         </Pressable>
       </View>
       <View style={styles.track}>
@@ -50,9 +50,9 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', padding: 8, gap: 10 },
   art: { width: 42, height: 42, borderRadius: 4 },
   meta: { flex: 1 },
-  title: { color: colors.text, fontWeight: '700', fontSize: 14 },
-  artist: { color: '#CFEDE2', fontSize: 12, marginTop: 2 },
+  title: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  artist: { color: 'rgba(255,255,255,0.75)', fontSize: 12, marginTop: 2 },
   btn: { paddingHorizontal: 6 },
   track: { height: 2, backgroundColor: 'rgba(255,255,255,0.25)', marginHorizontal: 8 },
-  fill: { height: 2, backgroundColor: colors.text },
+  fill: { height: 2, backgroundColor: '#fff' },
 });

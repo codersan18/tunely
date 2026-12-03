@@ -59,7 +59,7 @@ export default function EditsScreen({ navigation }) {
         ListHeaderComponent={(
           <View>
             <Pressable onPress={pickSong} style={({ pressed }) => [styles.newRow, pressed && { opacity: 0.6 }]}>
-              <View style={[styles.icon, { backgroundColor: colors.accent }]}><Ionicons name="cut" size={24} color={colors.bg} /></View>
+              <View style={[styles.icon, { backgroundColor: colors.accent }]}><Ionicons name="cut" size={24} color={colors.onAccent} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.title}>New edit</Text>
                 <Text style={styles.sub}>Choose a song from VibeRoom or your own music</Text>
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 15, fontWeight: '600' },
   sub: { color: colors.textMuted, fontSize: 13, marginTop: 3 },
   badges: { flexDirection: 'row', gap: 6, marginTop: 5 },
-  badge: { color: colors.bg, backgroundColor: colors.accent, fontSize: 11, fontWeight: '800', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
+  badge: { color: colors.onAccent, backgroundColor: colors.accent, fontSize: 11, fontWeight: '800', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
   empty: { color: colors.textMuted, textAlign: 'center', marginTop: 32, paddingHorizontal: 24 },
   sheetTitle: { color: colors.text, fontSize: 16, fontWeight: '800', paddingHorizontal: 20, paddingBottom: 6 },
 });

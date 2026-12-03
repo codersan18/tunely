@@ -5,7 +5,7 @@ import { useCatalog } from '../context/CatalogContext';
 import { useLibrary } from '../context/LibraryContext';
 import LoadingScreen from './LoadingScreen';
 
-const MAX_WAIT_MS = 6000; // never hold the app longer than this
+const MAX_WAIT_MS = 1500; // never hold the app longer than this
 const COVERS_WAIT_MS = 800; // time allowed for the first covers once the lists are in
 const FADE_MS = 220;
 

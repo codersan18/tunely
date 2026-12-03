@@ -1,14 +1,27 @@
-import React, { useEffect } from 'react';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, TextInput, ScrollView } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import VideoThumb, { videoTime } from './VideoThumb';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { useVideos } from '../context/VideosContext';
 import { PLACE } from '../utils/videoSource';
 
-// Home → Videos: the video folders (a folder icon each, no thumbnails). Tapping one opens VideoFolder.
+// Home → Videos: a search box, "Continue watching" (videos stopped part-way), then the video
+// folders (a folder icon each). Tapping a folder opens VideoFolder.
 export default function VideosHome({ navigation }) {
-  const { supported, access, videos, folders, loading, error, start, allow, refresh, pickFolder } = useVideos();
+  const { supported, access, videos, folders, loading, error, start, allow, refresh, pickFolder, continueWatching } = useVideos();
   useEffect(() => { start(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [query, setQuery] = useState('');
+  const [resume, setResume] = useState([]);
+  useFocusEffect(useCallback(() => {
+    let alive = true;
+    continueWatching().then((r) => { if (alive) setResume(r); }).catch(() => {});
+    return () => { alive = false; };
+  }, [continueWatching]));
+  const q = query.trim().toLowerCase();
+  const results = useMemo(() => (q ? (videos || []).filter((v) => `${v.filename} ${v.folder}`.toLowerCase().includes(q)).slice(0, 100) : []), [videos, q]);
+  const playList = (list, i) => navigation.navigate('VideoPlayer', { ids: list.map((v) => v.id), index: i });
 
   if (!supported) return <Text style={styles.note}>Videos aren't available here.</Text>;
 
@@ -45,7 +58,45 @@ export default function VideosHome({ navigation }) {
       </View>
       {!!error && <Text style={styles.note}>{error}</Text>}
       {!videos.length && <Text style={styles.note}>No videos found.</Text>}
-      {folders.map((f) => (
+      {videos.length > 0 && (
+        <View style={styles.search}>
+          <Ionicons name="search" size={18} color={colors.textMuted} />
+          <TextInput value={query} onChangeText={setQuery} placeholder="Search videos" placeholderTextColor={colors.textDim}
+            style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
+          {!!query && <Pressable onPress={() => setQuery('')} hitSlop={10}><Ionicons name="close-circle" size={18} color={colors.textMuted} /></Pressable>}
+        </View>
+      )}
+      {!!q && (
+        <>
+          {!results.length && <Text style={styles.note}>{`No videos match "${query.trim()}".`}</Text>}
+          {results.map((v, i) => (
+            <Pressable key={v.id} onPress={() => playList(results, i)} style={({ pressed }) => [styles.folder, pressed && { opacity: 0.6 }]}>
+              <VideoThumb video={v} width={112} height={63} />
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={2} style={styles.folderName}>{v.filename}</Text>
+                <Text style={styles.folderSub}>{[v.folder, v.duration ? videoTime(v.duration) : ''].filter(Boolean).join(' · ')}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </>
+      )}
+      {!q && resume.length > 0 && (
+        <>
+          <Text style={styles.h2}>Continue watching</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.resumeRow}>
+            {resume.map(({ video, position }, i) => (
+              <Pressable key={video.id} onPress={() => playList(resume.map((r) => r.video), i)} style={styles.resumeCard}
+                accessibilityLabel={`Continue ${video.filename}`}>
+                <VideoThumb video={video} width={160} height={90} progress={video.duration ? position / video.duration : 0} />
+                <Text numberOfLines={1} style={styles.resumeName}>{video.filename}</Text>
+                <Text style={styles.folderSub}>{video.duration ? `${videoTime(Math.max(0, video.duration - position))} left` : videoTime(position)}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <Text style={styles.h2}>Folders</Text>
+        </>
+      )}
+      {!q && folders.map((f) => (
         <Pressable key={f.name} onPress={() => navigation.navigate('VideoFolder', { folder: f.name })}
           style={({ pressed }) => [styles.folder, pressed && { opacity: 0.6 }]} accessibilityRole="button">
           <View style={styles.folderIcon}>
@@ -66,10 +117,16 @@ const styles = StyleSheet.create({
   ask: { alignItems: 'center', padding: 32, gap: 16 },
   askText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
   button: { backgroundColor: colors.accent, borderRadius: 24, paddingHorizontal: 24, paddingVertical: 12 },
-  buttonText: { color: colors.bg, fontWeight: '800', fontSize: 15 },
+  buttonText: { color: colors.onAccent, fontWeight: '800', fontSize: 15 },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
   count: { color: colors.textMuted, fontSize: 13 },
   note: { color: colors.textMuted, fontSize: 14, textAlign: 'center', padding: 24 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surfaceHigh, borderRadius: 10, paddingHorizontal: 12, marginHorizontal: 16, marginBottom: 8 },
+  searchInput: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 10 },
+  h2: { color: colors.text, fontSize: 18, fontWeight: '800', paddingHorizontal: 16, marginTop: 10, marginBottom: 8 },
+  resumeRow: { gap: 12, paddingHorizontal: 16 },
+  resumeCard: { width: 160 },
+  resumeName: { color: colors.text, fontSize: 13, fontWeight: '700', marginTop: 6 },
   folder: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 8 },
   folderIcon: { width: 56, height: 56, borderRadius: 12, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   folderName: { color: colors.text, fontSize: 15, fontWeight: '700' },

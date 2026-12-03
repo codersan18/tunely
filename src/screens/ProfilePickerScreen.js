@@ -26,7 +26,7 @@ export default function ProfilePickerScreen() {
   const open = (p) => (managing ? setEditing(p) : select(p.id));
 
   return (
-    <LinearGradient colors={['#123528', colors.bg]} locations={[0, 0.5]} style={{ flex: 1 }}>
+    <LinearGradient colors={[colors.tint, colors.bg]} locations={[0, 0.5]} style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.body}>
           <Text style={styles.h1}>{managing ? 'Manage profiles' : "Who's listening?"}</Text>
@@ -59,8 +59,8 @@ export default function ProfilePickerScreen() {
           </View>
 
           <Pressable onPress={() => setManaging((m) => !m)} style={({ pressed }) => [styles.manage, managing && styles.manageOn, pressed && { opacity: 0.7 }]}>
-            <Ionicons name={managing ? 'checkmark' : 'settings-outline'} size={16} color={managing ? colors.bg : colors.text} />
-            <Text style={[styles.manageText, managing && { color: colors.bg }]}>{managing ? 'Done' : 'Manage profiles'}</Text>
+            <Ionicons name={managing ? 'checkmark' : 'settings-outline'} size={16} color={managing ? colors.onAccent : colors.text} />
+            <Text style={[styles.manageText, managing && { color: colors.onAccent }]}>{managing ? 'Done' : 'Manage profiles'}</Text>
           </Pressable>
           <Text style={styles.note}>Each profile has its own likes, playlists and listening stats. Downloads are shared on this device.</Text>
         </ScrollView>

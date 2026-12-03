@@ -15,9 +15,12 @@ const LIST_KEY = 'viberoom:profiles:v1'; // { userId, profiles }
 const LAST_KEY = 'viberoom:profile:v1'; // { userId, id }: the last profile used on this device
 const PLAYER_KEY = 'tunely:player:v1';
 const ProfilesContext = createContext(null);
+const GUEST = { id: 'guest', name: 'Me' };
 
 export function ProfilesProvider({ children }) {
-  const { user, session, expired } = useAuth();
+  const auth = useAuth();
+  const { session, expired } = auth;
+  const user = auth.user || GUEST; // not signed in: one profile, kept on this phone only
   const [profiles, setProfiles] = useState(null); // null until known
   const [activeId, setActiveId] = useState(null); // null = show "Who's listening?"
   const [lastId, setLastId] = useState(null);
@@ -38,6 +41,7 @@ export function ProfilesProvider({ children }) {
   }, [user.id]);
 
   const refresh = useCallback(async () => {
+    if (!session) return;
     try {
       apply((await listProfiles(session)).profiles);
     } catch (e) {
@@ -60,6 +64,7 @@ export function ProfilesProvider({ children }) {
       } catch (e) { /* nothing cached */ }
       if (list && alive) setProfiles(list);
       try {
+        if (!session) throw new Error('not signed in');
         list = (await listProfiles(session)).profiles;
         if (alive) apply(list);
       } catch (e) {
@@ -81,20 +86,27 @@ export function ProfilesProvider({ children }) {
   }, [profiles, activeId, select, switching]);
 
   const saveProfile = useCallback(async (profile) => {
+    if (!session) { // not signed in: profiles live on this phone
+      const cur = profiles || [];
+      const id = profile.id || `p-${Date.now().toString(36)}`;
+      const list = cur.some((p) => p.id === id) ? cur.map((p) => (p.id === id ? { ...p, ...profile, id } : p)) : [...cur, { ...profile, id }];
+      apply(list);
+      return list;
+    }
     const { profiles: list } = await saveProfileApi(session, profile);
     apply(list);
     return list;
-  }, [session, apply]);
+  }, [session, apply, profiles]);
 
   const deleteProfile = useCallback(async (id) => {
-    const { profiles: list } = await deleteProfileApi(session, id);
+    const list = session ? (await deleteProfileApi(session, id)).profiles : (profiles || []).filter((p) => p.id !== id);
     apply(list);
     // Its likes, playlists, stats and queue on this device go too (downloads stay).
     clearProfileLibrary(id);
     clearStats(id);
     removeAllScopes([PLAYER_KEY], id);
     return list;
-  }, [session, apply]);
+  }, [session, apply, profiles]);
 
   const value = useMemo(() => ({
     profiles,

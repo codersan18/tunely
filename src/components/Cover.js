@@ -3,6 +3,7 @@ import { Image, View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useArtwork } from '../utils/localCover';
+import { colors } from '../theme';
 
 // Cover art, or a gradient with a music note when a song has no cover.
 // The gradient colour is picked from the title so each song looks a bit different.
@@ -35,6 +36,6 @@ export default function Cover({ uri: artwork, seed, size, style, round, icon = '
 }
 
 const styles = StyleSheet.create({
-  base: { backgroundColor: '#26262C' },
+  base: { backgroundColor: colors.surfaceHigh },
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

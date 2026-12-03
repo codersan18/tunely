@@ -44,7 +44,7 @@ export default function EqualizerSheet({ visible, onClose }) {
             const on = eqOn && preset === p.name;
             return (
               <Pressable key={p.name} onPress={() => setBands(p.eq)} style={[styles.chip, on && styles.chipOn]}>
-                <Text style={[styles.chipText, on && { color: colors.bg }]}>{p.name}</Text>
+                <Text style={[styles.chipText, on && { color: colors.onAccent }]}>{p.name}</Text>
               </Pressable>
             );
           })}

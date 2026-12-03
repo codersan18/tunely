@@ -9,6 +9,7 @@ import { useSettings, TRANSITION_OPTIONS, SPEED_OPTIONS } from '../context/Setti
 import EqualizerSheet from '../components/EqualizerSheet';
 import { EQ_AVAILABLE, DATA_SAVER_AVAILABLE } from '../utils/playerExtras';
 import { presetName } from '../utils/eqPresets';
+import { useLocalMusic } from '../context/LocalMusicContext';
 
 function Section({ title, children }) {
   return (
@@ -24,7 +25,7 @@ function Chips({ options, value, label, onChange }) {
     <View style={styles.chips}>
       {options.map((o) => (
         <Pressable key={o} onPress={() => onChange(o)} style={[styles.chip, value === o && styles.chipOn]}>
-          <Text style={[styles.chipText, value === o && { color: colors.bg }]}>{label(o)}</Text>
+          <Text style={[styles.chipText, value === o && { color: colors.onAccent }]}>{label(o)}</Text>
         </Pressable>
       ))}
     </View>
@@ -44,14 +45,35 @@ function Link({ icon, title, sub, onPress }) {
   );
 }
 
+// Songs and folders hidden from Audio (and from Shuffle), with a button to show each again.
+function HiddenList() {
+  const { hiddenSongs, hiddenFolders, unhideSong, unhideFolder } = useLocalMusic();
+  if (!hiddenSongs.length && !hiddenFolders.length) {
+    return <Text style={styles.rowSub}>Nothing hidden. Hide a song from its ••• menu, or a folder by long-pressing it in Audio → Folders.</Text>;
+  }
+  const row = (key, icon, title, onShow) => (
+    <View key={key} style={styles.hiddenRow}>
+      <Ionicons name={icon} size={18} color={colors.textMuted} />
+      <Text numberOfLines={1} style={[styles.rowTitle, { flex: 1, fontWeight: '600' }]}>{title}</Text>
+      <Pressable onPress={onShow} hitSlop={8} style={styles.showBtn}><Text style={styles.showText}>Show</Text></Pressable>
+    </View>
+  );
+  return (
+    <>
+      {hiddenFolders.map((f) => row(`f-${f}`, 'folder-outline', f, () => unhideFolder(f)))}
+      {hiddenSongs.map((t) => row(t.id, 'musical-note-outline', `${t.title} · ${t.artist}`, () => unhideSong(t.id)))}
+    </>
+  );
+}
+
 // Theme: a ready-made pair, or any primary with any secondary. Applying restarts the app, since
 // every screen's colors are set when it starts.
 function ThemePicker() {
   const [pick, setPick] = useState(themeChoice);
-  const changed = pick.primary !== themeChoice.primary || pick.secondary !== themeChoice.secondary;
+  const changed = pick.primary !== themeChoice.primary || pick.secondary !== themeChoice.secondary || pick.mode !== themeChoice.mode;
   const preset = THEMES.find((t) => t.primary === pick.primary && t.secondary === pick.secondary);
   const apply = () => {
-    saveThemeChoice({ id: preset?.id || 'custom', primary: pick.primary, secondary: pick.secondary });
+    saveThemeChoice({ id: preset?.id || 'custom', primary: pick.primary, secondary: pick.secondary, mode: pick.mode });
     restartApp();
   };
   const swatchRow = (list, value, onPick, check) => (
@@ -66,11 +88,15 @@ function ThemePicker() {
   );
   return (
     <>
+      <Text style={styles.rowTitle}>Appearance</Text>
+      <Chips options={['dark', 'light']} value={pick.mode} label={(m) => (m === 'dark' ? '🌙 Dark' : '☀️ Light')}
+        onChange={(m) => setPick((p) => ({ ...p, mode: m }))} />
+      <Text style={[styles.rowTitle, { marginTop: 16, marginBottom: 10 }]}>Colors</Text>
       <View style={styles.themes}>
         {THEMES.map((t) => {
           const on = preset?.id === t.id;
           return (
-            <Pressable key={t.id} onPress={() => setPick({ id: t.id, primary: t.primary, secondary: t.secondary })}
+            <Pressable key={t.id} onPress={() => setPick((p) => ({ ...p, id: t.id, primary: t.primary, secondary: t.secondary }))}
               style={[styles.theme, on && { borderColor: t.primary }]} accessibilityState={{ selected: on }}>
               <View style={styles.themeDots}>
                 <View style={[styles.themeDot, { backgroundColor: t.primary }]} />
@@ -88,12 +114,12 @@ function ThemePicker() {
       <Text style={styles.rowSub}>The mini player, switches, backgrounds.</Text>
       {swatchRow(SECONDARY_SWATCHES, pick.secondary, (c) => setPick((p) => ({ ...p, secondary: c })), '#fff')}
 
-      <View style={[styles.preview, { backgroundColor: pick.secondary }]}>
+      <View style={[styles.preview, { backgroundColor: pick.mode === 'light' ? '#F6F6F8' : '#0E0E10', borderWidth: 2, borderColor: pick.secondary }]}>
         <View style={[styles.previewPlay, { backgroundColor: pick.primary }]}>
           <Ionicons name="play" size={18} color="#000" style={{ marginLeft: 2 }} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.previewTitle}>Preview</Text>
+          <Text style={[styles.previewTitle, { color: pick.mode === 'light' ? '#111114' : '#fff' }]}>Preview</Text>
           <Text style={[styles.previewSub, { color: pick.primary }]}>{preset ? preset.name : 'Custom'}</Text>
         </View>
       </View>
@@ -156,6 +182,10 @@ export default function SettingsScreen({ navigation }) {
           </Section>
         )}
 
+        <Section title="Hidden songs & folders">
+          <HiddenList />
+        </Section>
+
         <Section title="Theme">
           <ThemePicker />
         </Section>
@@ -190,6 +220,9 @@ const styles = StyleSheet.create({
   chipText: { color: colors.text, fontWeight: '600', fontSize: 13 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
+  hiddenRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  showBtn: { borderRadius: 14, borderWidth: 1, borderColor: colors.accent, paddingHorizontal: 12, paddingVertical: 4 },
+  showText: { color: colors.accent, fontWeight: '700', fontSize: 13 },
   themes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   theme: { width: '23%', flexGrow: 1, alignItems: 'center', gap: 6, paddingVertical: 10, borderRadius: 10, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.surfaceHigh },
   themeDots: { flexDirection: 'row' },

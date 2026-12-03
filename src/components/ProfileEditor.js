@@ -66,7 +66,7 @@ export default function ProfileEditor({ visible, profile, onClose }) {
           </Pressable>
           <Text style={styles.h1}>{adding ? 'Add profile' : 'Edit profile'}</Text>
           <Pressable onPress={save} disabled={busy} style={({ pressed }) => [styles.save, (pressed || busy) && { opacity: 0.7 }]}>
-            {busy ? <ActivityIndicator color={colors.bg} size="small" /> : <Text style={styles.saveText}>Save</Text>}
+            {busy ? <ActivityIndicator color={colors.onAccent} size="small" /> : <Text style={styles.saveText}>Save</Text>}
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10 },
   h1: { flex: 1, color: colors.text, fontSize: 20, fontWeight: '800' },
   save: { backgroundColor: colors.accent, borderRadius: 18, paddingHorizontal: 20, paddingVertical: 8, minWidth: 76, alignItems: 'center' },
-  saveText: { color: colors.bg, fontWeight: '800', fontSize: 15 },
+  saveText: { color: colors.onAccent, fontWeight: '800', fontSize: 15 },
   body: { padding: 20, paddingBottom: 48, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' },
   preview: { alignItems: 'center', marginBottom: 4 },
   input: { backgroundColor: colors.surfaceHigh, color: colors.text, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 13, fontSize: 17, textAlign: 'center' },

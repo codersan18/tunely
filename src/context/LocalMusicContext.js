@@ -13,6 +13,7 @@ import * as source from '../utils/localSource';
 export const LOCAL_SUPPORTED = source.LOCAL_SUPPORTED;
 export const PLACE = source.PLACE; // "On this phone" / "On this computer" and its wording
 const TAGS_KEY = 'tunely:localTags:v1'; // { [file id]: { m: modificationTime, title, artist, album } }
+const HIDDEN_KEY = 'tunely:localHidden:v1'; // { songs: [track id], folders: [folder name] }
 const RESCAN_MS = 30000; // coming back to the app looks for new songs, at most this often
 const LocalMusicContext = createContext(null);
 
@@ -54,6 +55,7 @@ const toTrack = (f, tags) => {
     url: f.uri,
     artwork: localCover(f.uri), // read from the file when shown (utils/localCover.js)
     duration: f.duration,
+    added: f.modified || 0, // when the file was saved (for "Recently added")
     local: true,
   };
 };
@@ -70,7 +72,27 @@ async function inBatches(items, size, fn) {
 export function LocalMusicProvider({ children }) {
   // unsupported | checking | needs-permission | denied | loading | ready
   const [status, setStatus] = useState(LOCAL_SUPPORTED ? 'checking' : 'unsupported');
-  const [tracks, setTracks] = useState([]);
+  const [allTracks, setTracks] = useState([]);
+  // Songs and folders the person hid (ringtones, voice notes…): left out everywhere, Shuffle too.
+  const [hidden, setHidden] = useState({ songs: [], folders: [] });
+  useEffect(() => {
+    AsyncStorage.getItem(HIDDEN_KEY).then((raw) => { if (raw) setHidden({ songs: [], folders: [], ...JSON.parse(raw) }); }).catch(() => {});
+  }, []);
+  const changeHidden = useCallback((fn) => setHidden((h) => {
+    const next = fn(h);
+    AsyncStorage.setItem(HIDDEN_KEY, JSON.stringify(next)).catch(() => {});
+    return next;
+  }), []);
+  const hideSong = useCallback((id) => changeHidden((h) => ({ ...h, songs: [...new Set([...h.songs, id])] })), [changeHidden]);
+  const hideFolder = useCallback((name) => changeHidden((h) => ({ ...h, folders: [...new Set([...h.folders, name])] })), [changeHidden]);
+  const unhideSong = useCallback((id) => changeHidden((h) => ({ ...h, songs: h.songs.filter((x) => x !== id) })), [changeHidden]);
+  const unhideFolder = useCallback((name) => changeHidden((h) => ({ ...h, folders: h.folders.filter((x) => x !== name) })), [changeHidden]);
+  const tracks = useMemo(() => {
+    if (!hidden.songs.length && !hidden.folders.length) return allTracks;
+    const songs = new Set(hidden.songs);
+    const folders = new Set(hidden.folders);
+    return allTracks.filter((t) => !songs.has(t.id) && !folders.has(t.folder));
+  }, [allTracks, hidden]);
   const statusRef = useRef(status); statusRef.current = status;
   const scanning = useRef(false);
   const lastScan = useRef(0);
@@ -182,8 +204,21 @@ export function LocalMusicProvider({ children }) {
     return { byCategory, artists: sorted(artists), albums: sorted(albums), folders: sorted(folders) };
   }, [tracks]);
 
-  const value = useMemo(() => ({ status, tracks, groups, requestAccess, rescan, changeFolder }),
-    [status, tracks, groups, requestAccess, rescan, changeFolder]);
+  // The songs of an artist, album or folder (as listed in groups).
+  const tracksOf = useCallback((kind, name) => {
+    const key = name.toLowerCase();
+    if (kind === 'folder') return tracks.filter((t) => t.folder.toLowerCase() === key);
+    const songsOnly = groups.byCategory.songs;
+    if (kind === 'album') return songsOnly.filter((t) => t.album.toLowerCase() === key);
+    return songsOnly.filter((t) => t.artist.split(/\s*,\s*/).some((a) => a.toLowerCase() === key));
+  }, [tracks, groups]);
+
+  const hiddenSongs = useMemo(() => allTracks.filter((t) => hidden.songs.includes(t.id)), [allTracks, hidden]);
+
+  const value = useMemo(() => ({
+    status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder,
+    hiddenSongs, hiddenFolders: hidden.folders, hideSong, hideFolder, unhideSong, unhideFolder,
+  }), [status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder, hiddenSongs, hidden, hideSong, hideFolder, unhideSong, unhideFolder]);
   return <LocalMusicContext.Provider value={value}>{children}</LocalMusicContext.Provider>;
 }
 

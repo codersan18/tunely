@@ -25,7 +25,7 @@ export default function LoadingScreen({ message = '', onCancel = null }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 18, padding: 24 },
   logo: { width: 68, height: 68, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  note: { color: colors.bg, fontSize: 38, lineHeight: 46, fontWeight: '700', textAlign: 'center' },
+  note: { color: colors.onAccent, fontSize: 38, lineHeight: 46, fontWeight: '700', textAlign: 'center' },
   msg: { color: colors.textMuted, fontSize: 15, textAlign: 'center', minHeight: 20 },
   cancel: { minHeight: 36, justifyContent: 'center' },
   cancelText: { color: colors.accent, fontSize: 15, fontWeight: '800' },

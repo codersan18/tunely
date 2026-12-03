@@ -63,7 +63,7 @@ export default function RequestScreen({ navigation, route }) {
               style={[styles.input, { height: 88, textAlignVertical: 'top' }]} multiline maxLength={300} />
             {!!error && <Text style={styles.error}>{error}</Text>}
             <Pressable onPress={send} disabled={!title.trim() || busy} style={[styles.primary, (!title.trim() || busy) && { opacity: 0.5 }]}>
-              {busy ? <ActivityIndicator color={colors.bg} /> : <Text style={styles.primaryText}>Send request</Text>}
+              {busy ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.primaryText}>Send request</Text>}
             </Pressable>
           </ScrollView>
         )}
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   input: { backgroundColor: colors.surfaceHigh, color: colors.text, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
   error: { color: colors.danger, marginTop: 10 },
   primary: { marginTop: 20, backgroundColor: colors.accent, borderRadius: 24, paddingVertical: 14, alignItems: 'center', alignSelf: 'stretch' },
-  primaryText: { color: colors.bg, fontWeight: '800', fontSize: 15 },
+  primaryText: { color: colors.onAccent, fontWeight: '800', fontSize: 15 },
   secondary: { marginTop: 24, paddingVertical: 10 },
   secondaryText: { color: colors.accent, fontWeight: '700' },
   done: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 8 },

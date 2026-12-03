@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, useWindowDimensions, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, formatTime } from '../theme';
+import { colors, formatTime, alpha } from '../theme';
+import { useArtwork } from '../utils/localCover';
+import { loadLyrics, lineAt } from '../utils/lyrics';
 import Cover from '../components/Cover';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -70,6 +72,39 @@ function SeekBar({ position, duration, onSeek }) {
   );
 }
 
+// Lyrics in place of the cover. Timed (LRC) lyrics follow the song: the line being sung is
+// highlighted and kept in view, and tapping a line jumps there. Tap the empty space to go back.
+function LyricsView({ lyrics, size, position, onSeek, onClose }) {
+  const scroll = useRef(null);
+  const tops = useRef([]);
+  const current = lyrics?.synced ? lineAt(lyrics.lines, position + 0.3) : -1;
+  useEffect(() => {
+    if (current < 0 || tops.current[current] == null) return;
+    scroll.current?.scrollTo({ y: Math.max(0, tops.current[current] - size / 3), animated: true });
+  }, [current, size]);
+  return (
+    <Pressable onPress={onClose} style={[styles.lyricsBox, { width: size, height: size }]} accessibilityLabel="Show the cover">
+      {!lyrics ? (
+        <View style={styles.lyricsEmpty}>
+          <Ionicons name="document-text-outline" size={40} color={colors.textMuted} />
+          <Text style={styles.lyricsNone}>No lyrics for this song.</Text>
+          <Text style={styles.lyricsHint}>Put a .lrc file with the same name next to the song, or save the lyrics in the song's details.</Text>
+        </View>
+      ) : (
+        <ScrollView ref={scroll} contentContainerStyle={{ paddingVertical: size / 3 }} showsVerticalScrollIndicator={false}>
+          {lyrics.lines.map((l, i) => (
+            <Text key={i} onLayout={(e) => { tops.current[i] = e.nativeEvent.layout.y; }}
+              onPress={lyrics.synced ? () => onSeek(l.time) : undefined}
+              style={[styles.lyricLine, lyrics.synced && i !== current && styles.lyricDim, i === current && styles.lyricNow]}>
+              {l.text || '♪'}
+            </Text>
+          ))}
+        </ScrollView>
+      )}
+    </Pressable>
+  );
+}
+
 export default function PlayerScreen({ navigation }) {
   const {
     currentTrack, isPlaying, isBuffering, position, duration, togglePlay, next, previous, seekTo,
@@ -82,6 +117,15 @@ export default function PlayerScreen({ navigation }) {
   const [menu, setMenu] = useState(false);
   const [sleepMenu, setSleepMenu] = useState(false);
   const art = useArtLayout();
+  const cover = useArtwork(currentTrack?.artwork); // for the blurred background
+  const [showLyrics, setShowLyrics] = useState(false);
+  const [lyrics, setLyrics] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    setLyrics(null);
+    loadLyrics(currentTrack).then((l) => { if (alive) setLyrics(l); });
+    return () => { alive = false; };
+  }, [currentTrack?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Re-render every 30s so the sleep timer countdown stays fresh.
   const [, tick] = useState(0);
@@ -102,7 +146,10 @@ export default function PlayerScreen({ navigation }) {
   const liked = isLiked(currentTrack.id);
 
   return (
-    <LinearGradient colors={['#2B4A40', '#121214', colors.bg]} style={styles.screen}>
+    <LinearGradient colors={[colors.tint, colors.bg, colors.bg]} style={styles.screen}>
+      {/* The song's cover, blurred, tints the whole screen with its colors. */}
+      {!!cover && <Image source={{ uri: cover }} blurRadius={60} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+      {!!cover && <LinearGradient colors={[alpha(colors.bg, 0.45), alpha(colors.bg, 0.8), colors.bg]} style={StyleSheet.absoluteFill} />}
       <SafeAreaView style={styles.inner}>
         {/* Scrolls only if the content still doesn't fit (e.g. very large system font size). */}
         <ScrollView
@@ -123,11 +170,15 @@ export default function PlayerScreen({ navigation }) {
           </Pressable>
         </View>
 
-        <Cover
-          uri={currentTrack.artwork}
-          seed={currentTrack.title}
-          style={[styles.art, { width: art.size, height: art.size, marginTop: art.gap }]}
-        />
+        <View style={{ alignSelf: 'center', marginTop: art.gap }}>
+          {showLyrics ? (
+            <LyricsView lyrics={lyrics} size={art.size} position={position} onSeek={seekTo} onClose={() => setShowLyrics(false)} />
+          ) : (
+            <Pressable onPress={() => setShowLyrics(true)} accessibilityLabel="Show lyrics">
+              <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={[styles.art, { width: art.size, height: art.size }]} />
+            </Pressable>
+          )}
+        </View>
 
         <View style={[styles.infoRow, { marginTop: art.gap }]}>
           <View style={{ flex: 1 }}>
@@ -173,6 +224,10 @@ export default function PlayerScreen({ navigation }) {
               <Text style={styles.sleepText}>{Math.max(1, Math.round((sleepAt - Date.now()) / 60000))}m</Text>
             )}
           </Pressable>
+          <Pressable onPress={() => setShowLyrics((v) => !v)} hitSlop={10} style={styles.footerBtn} accessibilityLabel="Lyrics">
+            <Ionicons name={showLyrics ? 'document-text' : 'document-text-outline'} size={22}
+              color={showLyrics ? colors.accent : lyrics ? colors.text : colors.textMuted} />
+          </Pressable>
           <Pressable onPress={nextSpeed} hitSlop={10} style={styles.footerBtn} accessibilityLabel="Playback speed">
             <Text style={[styles.speedText, speed !== 1 && { color: colors.accent }]}>{`${speed}×`}</Text>
           </Pressable>
@@ -210,12 +265,12 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   topLabel: { color: colors.textMuted, fontSize: 11, letterSpacing: 1 },
   topTitle: { color: colors.text, fontWeight: '700', fontSize: 13, marginTop: 2 },
-  art: { borderRadius: 8, alignSelf: 'center', backgroundColor: colors.surfaceHigh },
+  art: { borderRadius: 8, backgroundColor: colors.surfaceHigh },
   infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 18, gap: 12 },
   title: { color: colors.text, fontSize: 22, fontWeight: '800' },
   artist: { color: colors.textMuted, fontSize: 16, marginTop: 4 },
   barHit: { height: 24, justifyContent: 'center' },
-  bar: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
+  bar: { height: 4, borderRadius: 2, backgroundColor: alpha(colors.text, 0.22), overflow: 'hidden' },
   barFill: { height: 4, backgroundColor: colors.text },
   knob: { position: 'absolute', width: 12, height: 12, borderRadius: 6, backgroundColor: colors.text, top: 6 },
   times: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -227,5 +282,12 @@ const styles = StyleSheet.create({
   speedText: { color: colors.textMuted, fontSize: 14, fontWeight: '800' },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 'auto', marginBottom: 16 },
   smartPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: colors.accentSoft },
+  lyricsBox: { borderRadius: 8, backgroundColor: alpha(colors.surfaceHigh, 0.6), overflow: 'hidden', paddingHorizontal: 18 },
+  lyricsEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  lyricsNone: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  lyricsHint: { color: colors.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  lyricLine: { color: colors.text, fontSize: 20, fontWeight: '800', lineHeight: 28, marginVertical: 6 },
+  lyricDim: { opacity: 0.45 },
+  lyricNow: { color: colors.accent, opacity: 1 },
   smartText: { flex: 1, color: colors.text, fontSize: 12, fontWeight: '600' },
 });

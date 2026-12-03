@@ -30,8 +30,8 @@ export default function HomeScreen({ navigation }) {
         {MODES.map(([m, label, icon]) => (
           <Pressable key={m} onPress={() => switchTo(m)} style={[styles.toggleItem, mode === m && styles.toggleOn]}
             accessibilityRole="tab" accessibilityState={{ selected: mode === m }}>
-            <Ionicons name={icon} size={15} color={mode === m ? colors.bg : colors.text} />
-            <Text style={[styles.toggleText, mode === m && { color: colors.bg }]}>{label}</Text>
+            <Ionicons name={icon} size={15} color={mode === m ? colors.onAccent : colors.text} />
+            <Text style={[styles.toggleText, mode === m && { color: colors.onAccent }]}>{label}</Text>
           </Pressable>
         ))}
       </View>

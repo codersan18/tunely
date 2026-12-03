@@ -127,6 +127,11 @@ export function parseID3(bytes) {
         const pic = pictureFrame(data, v2);
         // Prefer the front cover; otherwise keep the first picture.
         if (!frames.APIC || (pic.type === 3 && frames.APIC.type !== 3)) frames.APIC = pic;
+      } else if ((id === 'USLT' || id === 'ULT') && !frames.USLT && data.length > 4) {
+        // Lyrics: encoding, 3-letter language, a description, then the words.
+        const enc = data[0];
+        const end = nullEnd(data, 4, enc);
+        frames.USLT = decode(enc, data.subarray(end + (enc === 1 || enc === 2 ? 2 : 1))).trim();
       } else if (id[0] === 'T' && id !== 'TXXX' && id !== 'TXX') {
         const key = { TT2: 'TIT2', TP1: 'TPE1', TP2: 'TPE2', TAL: 'TALB', TCO: 'TCON', TYE: 'TYER', TCM: 'TCOM' }[id] || id;
         if (!frames[key]) frames[key] = textFrame(data);
@@ -186,7 +191,7 @@ export function tagsToDetails(frames) {
 // ---------- FLAC (Vorbis comments + PICTURE block) ----------
 
 const le32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
-const VORBIS = { TITLE: 'TIT2', ARTIST: 'TPE1', ALBUMARTIST: 'TPE2', ALBUM: 'TALB', GENRE: 'TCON', DATE: 'TDRC', YEAR: 'TYER' };
+const VORBIS = { TITLE: 'TIT2', ARTIST: 'TPE1', ALBUMARTIST: 'TPE2', ALBUM: 'TALB', GENRE: 'TCON', DATE: 'TDRC', YEAR: 'TYER', LYRICS: 'USLT', UNSYNCEDLYRICS: 'USLT' };
 
 function vorbisComments(b, frames) {
   let i = 4 + le32(b, 0); // skip the vendor string
@@ -217,7 +222,7 @@ function flacPicture(b) {
 
 // ---------- M4A / MP4 (iTunes "ilst" atoms) ----------
 
-const MP4 = { '\xa9nam': 'TIT2', '\xa9ART': 'TPE1', aART: 'TPE2', '\xa9alb': 'TALB', '\xa9gen': 'TCON', '\xa9day': 'TDRC' };
+const MP4 = { '\xa9nam': 'TIT2', '\xa9ART': 'TPE1', aART: 'TPE2', '\xa9alb': 'TALB', '\xa9gen': 'TCON', '\xa9day': 'TDRC', '\xa9lyr': 'USLT' };
 
 // The boxes inside `b` (each: 4-byte size, 4-letter type, contents).
 function* boxes(b) {
@@ -354,4 +359,10 @@ export async function readCover(uri) {
 export async function readCoverDataUri(uri) {
   const pic = await readCover(uri);
   return pic && `data:${pic.mime};base64,${base64(pic.data)}`;
+}
+
+/** The lyrics stored inside an MP3, FLAC or M4A file (plain text, or LRC with [mm:ss] times), or ''. */
+export async function readLyricsTag(uri) {
+  const frames = await readFrames(uri);
+  return (frames?.USLT || '').trim();
 }

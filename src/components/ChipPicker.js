@@ -19,7 +19,7 @@ export default function ChipPicker({ label, options, value, onChange, disabled }
               onPress={() => onChange(on ? '' : o)}
               style={[styles.chip, on && styles.chipOn, disabled && !on && { opacity: 0.5 }]}
             >
-              <Text style={[styles.text, on && { color: colors.bg }]}>{o}</Text>
+              <Text style={[styles.text, on && { color: colors.onAccent }]}>{o}</Text>
             </Pressable>
           );
         })}
