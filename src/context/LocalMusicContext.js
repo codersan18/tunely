@@ -13,6 +13,7 @@ import * as source from '../utils/localSource';
 export const LOCAL_SUPPORTED = source.LOCAL_SUPPORTED;
 export const PLACE = source.PLACE; // "On this phone" / "On this computer" and its wording
 const TAGS_KEY = 'tunely:localTags:v1'; // { [file id]: { m: modificationTime, title, artist, album } }
+const EDITS_KEY = 'tunely:localDetails:v1'; // { [track id]: { title, artist, album } } the person typed
 const HIDDEN_KEY = 'tunely:localHidden:v1'; // { songs: [track id], folders: [folder name] }
 const RESCAN_MS = 30000; // coming back to the app looks for new songs, at most this often
 const LocalMusicContext = createContext(null);
@@ -87,12 +88,30 @@ export function LocalMusicProvider({ children }) {
   const hideFolder = useCallback((name) => changeHidden((h) => ({ ...h, folders: [...new Set([...h.folders, name])] })), [changeHidden]);
   const unhideSong = useCallback((id) => changeHidden((h) => ({ ...h, songs: h.songs.filter((x) => x !== id) })), [changeHidden]);
   const unhideFolder = useCallback((name) => changeHidden((h) => ({ ...h, folders: h.folders.filter((x) => x !== name) })), [changeHidden]);
+  // Title, artist and album the person fixed (Edit song details): shown instead of the file's own.
+  const [details, setDetailsMap] = useState({});
+  useEffect(() => {
+    AsyncStorage.getItem(EDITS_KEY).then((raw) => { if (raw) setDetailsMap(JSON.parse(raw)); }).catch(() => {});
+  }, []);
+  const changeDetails = useCallback((fn) => setDetailsMap((d) => {
+    const next = fn(d);
+    AsyncStorage.setItem(EDITS_KEY, JSON.stringify(next)).catch(() => {});
+    return next;
+  }), []);
+  const setDetails = useCallback((id, patch) => changeDetails((d) => ({ ...d, [id]: patch })), [changeDetails]);
+  const resetDetails = useCallback((id) => changeDetails((d) => { const { [id]: gone, ...rest } = d; return rest; }), [changeDetails]);
+  const hasDetails = useCallback((id) => !!details[id], [details]);
+
   const tracks = useMemo(() => {
-    if (!hidden.songs.length && !hidden.folders.length) return allTracks;
     const songs = new Set(hidden.songs);
     const folders = new Set(hidden.folders);
-    return allTracks.filter((t) => !songs.has(t.id) && !folders.has(t.folder));
-  }, [allTracks, hidden]);
+    return allTracks
+      .filter((t) => !songs.has(t.id) && !folders.has(t.folder))
+      .map((t) => {
+        const d = details[t.id];
+        return d ? { ...t, title: d.title || t.title, artist: d.artist || 'Unknown artist', album: d.album || '' } : t;
+      });
+  }, [allTracks, hidden, details]);
   const statusRef = useRef(status); statusRef.current = status;
   const scanning = useRef(false);
   const lastScan = useRef(0);
@@ -181,6 +200,11 @@ export function LocalMusicProvider({ children }) {
 
   const rescan = useCallback(() => scan({ force: true }), [scan]);
 
+  // Delete a song's file from the phone, then list the songs again. Throws if it couldn't.
+  const deleteSong = useMemo(() => (source.deleteFile
+    ? async (track) => { await source.deleteFile(String(track.id).replace(/^local:/, '')); await scan({ force: true }); }
+    : null), [scan]);
+
   // Sections and groups for the "On this phone" screen.
   const groups = useMemo(() => {
     const byCategory = { songs: [], whatsapp: [], others: [] };
@@ -218,7 +242,9 @@ export function LocalMusicProvider({ children }) {
   const value = useMemo(() => ({
     status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder,
     hiddenSongs, hiddenFolders: hidden.folders, hideSong, hideFolder, unhideSong, unhideFolder,
-  }), [status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder, hiddenSongs, hidden, hideSong, hideFolder, unhideSong, unhideFolder]);
+    setDetails, resetDetails, hasDetails, deleteSong,
+  }), [status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder, hiddenSongs, hidden, hideSong, hideFolder, unhideSong, unhideFolder,
+    setDetails, resetDetails, hasDetails, deleteSong]);
   return <LocalMusicContext.Provider value={value}>{children}</LocalMusicContext.Provider>;
 }
 

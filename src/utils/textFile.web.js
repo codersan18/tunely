@@ -6,3 +6,13 @@ export async function readTextFile(asset) {
 
 // A browser can't look next to a file it was given.
 export async function readSiblingText() { return null; }
+
+// The browser downloads it (to the Downloads folder).
+export async function saveTextFile(name, text, mimeType = 'application/json') {
+  const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return name;
+}

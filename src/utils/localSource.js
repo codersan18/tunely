@@ -37,6 +37,11 @@ export async function requestAccess(current) {
 
 export const changeFolder = null;
 
+/** Delete a file from the phone (Android may ask the person to allow it). */
+export async function deleteFile(id) {
+  await new Asset(id).delete();
+}
+
 // Run `fn` over `items`, a few at a time.
 async function inBatches(items, size, fn) {
   const out = [];

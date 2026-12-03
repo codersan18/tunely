@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  VIDEOS_SUPPORTED, checkAccess, requestAccess, changeFolder, listVideos,
+  VIDEOS_SUPPORTED, checkAccess, requestAccess, changeFolder, listVideos, deleteFile,
 } from '../utils/videoSource';
 
 // The Videos side of the app (Home → Videos): the videos on this phone (or the computer's chosen
@@ -52,6 +52,11 @@ export function VideosProvider({ children }) {
     if (a === 'granted') await load();
   }, [load]);
 
+  // Delete a video's file from the phone and take it off the list. Throws if it couldn't.
+  const deleteVideo = useMemo(() => (deleteFile
+    ? async (video) => { await deleteFile(video.id); setVideos((list) => (list || []).filter((v) => v.id !== video.id)); }
+    : null), []);
+
   // Folders, biggest first: [{ name, videos: [...] }]
   const folders = useMemo(() => {
     const map = new Map();
@@ -95,8 +100,8 @@ export function VideosProvider({ children }) {
   const value = useMemo(() => ({
     supported: VIDEOS_SUPPORTED, access, videos, folders, loading, error,
     start, allow, refresh: load, pickFolder: changeFolder ? pickFolder : null,
-    positionOf, savePosition, continueWatching,
-  }), [access, videos, folders, loading, error, start, allow, load, pickFolder, positionOf, savePosition, continueWatching]);
+    positionOf, savePosition, continueWatching, deleteVideo,
+  }), [access, videos, folders, loading, error, start, allow, load, pickFolder, positionOf, savePosition, continueWatching, deleteVideo]);
 
   return <VideosContext.Provider value={value}>{children}</VideosContext.Provider>;
 }

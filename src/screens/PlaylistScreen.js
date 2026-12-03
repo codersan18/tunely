@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, FlatList, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +14,8 @@ import NamePrompt from '../components/NamePrompt';
 import Sheet, { SheetItem } from '../components/Sheet';
 import ShuffleButton from '../components/ShuffleButton';
 import { confirmAction } from '../utils/platform';
+import { SMART_LISTS } from '../utils/smartLists';
+import { playCounts, onStatsChange } from '../utils/stats';
 
 const formatMB = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
@@ -26,6 +28,17 @@ export default function PlaylistScreen({ route, navigation }) {
   } = useLibrary();
   const { songs, artists, albums, popular, status } = useCatalog();
   const local = useLocalMusic();
+  // Play counts, for the "Never played" smart playlist.
+  const smartDef = SMART_LISTS.find((x) => playlistId === `device:smart:${x.key}`);
+  const [counts, setCounts] = useState(null);
+  useEffect(() => {
+    if (!smartDef?.needsCounts) return undefined;
+    let alive = true;
+    const load = () => playCounts().then((c) => { if (alive) setCounts(c); }).catch(() => {});
+    load();
+    const off = onStatsChange(load);
+    return () => { alive = false; off(); };
+  }, [smartDef?.needsCounts]);
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState(false);
 
@@ -45,6 +58,14 @@ export default function PlaylistScreen({ route, navigation }) {
       return {
         id: 'device', title: PLACE.title, color: '#5C3A1F', icon: PLACE.icon, tracks: local.tracks,
         description: `Songs saved ${PLACE.where} · play without internet`,
+      };
+    }
+    // A playlist that fills itself (utils/smartLists.js): device:smart:<key>
+    if (smartDef) {
+      const tracks = smartDef.needsCounts && !counts ? [] : smartDef.pick(local.groups.byCategory.songs, counts);
+      return {
+        id: playlistId, title: smartDef.title, description: `${smartDef.description} · ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`,
+        color: smartDef.color, icon: smartDef.icon, tracks,
       };
     }
     // An artist, album or folder of songs on the phone: device:<artist|album|folder>:<name>
@@ -105,7 +126,7 @@ export default function PlaylistScreen({ route, navigation }) {
       };
     }
     return null;
-  }, [playlistId, isUser, songs, artists, albums, popular, liked, playlists, downloadedTracks, downloadedBytes, local.tracks, local.groups]);
+  }, [playlistId, isUser, songs, artists, albums, popular, liked, playlists, downloadedTracks, downloadedBytes, local.tracks, local.groups, smartDef, counts]);
 
   if (!playlist) {
     // e.g. the playlist was just deleted

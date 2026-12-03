@@ -32,6 +32,11 @@ export async function requestAccess(current) {
 
 export const changeFolder = null;
 
+/** Delete a file from the phone (Android may ask the person to allow it). */
+export async function deleteFile(id) {
+  await new Asset(id).delete();
+}
+
 async function inBatches(items, size, fn) {
   const out = [];
   for (let i = 0; i < items.length; i += size) out.push(...(await Promise.all(items.slice(i, i + size).map(fn))));

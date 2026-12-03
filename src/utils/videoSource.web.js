@@ -154,3 +154,6 @@ export function thumbnailFor(video) {
   thumbs.set(video.uri, job);
   return job;
 }
+
+// The browser can't delete files from the computer.
+export const deleteFile = null;

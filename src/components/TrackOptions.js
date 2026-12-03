@@ -11,8 +11,9 @@ import { useLocalMusic } from '../context/LocalMusicContext';
 import { EDITOR_SUPPORTED } from '../../modules/audio-editor';
 import Sheet, { SheetItem } from './Sheet';
 import NamePrompt from './NamePrompt';
+import SongDetailsEditor from './SongDetailsEditor';
 
-import { toast } from '../utils/platform';
+import { toast, confirmAction } from '../utils/platform';
 
 // "..." menu for a song: like, add to playlist, play next, add to queue, cut / ringtone.
 export default function TrackOptions({ track, visible, onClose, playlistId }) {
@@ -21,9 +22,10 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
     isLiked, toggleLike, playlists, addToPlaylist, createPlaylist, removeFromPlaylist, playableSource,
   } = useLibrary();
   const { songs } = useCatalog();
-  const { hideSong } = useLocalMusic();
+  const { hideSong, deleteSong } = useLocalMusic();
   const [mode, setMode] = useState('menu'); // menu | pick
   const [naming, setNaming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const navigation = useNavigation();
 
   if (!track) return null;
@@ -44,7 +46,7 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
 
   return (
     <>
-      <Sheet visible={visible && !naming} onClose={close}>
+      <Sheet visible={visible && !naming && !editing} onClose={close}>
         <View style={styles.head}>
           <Cover uri={track.artwork} seed={track.title} style={styles.art} />
           <View style={{ flex: 1 }}>
@@ -72,8 +74,20 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
               <SheetItem icon="cut-outline" label="Cut / make ringtone" onPress={onEdit} />
             )}
             {track.local && (
+              <SheetItem icon="create-outline" label="Edit song details" onPress={() => setEditing(true)} />
+            )}
+            {track.local && (
               <SheetItem icon="eye-off-outline" label="Hide this song" onPress={() => {
                 hideSong(track.id); toast('Hidden. Show it again in Settings → Hidden songs.'); close();
+              }} />
+            )}
+            {track.local && !!deleteSong && (
+              <SheetItem icon="trash-outline" color={colors.danger} label="Delete from phone" onPress={() => {
+                const t = track;
+                close();
+                confirmAction('Delete this song?', `"${t.title}" will be deleted from your phone. This can't be undone.`, 'Delete', () => {
+                  deleteSong(t).then(() => toast('Deleted')).catch(() => toast("Couldn't delete the song"));
+                });
               }} />
             )}
             {!!track.songId && (
@@ -114,6 +128,7 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
           close();
         }}
       />
+      {track.local && <SongDetailsEditor track={track} visible={visible && editing} onClose={() => { setEditing(false); close(); }} />}
     </>
   );
 }

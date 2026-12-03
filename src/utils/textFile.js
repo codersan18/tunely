@@ -1,5 +1,5 @@
 // Reads a picked file (expo-document-picker asset) as text. textFile.web.js is the browser version.
-import { File } from 'expo-file-system';
+import { Directory, File } from 'expo-file-system';
 
 export function readTextFile(asset) {
   return new File(asset.uri).text();
@@ -14,4 +14,14 @@ export async function readSiblingText(uri, ext) {
   } catch (e) {
     return null; // not allowed to read it, or not there
   }
+}
+
+/** Save text as a new file in a folder the person picks. Returns the file's name, or null if cancelled. */
+export async function saveTextFile(name, text, mimeType = 'application/json') {
+  let dir;
+  try { dir = await Directory.pickDirectoryAsync(); } catch (e) { return null; } // cancelled
+  if (!dir) return null;
+  const file = dir.createFile(name, mimeType);
+  file.write(text);
+  return name;
 }

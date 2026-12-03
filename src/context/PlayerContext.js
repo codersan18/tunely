@@ -24,7 +24,6 @@ const nextShuffle = { off: 'on', on: 'smart', smart: 'off' };
 const SKIP_SECONDS = 30;     // leaving a song before this counts as "not this one" for smart shuffle
 const MAX_NATIVE_ITEMS = 60; // start a fresh native playlist after this many songs
 const RESUME_BASE = 'tunely:player:v1'; // queue, song and position, to carry on after a restart (per profile)
-const SLEEP_FADE_MS = 30000;         // the sleep timer fades the music out over its last 30 s
 const PLAY_SECONDS = 30;             // listening this long (or half a short song) counts as a play
 
 // The same song can sit in the queue twice (e.g. "Play next" on a song already queued),
@@ -52,7 +51,7 @@ const metaOf = (t) => ({
 export function PlayerProvider({ children }) {
   const { playableSource, addRecent } = useLibrary();
   const { songs } = useCatalog();
-  const { transitions, dataSaver, speed, eqOn, eqBands } = useSettings();
+  const { transitions, dataSaver, speed, eqOn, eqBands, sleepFade } = useSettings();
   const network = useNetworkState();
 
   // The native playlist. One for the whole app session: after a playback error, play() prepares it
@@ -406,7 +405,7 @@ export function PlayerProvider({ children }) {
         setVolume(1);
         return;
       }
-      v = Math.min(v, left / SLEEP_FADE_MS);
+      if (sleepFade > 0) v = Math.min(v, left / (sleepFade * 1000)); // fade out over the chosen time
     }
     const dur = status.duration || 0;
     const pos = status.currentTime || 0;
@@ -414,7 +413,7 @@ export function PlayerProvider({ children }) {
       v = Math.min(v, Math.max(0.05, pos / (transitions / 2)), Math.max(0.05, (dur - pos) / transitions));
     }
     setVolume(Math.max(0, Math.min(1, v)));
-  }, [status.currentTime, status.playing, sleepAt, transitions, repeat]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [status.currentTime, status.playing, sleepAt, transitions, repeat, sleepFade]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A playback error (the network dropped, or the song's file is gone): try the same song again a
   // moment later, from the same spot. If it fails again, move on to the next song. After a few songs
@@ -540,6 +539,20 @@ export function PlayerProvider({ children }) {
     if (i >= 0) setIndex(i);
   }, [queue, plannedNext, next]);
 
+  // Queue screen drag: move the song with `qid` to where the song with `toQid` is.
+  const moveInQueue = useCallback((qid, toQid) => {
+    if (qid === toQid) return;
+    setQueue((q) => {
+      const from = q.findIndex((t) => t.qid === qid);
+      const to = q.findIndex((t) => t.qid === toQid);
+      if (from <= index || to <= index || from < 0 || to < 0) return q; // only songs after the current one
+      const next = [...q];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+  }, [index]);
+
   const clearUpNext = useCallback(() => {
     setQueue((q) => q.slice(0, index + 1));
   }, [index]);
@@ -598,11 +611,12 @@ export function PlayerProvider({ children }) {
     removeFromQueue,
     jumpTo,
     clearUpNext,
+    moveInQueue,
     setSleepTimer,
     eqStatus,
   }), [currentTrack, queue, upNext, status.playing, status.isBuffering, status.currentTime, status.duration,
     shuffle, smart, shuffleMode, repeat, sleepAt, sleepAfterTrack, playTrack, togglePlay, pause, next, previous, seekTo,
-    playNext, addToQueue, removeFromQueue, jumpTo, clearUpNext, setSleepTimer, eqStatus]);
+    playNext, addToQueue, removeFromQueue, jumpTo, clearUpNext, moveInQueue, setSleepTimer, eqStatus]);
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
 }

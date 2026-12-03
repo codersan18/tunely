@@ -8,6 +8,7 @@ import { colors } from '../theme';
 import { useVideos } from '../context/VideosContext';
 import VideoThumb, { videoTime } from '../components/VideoThumb';
 import Sheet, { SheetItem } from '../components/Sheet';
+import { toast, confirmAction } from '../utils/platform';
 import { EDITOR_SUPPORTED, VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
 
 const SORTS = [
@@ -23,7 +24,7 @@ const SORT_KEY = 'viberoom:video-sort:v1';
 // edit (trim / cut / mute / rotate), or turn its sound into a song (the audio editor).
 export default function VideoFolderScreen({ route, navigation }) {
   const { folder } = route.params;
-  const { folders, positionOf } = useVideos();
+  const { folders, positionOf, deleteVideo } = useVideos();
   const [sort, setSort] = useState('newest');
   const [sortMenu, setSortMenu] = useState(false);
   useEffect(() => { AsyncStorage.getItem(SORT_KEY).then((v) => { if (SORTS.some((x) => x.key === v)) setSort(v); }).catch(() => {}); }, []);
@@ -102,6 +103,15 @@ export default function VideoFolderScreen({ route, navigation }) {
                 const v = open;
                 setOpen(null);
                 navigation.navigate('Editor', { source: { uri: v.uri, title: v.filename.replace(/\.[^.]+$/, '') } });
+              }} />
+            )}
+            {!!deleteVideo && (
+              <SheetItem icon="trash-outline" color={colors.danger} label="Delete from phone" onPress={() => {
+                const v = open;
+                setOpen(null);
+                confirmAction('Delete this video?', `"${v.filename}" will be deleted from your phone. This can't be undone.`, 'Delete', () => {
+                  deleteVideo(v).then(() => toast('Deleted')).catch(() => toast("Couldn't delete the video"));
+                });
               }} />
             )}
           </>

@@ -126,3 +126,6 @@ export async function listFiles() {
     modified: file.lastModified,
   }));
 }
+
+// The browser can't delete files from the computer.
+export const deleteFile = null;

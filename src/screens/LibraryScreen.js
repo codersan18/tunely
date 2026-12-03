@@ -9,6 +9,7 @@ import { useLocalMusic, LOCAL_SUPPORTED, PLACE } from '../context/LocalMusicCont
 import { EDITOR_SUPPORTED } from '../../modules/audio-editor';
 import NamePrompt from '../components/NamePrompt';
 import Cover from '../components/Cover';
+import { SMART_LISTS } from '../utils/smartLists';
 
 
 function GradientArt({ icon, from, to }) {
@@ -52,6 +53,20 @@ export default function LibraryScreen({ navigation }) {
           sub={local.status === 'ready' ? `${local.tracks.length} songs ${PLACE.where}` : `Play songs saved ${PLACE.where}`}
           onPress={() => navigation.navigate('LocalMusic')}
         />
+      )}
+      {LOCAL_SUPPORTED && local.status === 'ready' && (
+        <>
+          <Text style={styles.group}>Made for you</Text>
+          {SMART_LISTS.map((l) => (
+            <Item key={l.key}
+              art={<GradientArt icon={l.icon} from={l.color} to={colors.accentLight} />}
+              title={l.title}
+              sub={l.description}
+              onPress={() => open(`device:smart:${l.key}`)}
+            />
+          ))}
+          <Text style={styles.group}>More</Text>
+        </>
       )}
       {EDITOR_SUPPORTED && (
         <Item
@@ -124,6 +139,7 @@ const styles = StyleSheet.create({
   topIcons: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   h1: { color: colors.text, fontSize: 24, fontWeight: '800' },
   list: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 },
+  group: { color: colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', marginTop: 14, marginBottom: 4 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   createRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   art: { width: 64, height: 64, borderRadius: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceHigh },

@@ -10,6 +10,8 @@ import EqualizerSheet from '../components/EqualizerSheet';
 import { EQ_AVAILABLE, DATA_SAVER_AVAILABLE } from '../utils/playerExtras';
 import { presetName } from '../utils/eqPresets';
 import { useLocalMusic } from '../context/LocalMusicContext';
+import { createBackup, pickBackup } from '../utils/backup';
+import { toast, confirmAction } from '../utils/platform';
 
 function Section({ title, children }) {
   return (
@@ -42,6 +44,47 @@ function Link({ icon, title, sub, onPress }) {
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
     </Pressable>
+  );
+}
+
+// Backup: save likes, playlists, stats, hidden songs and settings to a file; restore from one.
+function BackupButtons() {
+  const [busy, setBusy] = useState(false);
+  const backUp = async () => {
+    setBusy(true);
+    try {
+      const done = await createBackup();
+      if (done) toast(`Saved ${done.name}`);
+    } catch (e) {
+      toast("Couldn't save the backup. Try another folder.");
+    } finally { setBusy(false); }
+  };
+  const restore = async () => {
+    try {
+      const b = await pickBackup();
+      if (!b) return;
+      const when = b.createdAt ? new Date(b.createdAt).toLocaleString() : 'an earlier date';
+      confirmAction('Restore this backup?', `It was made on ${when}. Your likes, playlists, stats and settings on this phone are replaced by the ones in it, and the app restarts.`, 'Restore', () => {
+        b.apply().catch(() => toast("Couldn't restore the backup."));
+      });
+    } catch (e) {
+      toast(e.message || "Couldn't read that file.");
+    }
+  };
+  return (
+    <>
+      <Text style={styles.rowSub}>Likes, playlists, recently played, stats, hidden songs, fixed song details and settings, in one file. Keep it safe to move to a new phone. Songs and videos aren't in it.</Text>
+      <View style={styles.backupRow}>
+        <Pressable onPress={backUp} disabled={busy} style={[styles.backupBtn, busy && { opacity: 0.5 }]} accessibilityRole="button">
+          <Ionicons name="cloud-download-outline" size={18} color={colors.onAccent} />
+          <Text style={styles.backupText}>Back up now</Text>
+        </Pressable>
+        <Pressable onPress={restore} style={[styles.backupBtn, styles.backupGhost]} accessibilityRole="button">
+          <Ionicons name="refresh" size={18} color={colors.text} />
+          <Text style={[styles.backupText, { color: colors.text }]}>Restore</Text>
+        </Pressable>
+      </View>
+    </>
   );
 }
 
@@ -182,6 +225,10 @@ export default function SettingsScreen({ navigation }) {
           </Section>
         )}
 
+        <Section title="Backup">
+          <BackupButtons />
+        </Section>
+
         <Section title="Hidden songs & folders">
           <HiddenList />
         </Section>
@@ -220,6 +267,10 @@ const styles = StyleSheet.create({
   chipText: { color: colors.text, fontWeight: '600', fontSize: 13 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
+  backupRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  backupBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 22, paddingVertical: 11, backgroundColor: colors.accent },
+  backupGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.textDim },
+  backupText: { color: colors.onAccent, fontWeight: '800', fontSize: 14 },
   hiddenRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   showBtn: { borderRadius: 14, borderWidth: 1, borderColor: colors.accent, paddingHorizontal: 12, paddingVertical: 4 },
   showText: { color: colors.accent, fontWeight: '700', fontSize: 13 },
