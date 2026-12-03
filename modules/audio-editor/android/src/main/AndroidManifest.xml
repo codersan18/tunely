@@ -3,4 +3,19 @@
   <!-- Needed only to set the phone's default ringtone, alarm or notification sound.
        Android asks the person to turn it on in Settings ("Modify system settings"). -->
   <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
+
+  <application>
+    <!-- The home screen widget (PlayerWidget.kt). -->
+    <receiver
+      android:name="expo.modules.audioeditor.PlayerWidget"
+      android:exported="false"
+      android:label="VibeRoom player">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/viberoom_widget_info" />
+    </receiver>
+  </application>
 </manifest>

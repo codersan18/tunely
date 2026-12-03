@@ -17,6 +17,7 @@ import { PLAYLIST_OPTIONS, applyEq, applyDataSaver, onPlayerStatus } from '../ut
 import { savedPosition, savePosition } from '../utils/longAudio';
 import { toast } from '../utils/platform';
 import { formatTime } from '../theme';
+import AudioEditor, { WIDGET_SUPPORTED } from '../../modules/audio-editor';
 
 const PlayerContext = createContext(null);
 
@@ -337,11 +338,25 @@ export function PlayerProvider({ children }) {
     if (isLocalCover(currentTrack.artwork)) {
       lockScreenCover(currentTrack.artwork).then((artworkUrl) => {
         if (!alive || !artworkUrl) return;
+        widgetCover.current = { qid: currentTrack.qid, uri: artworkUrl };
+        updateWidget();
         try { playlist.updateLockScreenMetadata({ ...metaOf(fresh(currentTrack)), artworkUrl }); } catch (e) { /* optional */ }
       });
     }
     return () => { alive = false; };
   }, [currentTrack?.qid, playlist]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- home screen widget (PlayerWidget.kt): what's playing ----
+  const widgetCover = useRef(null); // { qid, uri }: the playing song's cover as a file
+  const widgetState = useRef({ track: null, playing: false });
+  widgetState.current = { track: currentTrack ? fresh(currentTrack) : null, playing: !!status.playing };
+  const updateWidget = useCallback(() => {
+    if (!WIDGET_SUPPORTED) return;
+    const { track, playing } = widgetState.current;
+    const cover = track && widgetCover.current?.qid === track.qid ? widgetCover.current.uri : '';
+    try { AudioEditor.updateWidget(track?.title || '', track?.artist || '', playing, cover); } catch (e) { /* optional */ }
+  }, []);
+  useEffect(() => { updateWidget(); }, [currentTrack?.qid, status.playing, updateWidget]);
 
   // ---- carry on after a restart ----
   // The queue, the song and the position are saved; the next time the app opens they come back,

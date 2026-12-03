@@ -186,6 +186,11 @@ class AudioEditorModule : Module() {
       am.getStreamVolume(AudioManager.STREAM_MUSIC).toDouble() / max
     }
 
+    // The home screen widget (PlayerWidget.kt): what's playing. `cover` is a file:// picture or "".
+    Function("updateWidget") { title: String, artist: String, playing: Boolean, cover: String ->
+      PlayerWidget.update(context, title, artist, playing, cover.ifEmpty { null })
+    }
+
     // Equalizer for songs as they play (see PlaybackEq.kt). `sessionId` is the player's audio session.
     Function("setPlaybackEq") { sessionId: Int, enabled: Boolean, gainsDb: List<Double> ->
       PlaybackEq.apply(sessionId, enabled, gainsDb)
