@@ -11,6 +11,8 @@ import NamePrompt from '../components/NamePrompt';
 import Cover from '../components/Cover';
 import { SMART_LISTS } from '../utils/smartLists';
 import { findDuplicates } from '../utils/duplicates';
+import { importM3u } from '../utils/m3u';
+import { toast } from '../utils/platform';
 
 
 function GradientArt({ icon, from, to }) {
@@ -34,7 +36,7 @@ function Item({ art, title, sub, onPress }) {
 }
 
 export default function LibraryScreen({ navigation }) {
-  const { liked, playlists, createPlaylist } = useLibrary();
+  const { liked, playlists, createPlaylist, addToPlaylist } = useLibrary();
   const local = useLocalMusic();
   const [naming, setNaming] = useState(false);
   const open = (playlistId) => navigation.navigate('Playlist', { playlistId });
@@ -73,6 +75,24 @@ export default function LibraryScreen({ navigation }) {
             title="Duplicate songs"
             sub={dupes ? `${dupes} ${dupes === 1 ? 'song is' : 'songs are'} saved more than once` : 'No duplicates found'}
             onPress={() => navigation.navigate('Duplicates')}
+          />
+          <Item
+            art={<GradientArt icon="download" from="#1F4D3A" to="#6BFFC0" />}
+            title="Import a playlist"
+            sub="From an .m3u file made by another music player"
+            onPress={async () => {
+              try {
+                const got = await importM3u(local.tracks);
+                if (!got) return;
+                if (!got.tracks.length) { toast("None of its songs are on this phone."); return; }
+                const p = createPlaylist(got.name);
+                got.tracks.forEach((t) => addToPlaylist(p.id, t));
+                toast(`Imported ${got.tracks.length} of ${got.total} songs`);
+                open(p.id);
+              } catch (e) {
+                toast(e.message || "Couldn't read that file.");
+              }
+            }}
           />
         </>
       )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,8 +9,9 @@ import { useSettings, TRANSITION_OPTIONS, SPEED_OPTIONS, CROSSFADE_OPTIONS } fro
 import EqualizerSheet from '../components/EqualizerSheet';
 import { EQ_AVAILABLE, DATA_SAVER_AVAILABLE } from '../utils/playerExtras';
 import { presetName } from '../utils/eqPresets';
-import { useLocalMusic } from '../context/LocalMusicContext';
-import { createBackup, pickBackup } from '../utils/backup';
+import { useLocalMusic, LOCAL_SUPPORTED, MIN_LENGTH_OPTIONS } from '../context/LocalMusicContext';
+import { createBackup, pickBackup, getAutoBackup, setAutoBackup } from '../utils/backup';
+import { FOLDERS_SUPPORTED, folderName } from '../utils/textFile';
 import { toast, confirmAction } from '../utils/platform';
 
 function Section({ title, children }) {
@@ -50,6 +51,17 @@ function Link({ icon, title, sub, onPress }) {
 // Backup: save likes, playlists, stats, hidden songs and settings to a file; restore from one.
 function BackupButtons() {
   const [busy, setBusy] = useState(false);
+  const [auto, setAuto] = useState(null); // { uri, last, error } when weekly backups are on
+  useEffect(() => { getAutoBackup().then(setAuto); }, []);
+  const toggleAuto = async (on) => {
+    setBusy(true);
+    try {
+      const next = await setAutoBackup(on);
+      setAuto(next);
+      if (on && next?.last) toast(`Backed up to ${folderName(next.uri)}`);
+      else if (on && !next) toast('Pick a folder to turn on weekly backups');
+    } finally { setBusy(false); }
+  };
   const backUp = async () => {
     setBusy(true);
     try {
@@ -84,6 +96,37 @@ function BackupButtons() {
           <Text style={[styles.backupText, { color: colors.text }]}>Restore</Text>
         </Pressable>
       </View>
+      {FOLDERS_SUPPORTED && (
+        <View style={[styles.switchRow, { marginTop: 14 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowTitle}>Back up every week</Text>
+            <Text style={styles.rowSub}>
+              {!auto ? "Saves the backup by itself once a week, in a folder you pick (replacing last week's)."
+                : auto.error ? `Couldn't save the last backup in ${folderName(auto.uri)}. Turn this off and on to pick the folder again.`
+                  : `In ${folderName(auto.uri)}${auto.last ? ` · last backup ${new Date(auto.last).toLocaleDateString()}` : ''}`}
+            </Text>
+          </View>
+          <Switch
+            value={!!auto}
+            disabled={busy}
+            onValueChange={toggleAuto}
+            trackColor={{ true: colors.accentDark, false: colors.surfaceHigh }}
+            thumbColor={auto ? colors.accent : colors.textMuted}
+          />
+        </View>
+      )}
+    </>
+  );
+}
+
+// Songs: leave out files shorter than a length (notification sounds, short clips).
+function ShortFiles() {
+  const { minLength, setMinLength } = useLocalMusic();
+  return (
+    <>
+      <Text style={styles.rowTitle}>Ignore files shorter than</Text>
+      <Text style={styles.rowSub}>Keeps notification sounds and short clips out of your songs. WhatsApp audio and recordings aren't affected.</Text>
+      <Chips options={MIN_LENGTH_OPTIONS} value={minLength} label={(s) => (s ? `${s / 60} min` : '30 s')} onChange={setMinLength} />
     </>
   );
 }
@@ -249,6 +292,12 @@ export default function SettingsScreen({ navigation }) {
         <Section title="Backup">
           <BackupButtons />
         </Section>
+
+        {LOCAL_SUPPORTED && (
+          <Section title="Short files">
+            <ShortFiles />
+          </Section>
+        )}
 
         <Section title="Hidden songs & folders">
           <HiddenList />

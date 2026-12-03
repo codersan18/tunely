@@ -105,6 +105,24 @@ export async function playCounts() {
   return out;
 }
 
+/** Map(song id → { plays, last: 'YYYY-MM' of the latest month it was played }), for smart playlists. */
+export async function playInfo() {
+  await load();
+  const out = new Map();
+  for (const source of [data, remote]) {
+    for (const [month, m] of Object.entries(source.months || {})) {
+      for (const [id, [p]] of Object.entries(m.songs || {})) {
+        if (!p) continue;
+        const row = out.get(id) || { plays: 0, last: '' };
+        row.plays += p;
+        if (month > row.last) row.last = month;
+        out.set(id, row);
+      }
+    }
+  }
+  return out;
+}
+
 // period: 'month' | 'year' | 'all'
 export async function getStats(period) {
   await load();

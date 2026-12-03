@@ -45,6 +45,7 @@ const PREF_DEFAULTS = {
 };
 const BG_KEY = 'viberoom:video-background:v1';
 const PREFS_KEY = 'viberoom:video-prefs:v1';
+const MARKS_KEY = 'viberoom:video-marks:v1'; // { [video id]: [seconds, ...] } bookmarks
 const SUBS_KEY = 'viberoom:video-subs:v1:'; // + video id → { name, text } of the subtitle file picked for it
 const HIDE_MS = 3500;
 const DOUBLE_TAP_MS = 280;
@@ -138,6 +139,9 @@ export default function VideoPlayerScreen({ route, navigation }) {
   const [subFile, setSubFile] = useState(null); // { name, cues }
   const [showFile, setShowFile] = useState(false);
   const [subDelay, setSubDelay] = useState(0);
+  const [marks, setMarks] = useState([]); // this video's bookmarks (seconds)
+  const [ab, setAb] = useState({ a: null, b: null }); // A-B repeat: loop from a to b
+  const abRef = useRef(ab); abRef.current = ab;
   const layout = useRef({ w: 1, h: 1 });
   const hideTimer = useRef(null);
   const lastSaved = useRef(0);
@@ -216,6 +220,8 @@ export default function VideoPlayerScreen({ route, navigation }) {
   useEventListener(player, 'audioTrackChange', (e) => setAudioTrack(e.audioTrack || null));
   useEventListener(player, 'playingChange', ({ isPlaying }) => setPlaying(isPlaying));
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
+    const { a, b } = abRef.current;
+    if (a != null && b != null && currentTime >= b) { try { player.currentTime = a; } catch (e) { /* released */ } setTime(a); return; }
     setTime(currentTime);
     if (video && Math.abs(currentTime - lastSaved.current) > 5) { lastSaved.current = currentTime; savePosition(video.id, currentTime); }
   });
@@ -223,6 +229,47 @@ export default function VideoPlayerScreen({ route, navigation }) {
     if (video) savePosition(video.id, 0);
     if (prefs.repeat === 'folder' && index < list.length - 1) setIndex(index + 1);
   });
+
+  // ---- bookmarks and A-B repeat ----
+  useEffect(() => {
+    setAb({ a: null, b: null });
+    setMarks([]);
+    if (!video) return undefined;
+    let alive = true;
+    AsyncStorage.getItem(MARKS_KEY).then((raw) => {
+      if (alive) setMarks((JSON.parse(raw || '{}')[video.id]) || []);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [video?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saveMarks = (list) => {
+    setMarks(list);
+    const id = video?.id;
+    if (!id) return;
+    AsyncStorage.getItem(MARKS_KEY).then((raw) => {
+      const all = JSON.parse(raw || '{}');
+      delete all[id];
+      if (list.length) all[id] = list;
+      return AsyncStorage.setItem(MARKS_KEY, JSON.stringify(all));
+    }).catch(() => {});
+  };
+  const addMark = () => {
+    const t = Math.round(player?.currentTime || time);
+    if (marks.some((m) => Math.abs(m - t) < 2)) { flash('bookmark', 'Already marked'); return; }
+    saveMarks([...marks, t].sort((x, y) => x - y));
+    flash('bookmark', `Marked ${videoTime(t)}`);
+    showControls();
+  };
+  const jumpTo = (t) => { if (player) { player.currentTime = t; setTime(t); } };
+  // A-B: first tap marks A, the second marks B and starts looping, the third stops it.
+  const cycleAb = () => {
+    const t = player?.currentTime || time;
+    if (ab.a == null) { setAb({ a: t, b: null }); flash('repeat', `A: ${videoTime(t)}. Tap again at B`); }
+    else if (ab.b == null) {
+      if (t <= ab.a + 1) { flash('repeat', 'B must be after A'); return; }
+      setAb({ a: ab.a, b: t }); jumpTo(ab.a); flash('repeat', `Looping ${videoTime(ab.a)} – ${videoTime(t)}`);
+    } else { setAb({ a: null, b: null }); flash('repeat', 'A-B repeat off'); }
+    showControls();
+  };
 
   // Remember the place when leaving.
   const saveNow = useCallback(() => {
@@ -537,6 +584,20 @@ export default function VideoPlayerScreen({ route, navigation }) {
                   <Text style={styles.toolText}>Rotate</Text>
                 </Pressable>
               )}
+              <Pressable onPress={cycleAb} style={[styles.tool, ab.a != null && styles.toolOn]} accessibilityLabel="A-B repeat">
+                <Ionicons name="repeat" size={18} color={ab.a != null ? colors.onAccent : '#fff'} />
+                <Text style={[styles.toolText, ab.a != null && { color: colors.onAccent }]}>{ab.a == null ? 'A-B' : ab.b == null ? 'A → ?' : 'A-B on'}</Text>
+              </Pressable>
+              <Pressable onPress={addMark} onLongPress={() => setPanel('marks')} style={styles.tool} accessibilityLabel="Bookmark this spot">
+                <Ionicons name="bookmark-outline" size={18} color="#fff" />
+                <Text style={styles.toolText}>Mark</Text>
+              </Pressable>
+              {marks.length > 0 && (
+                <Pressable onPress={() => setPanel('marks')} style={styles.tool} accessibilityLabel="Bookmarks">
+                  <Ionicons name="bookmarks-outline" size={18} color="#fff" />
+                  <Text style={styles.toolText}>{marks.length}</Text>
+                </Pressable>
+              )}
               <Text style={styles.count}>{index + 1} / {list.length}</Text>
             </ScrollView>
           </View>
@@ -549,7 +610,7 @@ export default function VideoPlayerScreen({ route, navigation }) {
           <Pressable style={StyleSheet.absoluteFill} onPress={() => { setPanel(false); showControls(); }} accessibilityLabel="Close settings" />
           <View style={[styles.panel, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12, paddingRight: insets.right + 16 }]}>
             <View style={styles.panelHead}>
-              <Text style={styles.panelTitle}>{panel === 'captions' ? 'Captions' : 'Settings'}</Text>
+              <Text style={styles.panelTitle}>{panel === 'captions' ? 'Captions' : panel === 'marks' ? 'Bookmarks' : 'Settings'}</Text>
               {panel === 'captions' && (
                 <Pressable onPress={() => setPanel(true)} hitSlop={8}><Text style={styles.panelLink}>All settings</Text></Pressable>
               )}
@@ -558,6 +619,24 @@ export default function VideoPlayerScreen({ route, navigation }) {
               </Pressable>
             </View>
             <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
+              {panel === 'marks' ? (
+                <>
+                  {!marks.length && <Text style={styles.panelSub}>No bookmarks yet. Tap Mark while watching to save a spot.</Text>}
+                  {marks.map((m) => (
+                    <View key={m} style={styles.subFileRow}>
+                      <Pressable onPress={() => { jumpTo(m); setPanel(false); showControls(); }} style={[styles.panelButton, { flex: 1 }]} accessibilityLabel={`Go to ${videoTime(m)}`}>
+                        <Ionicons name="bookmark" size={18} color={colors.accent} />
+                        <Text style={styles.panelButtonText}>{videoTime(m)}</Text>
+                      </Pressable>
+                      <Pressable onPress={() => saveMarks(marks.filter((x) => x !== m))} hitSlop={8} accessibilityLabel={`Remove the bookmark at ${videoTime(m)}`}>
+                        <Ionicons name="trash-outline" size={20} color="rgba(255,255,255,0.7)" />
+                      </Pressable>
+                    </View>
+                  ))}
+                  <Text style={styles.panelSub}>Tap Mark to save a spot · hold Mark to open this list.</Text>
+                </>
+              ) : (
+              <>
               <Text style={styles.panelSection}>Captions</Text>
               <Chips options={captionOptions} value={captionChoice} onPick={pickCaption} />
               <View style={styles.subFileRow}>
@@ -624,6 +703,8 @@ export default function VideoPlayerScreen({ route, navigation }) {
                   <Text style={styles.panelLabel}>Double-tap to skip</Text>
                   <Chips options={DOUBLE_TAP_SECONDS.map((s) => [s, `${s} s`])} value={prefs.doubleTapSeconds} onPick={(v) => setPref({ doubleTapSeconds: v })} />
                 </>
+              )}
+              </>
               )}
             </ScrollView>
           </View>

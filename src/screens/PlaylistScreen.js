@@ -13,9 +13,10 @@ import TrackRow from '../components/TrackRow';
 import NamePrompt from '../components/NamePrompt';
 import Sheet, { SheetItem } from '../components/Sheet';
 import ShuffleButton from '../components/ShuffleButton';
-import { confirmAction } from '../utils/platform';
+import { confirmAction, toast } from '../utils/platform';
+import { exportM3u } from '../utils/m3u';
 import { SMART_LISTS } from '../utils/smartLists';
-import { playCounts, onStatsChange } from '../utils/stats';
+import { playInfo, onStatsChange } from '../utils/stats';
 
 const formatMB = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
@@ -25,6 +26,7 @@ export default function PlaylistScreen({ route, navigation }) {
   const {
     liked, playlists, downloadedTracks, downloadedBytes, deletePlaylist, renamePlaylist,
     isDownloaded, isDownloading, downloadMany, removeDownload,
+    recent,
   } = useLibrary();
   const { songs, artists, albums, popular, status } = useCatalog();
   const local = useLocalMusic();
@@ -34,7 +36,7 @@ export default function PlaylistScreen({ route, navigation }) {
   useEffect(() => {
     if (!smartDef?.needsCounts) return undefined;
     let alive = true;
-    const load = () => playCounts().then((c) => { if (alive) setCounts(c); }).catch(() => {});
+    const load = () => playInfo().then((c) => { if (alive) setCounts(c); }).catch(() => {});
     load();
     const off = onStatsChange(load);
     return () => { alive = false; off(); };
@@ -62,7 +64,7 @@ export default function PlaylistScreen({ route, navigation }) {
     }
     // A playlist that fills itself (utils/smartLists.js): device:smart:<key>
     if (smartDef) {
-      const tracks = smartDef.needsCounts && !counts ? [] : smartDef.pick(local.groups.byCategory.songs, counts);
+      const tracks = smartDef.needsCounts && !counts ? [] : smartDef.pick(local.groups.byCategory.songs, { info: counts, recent });
       return {
         id: playlistId, title: smartDef.title, description: `${smartDef.description} · ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`,
         color: smartDef.color, icon: smartDef.icon, tracks,
@@ -126,7 +128,7 @@ export default function PlaylistScreen({ route, navigation }) {
       };
     }
     return null;
-  }, [playlistId, isUser, songs, artists, albums, popular, liked, playlists, downloadedTracks, downloadedBytes, local.tracks, local.groups, smartDef, counts]);
+  }, [playlistId, isUser, songs, artists, albums, popular, liked, playlists, downloadedTracks, downloadedBytes, local.tracks, local.groups, smartDef, counts, recent]);
 
   if (!playlist) {
     // e.g. the playlist was just deleted
@@ -263,6 +265,14 @@ export default function PlaylistScreen({ route, navigation }) {
 
       <Sheet visible={menu} onClose={() => setMenu(false)}>
         <SheetItem icon="create-outline" label="Rename playlist" onPress={() => { setMenu(false); setRenaming(true); }} />
+        {!!playlist?.tracks?.length && (
+          <SheetItem icon="share-outline" label="Export as .m3u file" onPress={() => {
+            setMenu(false);
+            exportM3u(playlist.title, playlist.tracks)
+              .then((name) => { if (name) toast(`Saved ${name}`); })
+              .catch(() => toast("Couldn't save the playlist. Try another folder."));
+          }} />
+        )}
         <SheetItem icon="trash-outline" color={colors.danger} label="Delete playlist" onPress={onDelete} />
       </Sheet>
       <NamePrompt

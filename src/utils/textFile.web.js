@@ -16,3 +16,10 @@ export async function saveTextFile(name, text, mimeType = 'application/json') {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   return name;
 }
+
+// A browser can't keep writing to a folder by itself.
+export const FOLDERS_SUPPORTED = false;
+export async function pickFolder() { return null; }
+export function writeToFolder() { throw new Error('Not in the browser'); }
+export function folderName() { return ''; }
+

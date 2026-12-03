@@ -18,6 +18,7 @@ import OpeningScreen from './src/components/OpeningScreen';
 import WebFrame from './src/components/WebFrame';
 import registerServiceWorker from './src/utils/serviceWorker';
 import { checkForNewVersion } from './src/utils/newVersion';
+import { autoBackupIfDue } from './src/utils/backup';
 import * as SplashScreen from 'expo-splash-screen';
 import { appReturnUrl, isGoogleReturn, googleReturnPending } from './src/utils/googleSignIn';
 import LoadingScreen from './src/components/LoadingScreen';
@@ -95,6 +96,12 @@ export default function App() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Once the opening screen is gone, see whether a newer APK has been released.
   useEffect(() => { if (opening === false) checkForNewVersion(); }, [opening]);
+  // The weekly backup (Settings → Backup), a little after start so opening stays quick.
+  useEffect(() => {
+    if (opening !== false) return undefined;
+    const t = setTimeout(() => { autoBackupIfDue().catch(() => {}); }, 20000);
+    return () => clearTimeout(t);
+  }, [opening]);
   return (
     <SafeAreaProvider>
       <WebFrame>

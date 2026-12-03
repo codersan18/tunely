@@ -15,6 +15,8 @@ export const PLACE = source.PLACE; // "On this phone" / "On this computer" and i
 const TAGS_KEY = 'tunely:localTags:v1'; // { [file id]: { m: modificationTime, title, artist, album } }
 const EDITS_KEY = 'tunely:localDetails:v1'; // { [track id]: { title, artist, album } } the person typed
 const HIDDEN_KEY = 'tunely:localHidden:v1'; // { songs: [track id], folders: [folder name] }
+const MIN_KEY = 'tunely:localMinLength:v1'; // seconds: shorter files are left out of Songs (0 = the built-in 30 s)
+export const MIN_LENGTH_OPTIONS = [0, 60, 120, 180];
 const RESCAN_MS = 30000; // coming back to the app looks for new songs, at most this often
 const LocalMusicContext = createContext(null);
 
@@ -102,16 +104,26 @@ export function LocalMusicProvider({ children }) {
   const resetDetails = useCallback((id) => changeDetails((d) => { const { [id]: gone, ...rest } = d; return rest; }), [changeDetails]);
   const hasDetails = useCallback((id) => !!details[id], [details]);
 
+  // Settings → Ignore short files: Songs leave out files shorter than this (WhatsApp and Others keep them).
+  const [minLength, setMinLengthState] = useState(0);
+  useEffect(() => {
+    AsyncStorage.getItem(MIN_KEY).then((raw) => { if (raw) setMinLengthState(Number(raw) || 0); }).catch(() => {});
+  }, []);
+  const setMinLength = useCallback((s) => {
+    setMinLengthState(s);
+    AsyncStorage.setItem(MIN_KEY, String(s)).catch(() => {});
+  }, []);
   const tracks = useMemo(() => {
     const songs = new Set(hidden.songs);
     const folders = new Set(hidden.folders);
     return allTracks
       .filter((t) => !songs.has(t.id) && !folders.has(t.folder))
+      .filter((t) => !minLength || t.category !== 'songs' || !(t.duration > 0) || t.duration >= minLength)
       .map((t) => {
         const d = details[t.id];
         return d ? { ...t, title: d.title || t.title, artist: d.artist || 'Unknown artist', album: d.album || '' } : t;
       });
-  }, [allTracks, hidden, details]);
+  }, [allTracks, hidden, details, minLength]);
   const statusRef = useRef(status); statusRef.current = status;
   const scanning = useRef(false);
   const lastScan = useRef(0);
@@ -242,9 +254,9 @@ export function LocalMusicProvider({ children }) {
   const value = useMemo(() => ({
     status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder,
     hiddenSongs, hiddenFolders: hidden.folders, hideSong, hideFolder, unhideSong, unhideFolder,
-    setDetails, resetDetails, hasDetails, deleteSong,
+    setDetails, resetDetails, hasDetails, deleteSong, minLength, setMinLength,
   }), [status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder, hiddenSongs, hidden, hideSong, hideFolder, unhideSong, unhideFolder,
-    setDetails, resetDetails, hasDetails, deleteSong]);
+    setDetails, resetDetails, hasDetails, deleteSong, minLength, setMinLength]);
   return <LocalMusicContext.Provider value={value}>{children}</LocalMusicContext.Provider>;
 }
 

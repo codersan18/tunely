@@ -25,3 +25,26 @@ export async function saveTextFile(name, text, mimeType = 'application/json') {
   file.write(text);
   return name;
 }
+
+// ---- a folder kept for later (automatic backups) ----
+export const FOLDERS_SUPPORTED = true;
+
+/** Pick a folder the app may write to from now on (Android keeps the permission). Its address, or null. */
+export async function pickFolder() {
+  try { const dir = await Directory.pickDirectoryAsync(); return dir?.uri || null; } catch (e) { return null; }
+}
+
+/** Write `text` as `name` in the folder `uri` (from pickFolder), replacing an older file of that name. */
+export function writeToFolder(uri, name, text, mimeType = 'application/json') {
+  const dir = new Directory(uri);
+  try {
+    dir.list().filter((f) => f instanceof File && f.name === name).forEach((f) => f.delete());
+  } catch (e) { /* couldn't list it: a second copy is fine */ }
+  dir.createFile(name, mimeType).write(text);
+}
+
+/** A short name for the folder `uri`, to show. */
+export function folderName(uri) {
+  try { return decodeURIComponent(uri).split(/[/:]/).filter(Boolean).pop() || 'your folder'; } catch (e) { return 'your folder'; }
+}
+
