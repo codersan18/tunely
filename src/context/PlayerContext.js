@@ -19,7 +19,7 @@ const PlayerContext = createContext(null);
 
 // repeat modes: 'off' -> 'all' -> 'one'
 const nextRepeat = { off: 'all', all: 'one', one: 'off' };
-// shuffle modes: 'off' -> 'on' (random) -> 'smart' (similar songs from the whole library)
+// shuffle modes: 'off' -> 'on' (random, each song once per round) -> 'smart' (similar songs from the same list)
 const nextShuffle = { off: 'on', on: 'smart', smart: 'off' };
 const SKIP_SECONDS = 30;     // leaving a song before this counts as "not this one" for smart shuffle
 const MAX_NATIVE_ITEMS = 60; // start a fresh native playlist after this many songs
@@ -50,8 +50,8 @@ const metaOf = (t) => ({
 // (song ended, lock screen button, our own next/previous), we look up which entry it is now on
 // and update the queue to match.
 export function PlayerProvider({ children }) {
-  const { playableSource, addRecent, downloadedTracks } = useLibrary();
-  const { songs, status: catalogStatus } = useCatalog();
+  const { playableSource, addRecent } = useLibrary();
+  const { songs } = useCatalog();
   const { transitions, dataSaver, speed, eqOn, eqBands } = useSettings();
   const network = useNetworkState();
 
@@ -115,26 +115,34 @@ export function PlayerProvider({ children }) {
   const [smartSeed, setSmartSeed] = useState(0); // bump to pick again
   const [randomNext, setRandomNext] = useState(null);
 
-  // Songs that can play right now: everything when online, only downloads when offline.
+  // Smart shuffle picks from the list the person started playing (e.g. all the songs on the phone),
+  // so it never wanders off into other songs.
   const playable = useMemo(() => {
-    if (catalogStatus === 'offline' || catalogStatus === 'error') return downloadedTracks;
-    return [...new Map([...songs, ...downloadedTracks].map((t) => [t.id, t])).values()];
-  }, [songs, downloadedTracks, catalogStatus]);
+    const fromList = [...context.current].map((id) => latest.get(id)).filter(Boolean);
+    return fromList.length > 1 ? fromList : localTracks.filter((t) => t.category === 'songs');
+  }, [latest, localTracks, queue]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!smart || !currentTrack) { setSmartNext(null); return; }
-    // Don't repeat songs heard recently; how far back depends on library size.
-    const memory = Math.max(1, Math.min(50, Math.floor(playable.length * 0.6)));
-    const avoid = new Set([...played.current.slice(0, memory), ...skipped.current]);
+    // Every song in the list plays once before any song comes back.
+    const avoid = new Set([...played.current.slice(0, Math.max(1, playable.length - 1)), ...skipped.current]);
     const pick = pickSimilar(currentTrack, playable, { avoid, context: context.current });
     setSmartNext(pick ? toEntry(pick, { smart: true }) : null);
   }, [smart, currentTrack?.qid, playable, smartSeed]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Shuffle: every song in the queue plays once, in random order, before any song repeats.
+  // `heard` holds the queue entries already played in this round.
+  const heard = useRef(new Set());
+  useEffect(() => { heard.current = new Set(currentTrack ? [currentTrack.qid] : []); }, [shuffleMode]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!shuffle || !currentTrack || queue.length < 2) { setRandomNext(null); return; }
-    let ni;
-    do { ni = Math.floor(Math.random() * queue.length); } while (ni === index);
-    setRandomNext(queue[ni]);
+    heard.current.add(currentTrack.qid);
+    let left = queue.filter((t) => !heard.current.has(t.qid));
+    if (!left.length) { // the whole list has played: start a new round
+      heard.current = new Set([currentTrack.qid]);
+      left = queue.filter((t) => t.qid !== currentTrack.qid);
+    }
+    setRandomNext(left[Math.floor(Math.random() * left.length)]);
   }, [shuffle, currentTrack?.qid, queue.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The one song that should play after this one.
@@ -237,7 +245,7 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     if (!currentTrack) return;
     addRecent(currentTrack);
-    played.current = [currentTrack.id, ...played.current.filter((id) => id !== currentTrack.id)].slice(0, 200);
+    played.current = [currentTrack.id, ...played.current.filter((id) => id !== currentTrack.id)].slice(0, 5000);
     try {
       const meta = metaOf(fresh(currentTrack));
       if (!lockScreenOn.current) {
@@ -454,6 +462,7 @@ export function PlayerProvider({ children }) {
     }
     const source = list && list.length ? list : [track];
     context.current = new Set(source.map((t) => t.id));
+    heard.current = new Set(); // a new list: a new shuffle round
     const newQueue = source.map((t) => toEntry(fresh(t)));
     const i = source.findIndex((t) => t.id === track.id);
     setQueue(newQueue);

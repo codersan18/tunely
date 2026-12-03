@@ -7,7 +7,7 @@ import {
 
 export const LOCAL_SUPPORTED = Platform.OS === 'android';
 export const PLACE = {
-  title: 'On this phone',
+  title: 'Audio',
   where: 'on your phone',
   icon: 'phone-portrait',
   intro: 'Play the songs saved on your phone: Music, Download, WhatsApp audio and more. They play from your phone; nothing is copied or uploaded.',

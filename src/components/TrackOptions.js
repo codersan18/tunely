@@ -1,11 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { File } from 'expo-file-system';
 import { colors } from '../theme';
-import { keyStore } from '../utils/files';
 import { shareSong } from '../utils/share';
-import { fileFor } from '../utils/localFiles';
 import Cover from './Cover';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
@@ -16,37 +13,19 @@ import NamePrompt from './NamePrompt';
 
 import { toast } from '../utils/platform';
 
-// "..." menu for a song: like, add to playlist, play next, add to queue, download.
+// "..." menu for a song: like, add to playlist, play next, add to queue, cut / ringtone.
 export default function TrackOptions({ track, visible, onClose, playlistId }) {
   const { playNext, addToQueue } = usePlayer();
   const {
-    isLiked, toggleLike, playlists, addToPlaylist, createPlaylist, removeFromPlaylist,
-    isDownloaded, isDownloading, download, removeDownload, playableSource,
+    isLiked, toggleLike, playlists, addToPlaylist, createPlaylist, removeFromPlaylist, playableSource,
   } = useLibrary();
   const { songs } = useCatalog();
   const [mode, setMode] = useState('menu'); // menu | pick
   const [naming, setNaming] = useState(false);
   const navigation = useNavigation();
 
-  // The admin can add a song from the phone to the library (only once Manage songs is unlocked).
-  const [isAdmin, setIsAdmin] = useState(false);
-  useEffect(() => {
-    if (!visible || !track?.local) return;
-    keyStore.get('tunely.adminKey').then((k) => setIsAdmin(!!k)).catch(() => {});
-  }, [visible, track?.local]);
-
   if (!track) return null;
 
-  const onAddToLibrary = () => {
-    close();
-    const name = decodeURIComponent(track.url.split('/').pop() || `${track.title}.mp3`);
-    const ext = (name.match(/\.([a-z0-9]+)$/i)?.[1] || 'mp3').toLowerCase();
-    const mimeType = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg' }[ext] || 'audio/mpeg';
-    const file = fileFor(track.url); // web: the browser File of a song from "On this computer"
-    let size = file?.size || 0;
-    if (!file) { try { size = new File(track.url).size || 0; } catch (e) { /* unknown */ } }
-    navigation.navigate('Admin', { files: [{ uri: track.url, name: file?.name || name, mimeType: file?.type || mimeType, size, file: file || undefined }] });
-  };
   const close = () => { setMode('menu'); onClose(); };
 
   // Open the audio editor on this song: the downloaded copy if there is one, else the server's
@@ -59,17 +38,7 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
     navigation.navigate('Editor', { source: { uri: src.uri, title: track.title, artist: track.artist } });
   };
   const liked = isLiked(track.id);
-  const downloaded = isDownloaded(track.id);
-  const downloading = isDownloading(track.id);
   const inUserPlaylist = playlistId && playlistId.startsWith('u-');
-
-  const onDownload = async () => {
-    close();
-    if (downloaded) { removeDownload(track.id); toast('Removed from downloads'); return; }
-    toast('Downloading…');
-    try { await download(track); toast(`Downloaded "${track.title}"`); }
-    catch (e) { toast('Download failed. Check your connection.'); }
-  };
 
   return (
     <>
@@ -102,18 +71,6 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
             )}
             {!!track.songId && (
               <SheetItem icon="share-social-outline" label="Share" onPress={() => { close(); shareSong(track); }} />
-            )}
-            {track.local && isAdmin && (
-              <SheetItem icon="cloud-upload-outline" label="Add to VibeRoom library" onPress={onAddToLibrary} />
-            )}
-            {!track.local && ( // songs on the phone already play without internet
-              <SheetItem
-                icon={downloaded ? 'checkmark-circle' : 'arrow-down-circle-outline'}
-                color={downloaded ? colors.accent : colors.text}
-                label={downloaded ? 'Remove download' : downloading ? 'Downloading…' : 'Download'}
-                onPress={downloading ? undefined : onDownload}
-                right={downloading ? <ActivityIndicator color={colors.accent} /> : null}
-              />
             )}
           </ScrollView>
         ) : (

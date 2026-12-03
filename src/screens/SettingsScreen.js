@@ -162,7 +162,6 @@ export default function SettingsScreen({ navigation }) {
 
         <Section title="More">
           <Link icon="stats-chart" title="Your VibeRoom" sub="Your top songs, artists and listening time" onPress={() => navigation.navigate('Stats')} />
-          <Link icon="chatbubble-ellipses-outline" title="Ask for a song" sub="Can't find a song? Ask for it to be added" onPress={() => navigation.navigate('Request')} />
         </Section>
 
         {!!Updates.runtimeVersion && (
