@@ -24,6 +24,7 @@ import VideoFolderScreen from '../screens/VideoFolderScreen';
 import VideoPlayerScreen from '../screens/VideoPlayerScreen';
 import VideoEditorScreen from '../screens/VideoEditorScreen';
 import SignInScreen from '../screens/SignInScreen';
+import DuplicatesScreen from '../screens/DuplicatesScreen';
 import MiniPlayer from '../components/MiniPlayer';
 import SongLinkHandler from '../components/SongLinkHandler';
 
@@ -48,6 +49,7 @@ const makeStack = (name, Component) => function TabStack() {
       <Stack.Screen name="Stats" component={StatsScreen} />
       <Stack.Screen name="Edits" component={EditsScreen} />
       <Stack.Screen name="VideoFolder" component={VideoFolderScreen} />
+      <Stack.Screen name="Duplicates" component={DuplicatesScreen} />
     </Stack.Navigator>
   );
 };

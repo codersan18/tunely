@@ -12,7 +12,10 @@ export const TRANSITION_OPTIONS = [0, 3, 6, 10];
 export const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 //   sleepFade:   seconds the sleep timer takes to fade the music out (0 = stop straight away)
 export const SLEEP_FADE_OPTIONS = [0, 30, 120, 300];
-const DEFAULTS = { transitions: 0, dataSaver: false, speed: 1, eqOn: false, eqBands: [0, 0, 0, 0, 0], sleepFade: 30 };
+//   crossfade:   seconds the end of a song overlaps the start of the next (0 = off)
+//   resumeLong:  long audio files (recordings, audiobooks) carry on where they were stopped
+export const CROSSFADE_OPTIONS = [0, 2, 4, 6, 8, 12];
+const DEFAULTS = { transitions: 0, dataSaver: false, speed: 1, eqOn: false, eqBands: [0, 0, 0, 0, 0], sleepFade: 30, crossfade: 0, resumeLong: true };
 
 const SettingsContext = createContext(null);
 

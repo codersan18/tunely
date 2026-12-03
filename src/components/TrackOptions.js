@@ -12,6 +12,7 @@ import { EDITOR_SUPPORTED } from '../../modules/audio-editor';
 import Sheet, { SheetItem } from './Sheet';
 import NamePrompt from './NamePrompt';
 import SongDetailsEditor from './SongDetailsEditor';
+import { SOUND_KINDS, setPhoneSound } from '../utils/phoneSounds';
 
 import { toast, confirmAction } from '../utils/platform';
 
@@ -23,7 +24,7 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
   } = useLibrary();
   const { songs } = useCatalog();
   const { hideSong, deleteSong } = useLocalMusic();
-  const [mode, setMode] = useState('menu'); // menu | pick
+  const [mode, setMode] = useState('menu'); // menu | pick | sound
   const [naming, setNaming] = useState(false);
   const [editing, setEditing] = useState(false);
   const navigation = useNavigation();
@@ -73,6 +74,9 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
             {EDITOR_SUPPORTED && (
               <SheetItem icon="cut-outline" label="Cut / make ringtone" onPress={onEdit} />
             )}
+            {track.local && EDITOR_SUPPORTED && (
+              <SheetItem icon="notifications-outline" label="Set as ringtone or alarm" onPress={() => setMode('sound')} />
+            )}
             {track.local && (
               <SheetItem icon="create-outline" label="Edit song details" onPress={() => setEditing(true)} />
             )}
@@ -93,6 +97,17 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
             {!!track.songId && (
               <SheetItem icon="share-social-outline" label="Share" onPress={() => { close(); shareSong(track); }} />
             )}
+          </ScrollView>
+        ) : mode === 'sound' ? (
+          <ScrollView>
+            <Text style={styles.hint}>The whole song plays. To use just part of it, choose "Cut / make ringtone" instead.</Text>
+            {Object.entries(SOUND_KINDS).map(([kind, o]) => (
+              <SheetItem key={kind} icon={o.icon} label={o.set} onPress={() => {
+                const uri = String(track.id).replace(/^local:/, '');
+                close();
+                setPhoneSound(uri, kind);
+              }} />
+            ))}
           </ScrollView>
         ) : (
           <ScrollView>

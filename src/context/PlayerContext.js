@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createAudioPlaylist, useAudioPlaylistStatus, setAudioModeAsync } from 'expo-audio';
+import { createAudioPlaylist, createAudioPlayer, useAudioPlaylistStatus, setAudioModeAsync } from 'expo-audio';
 import { useNetworkState, NetworkStateType } from 'expo-network';
 import { useLibrary } from './LibraryContext';
 import { useCatalog } from './CatalogContext';
@@ -14,6 +14,9 @@ import { scoped } from '../utils/profileScope';
 import { getDeviceId } from '../utils/device';
 import { reportPlay } from '../api/catalog';
 import { PLAYLIST_OPTIONS, applyEq, applyDataSaver, onPlayerStatus } from '../utils/playerExtras';
+import { savedPosition, savePosition } from '../utils/longAudio';
+import { toast } from '../utils/platform';
+import { formatTime } from '../theme';
 
 const PlayerContext = createContext(null);
 
@@ -51,7 +54,7 @@ const metaOf = (t) => ({
 export function PlayerProvider({ children }) {
   const { playableSource, addRecent } = useLibrary();
   const { songs } = useCatalog();
-  const { transitions, dataSaver, speed, eqOn, eqBands, sleepFade } = useSettings();
+  const { transitions, dataSaver, speed, eqOn, eqBands, sleepFade, crossfade, resumeLong } = useSettings();
   const network = useNetworkState();
 
   // The native playlist. One for the whole app session: after a playback error, play() prepares it
@@ -195,6 +198,77 @@ export function PlayerProvider({ children }) {
     if (now) lastPos.current = { qid: now.qid, id: now.id, time: status.currentTime || 0, duration: status.duration || 0 };
   }, [status.currentIndex, status.currentTime, followNative]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---- long files (recordings, audiobooks): carry on where they were stopped ----
+  const resumeLongRef = useRef(resumeLong); resumeLongRef.current = resumeLong;
+  const continueLong = useCallback((track) => {
+    if (!resumeLongRef.current) return;
+    const t = fresh(track);
+    savedPosition(t).then((at) => {
+      if (!at || native.current[playlist.currentIndex]?.qid !== track.qid) return;
+      playlist.seekTo(at).catch(() => {});
+      toast(`Continuing from ${formatTime(at)}`);
+    });
+  }, [playlist, fresh]);
+
+  // ---- crossfade ----
+  // A few seconds before a song ends, a second player carries on its last seconds, fading out, while
+  // the main playlist moves to the next song and fades it in. So the queue, the lock screen and
+  // everything else keep following the main playlist as usual.
+  const tail = useRef(null); // { qid, player, started }
+  const fadeInQid = useRef(null); // the song that started under a crossfade
+  const stopTail = useCallback(() => {
+    const t = tail.current;
+    tail.current = null;
+    if (!t) return;
+    clearTimeout(t.timer);
+    try { t.sub?.remove(); } catch (e) { /* gone */ }
+    try { t.player.pause(); t.player.release(); } catch (e) { /* gone */ }
+  }, []);
+  useEffect(() => stopTail, [stopTail]);
+
+  useEffect(() => {
+    const t = tail.current;
+    if (!status.playing) { if (t) stopTail(); return; }
+    if (!crossfade || repeat === 'one' || sleepAfterTrack) return;
+    const dur = status.duration || 0;
+    const pos = status.currentTime || 0;
+    const at = playlist.currentIndex;
+    const entry = native.current[at];
+    if (!entry || dur < crossfade * 3 || native.current.length < at + 2) return;
+    const left = dur - pos;
+    if (left > crossfade + 5 || left < 1) return;
+    if (t?.started) return;
+    // Load the second player a few seconds early, so it can start at once.
+    if (!t || t.qid !== entry.qid) {
+      stopTail();
+      try {
+        const player = createAudioPlayer(sourceOf(entry));
+        tail.current = { qid: entry.qid, player, started: false };
+      } catch (e) { return; }
+      return;
+    }
+    if (left > crossfade || !t.player.isLoaded) return;
+    // Start: the second player takes over this song's ending; the main playlist goes to the next song.
+    const p = t.player;
+    const from = Math.max(0.2, left);
+    const startVolume = volume.current || 1;
+    try {
+      p.volume = startVolume;
+      p.playbackRate = speed || 1;
+      p.seekTo(playlist.currentTime + 0.1).catch(() => {});
+      p.play();
+    } catch (e) { stopTail(); return; }
+    t.started = true;
+    fadeInQid.current = native.current[at + 1]?.qid || null;
+    t.sub = p.addListener('playbackStatusUpdate', (s) => {
+      const rest = (s.duration || dur) - (s.currentTime || 0);
+      if (s.didJustFinish || rest <= 0.15) { if (tail.current === t) stopTail(); return; }
+      try { p.volume = Math.max(0, Math.min(startVolume, startVolume * (rest / from))); } catch (e) { /* gone */ }
+    });
+    t.timer = setTimeout(() => { if (tail.current === t) stopTail(); }, (from + 3) * 1000);
+    nextRef.current?.();
+  }, [status.currentTime, status.playing]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // The queue moved to a song the native playlist isn't on (user picked a song): load it.
   useEffect(() => {
     if (!currentTrack) return;
@@ -219,6 +293,7 @@ export function PlayerProvider({ children }) {
       return;
     }
     playlist.play();
+    continueLong(currentTrack);
   }, [currentTrack?.qid, playlist]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the native "next song" in step with plannedNext.
@@ -332,6 +407,7 @@ export function PlayerProvider({ children }) {
     const time = status.currentTime || 0;
     if (!entry) return;
     if (entry.qid !== l.qid) {
+      if (l.track) savePosition(l.track, l.last, l.track.duration); // where the last song was left
       flushListen();
       Object.assign(l, { qid: entry.qid, track: fresh(entry), seconds: 0, total: 0, counted: false, last: time });
       return;
@@ -348,16 +424,20 @@ export function PlayerProvider({ children }) {
       if (l.track.songId) getDeviceId().then((d) => reportPlay(l.track.songId, d)).catch(() => {});
     }
     if (l.seconds >= 60) flushListen();
-    if (Date.now() - l.saved > 15000) { l.saved = Date.now(); saveResume(); }
+    if (Date.now() - l.saved > 15000) { l.saved = Date.now(); saveResume(); savePosition(l.track, time, status.duration); }
   }, [status.currentTime, status.playing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Going to the background (or being closed): save everything now.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s !== 'active') { flushListen(); saveResume(); }
+      if (s !== 'active') {
+        flushListen(); saveResume();
+        const l = listen.current;
+        if (l.track) savePosition(l.track, playlist.currentTime || 0, playlist.duration || 0);
+      }
     });
     return () => sub.remove();
-  }, [flushListen, saveResume]);
+  }, [flushListen, saveResume, playlist]);
 
   // ---- speed ----
   useEffect(() => {
@@ -409,11 +489,16 @@ export function PlayerProvider({ children }) {
     }
     const dur = status.duration || 0;
     const pos = status.currentTime || 0;
-    if (transitions > 0 && dur > transitions * 4 && repeat !== 'one') {
+    const entryNow = native.current[playlist.currentIndex];
+    if (crossfade > 0 && entryNow && entryNow.qid === fadeInQid.current) {
+      if (pos < crossfade) v = Math.min(v, Math.max(0.05, pos / crossfade)); // fading in under the crossfade
+      else fadeInQid.current = null;
+    }
+    if (!crossfade && transitions > 0 && dur > transitions * 4 && repeat !== 'one') {
       v = Math.min(v, Math.max(0.05, pos / (transitions / 2)), Math.max(0.05, (dur - pos) / transitions));
     }
     setVolume(Math.max(0, Math.min(1, v)));
-  }, [status.currentTime, status.playing, sleepAt, transitions, repeat, sleepFade]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [status.currentTime, status.playing, sleepAt, transitions, repeat, sleepFade, crossfade]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A playback error (the network dropped, or the song's file is gone): try the same song again a
   // moment later, from the same spot. If it fails again, move on to the next song. After a few songs

@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
 import { colors, THEMES, PRIMARY_SWATCHES, SECONDARY_SWATCHES, themeChoice } from '../theme';
 import { saveThemeChoice, restartApp } from '../utils/themeStore';
-import { useSettings, TRANSITION_OPTIONS, SPEED_OPTIONS } from '../context/SettingsContext';
+import { useSettings, TRANSITION_OPTIONS, SPEED_OPTIONS, CROSSFADE_OPTIONS } from '../context/SettingsContext';
 import EqualizerSheet from '../components/EqualizerSheet';
 import { EQ_AVAILABLE, DATA_SAVER_AVAILABLE } from '../utils/playerExtras';
 import { presetName } from '../utils/eqPresets';
@@ -177,7 +177,7 @@ function ThemePicker() {
 }
 
 export default function SettingsScreen({ navigation }) {
-  const { transitions, dataSaver, speed, eqOn, eqBands, set } = useSettings();
+  const { transitions, dataSaver, speed, eqOn, eqBands, crossfade, resumeLong, set } = useSettings();
   const [eqMenu, setEqMenu] = useState(false);
 
   return (
@@ -190,9 +190,30 @@ export default function SettingsScreen({ navigation }) {
       </View>
       <ScrollView contentContainerStyle={styles.body}>
         <Section title="Playback">
-          <Text style={styles.rowTitle}>Smooth transitions</Text>
-          <Text style={styles.rowSub}>Each song fades out at the end and the next one fades in.</Text>
-          <Chips options={TRANSITION_OPTIONS} value={transitions} label={(s) => (s ? `${s} s` : 'Off')} onChange={(s) => set({ transitions: s })} />
+          <Text style={styles.rowTitle}>Crossfade</Text>
+          <Text style={styles.rowSub}>The end of a song blends into the start of the next one, with no silence between them.</Text>
+          <Chips options={CROSSFADE_OPTIONS} value={crossfade} label={(s) => (s ? `${s} s` : 'Off')} onChange={(s) => set({ crossfade: s })} />
+
+          {!crossfade && (
+            <>
+              <Text style={[styles.rowTitle, { marginTop: 18 }]}>Smooth transitions</Text>
+              <Text style={styles.rowSub}>Each song fades out at the end and the next one fades in.</Text>
+              <Chips options={TRANSITION_OPTIONS} value={transitions} label={(s) => (s ? `${s} s` : 'Off')} onChange={(s) => set({ transitions: s })} />
+            </>
+          )}
+
+          <View style={[styles.switchRow, { marginTop: 18 }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Continue long files</Text>
+              <Text style={styles.rowSub}>Recordings, audiobooks and other files over 10 minutes carry on where you stopped.</Text>
+            </View>
+            <Switch
+              value={resumeLong}
+              onValueChange={(v) => set({ resumeLong: v })}
+              trackColor={{ true: colors.accentDark, false: colors.surfaceHigh }}
+              thumbColor={resumeLong ? colors.accent : colors.textMuted}
+            />
+          </View>
 
           <Text style={[styles.rowTitle, { marginTop: 18 }]}>Playback speed</Text>
           <Text style={styles.rowSub}>Also in the player (the speed button).</Text>

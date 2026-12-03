@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -10,6 +10,7 @@ import { EDITOR_SUPPORTED } from '../../modules/audio-editor';
 import NamePrompt from '../components/NamePrompt';
 import Cover from '../components/Cover';
 import { SMART_LISTS } from '../utils/smartLists';
+import { findDuplicates } from '../utils/duplicates';
 
 
 function GradientArt({ icon, from, to }) {
@@ -37,6 +38,7 @@ export default function LibraryScreen({ navigation }) {
   const local = useLocalMusic();
   const [naming, setNaming] = useState(false);
   const open = (playlistId) => navigation.navigate('Playlist', { playlistId });
+  const dupes = useMemo(() => (local.status === 'ready' ? findDuplicates(local.tracks).length : 0), [local.status, local.tracks]);
 
   const pinned = (
     <View>
@@ -66,6 +68,12 @@ export default function LibraryScreen({ navigation }) {
             />
           ))}
           <Text style={styles.group}>More</Text>
+          <Item
+            art={<GradientArt icon="copy" from="#5C3A10" to="#FFB86B" />}
+            title="Duplicate songs"
+            sub={dupes ? `${dupes} ${dupes === 1 ? 'song is' : 'songs are'} saved more than once` : 'No duplicates found'}
+            onPress={() => navigation.navigate('Duplicates')}
+          />
         </>
       )}
       {EDITOR_SUPPORTED && (

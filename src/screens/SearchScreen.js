@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,8 +6,11 @@ import { colors } from '../theme';
 import { useLocalMusic, PLACE } from '../context/LocalMusicContext';
 import TrackRow from '../components/TrackRow';
 import Cover from '../components/Cover';
+import VideoThumb, { videoTime } from '../components/VideoThumb';
+import { useVideos } from '../context/VideosContext';
 
-// Searches the songs saved on the phone (works offline). With nothing typed: their artists and folders.
+// Searches the songs and videos saved on the phone (works offline). With nothing typed: the songs'
+// artists and folders.
 const matches = (t, s) => [t.title, t.artist, t.album, t.folder].some((f) => f && f.toLowerCase().includes(s));
 
 function GroupRow({ item, icon, round, kind, onPress }) {
@@ -23,13 +26,34 @@ function GroupRow({ item, icon, round, kind, onPress }) {
   );
 }
 
+function VideoRow({ video, onPress }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}>
+      <VideoThumb video={video} width={92} height={52} />
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={2} style={styles.itemTitle}>{video.filename.replace(/\.[^.]+$/, '')}</Text>
+        <Text numberOfLines={1} style={styles.itemSub}>{['Video', video.folder, video.duration ? videoTime(video.duration) : ''].filter(Boolean).join(' · ')}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 export default function SearchScreen({ navigation }) {
   const { tracks, groups } = useLocalMusic();
+  const { supported: videosSupported, videos, start: startVideos } = useVideos();
+  useEffect(() => { if (videosSupported) startVideos(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
 
   const results = useMemo(() => (q ? tracks.filter((t) => matches(t, q)) : []), [tracks, q]);
   const artistHits = useMemo(() => (q ? groups.artists.filter((a) => a.name.toLowerCase().includes(q)).slice(0, 5) : []), [groups, q]);
+  const videoHits = useMemo(() => (q && videos
+    ? videos.filter((v) => v.filename.toLowerCase().includes(q) || v.folder.toLowerCase().includes(q)).slice(0, 30)
+    : []), [videos, q]);
+  const [allVideos, setAllVideos] = useState(false);
+  useEffect(() => setAllVideos(false), [q]);
+  const shownVideos = allVideos ? videoHits : videoHits.slice(0, 3);
+  const playVideo = (i) => navigation.navigate('VideoPlayer', { ids: videoHits.map((v) => v.id), index: i });
   const albumHits = useMemo(() => (q ? groups.albums.filter((a) => a.name.toLowerCase().includes(q)).slice(0, 5) : []), [groups, q]);
 
   const open = (kind, name) => navigation.navigate('Playlist', { playlistId: `device:${kind}:${name}` });
@@ -42,7 +66,7 @@ export default function SearchScreen({ navigation }) {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Songs, artists, albums or folders"
+          placeholder="Songs, artists, albums, folders or videos"
           placeholderTextColor="#555"
           style={styles.input}
           returnKeyType="search"
@@ -80,13 +104,21 @@ export default function SearchScreen({ navigation }) {
           keyExtractor={(t) => t.id}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 }}
-          ListHeaderComponent={(artistHits.length > 0 || albumHits.length > 0) && (
+          ListHeaderComponent={(artistHits.length > 0 || albumHits.length > 0 || videoHits.length > 0) && (
             <View style={{ marginBottom: 8 }}>
               {albumHits.map((a) => <GroupRow key={`al-${a.name}`} item={a} icon="disc" kind="Album" onPress={() => open('album', a.name)} />)}
               {artistHits.map((a) => <GroupRow key={`ar-${a.name}`} item={a} icon="person" round kind="Artist" onPress={() => open('artist', a.name)} />)}
+              {videoHits.length > 0 && <Text style={styles.h2}>Videos</Text>}
+              {shownVideos.map((v, i) => <VideoRow key={v.id} video={v} onPress={() => playVideo(i)} />)}
+              {videoHits.length > 3 && !allVideos && (
+                <Pressable onPress={() => setAllVideos(true)} hitSlop={6}>
+                  <Text style={styles.more}>{`Show all ${videoHits.length}${videoHits.length === 30 ? '+' : ''} videos`}</Text>
+                </Pressable>
+              )}
+              {videoHits.length > 0 && results.length > 0 && <Text style={styles.h2}>Songs</Text>}
             </View>
           )}
-          ListEmptyComponent={!artistHits.length && !albumHits.length && <Text style={styles.empty}>No songs match &quot;{query.trim()}&quot;.</Text>}
+          ListEmptyComponent={!artistHits.length && !albumHits.length && !videoHits.length && <Text style={styles.empty}>Nothing matches &quot;{query.trim()}&quot;.</Text>}
           renderItem={({ item }) => <TrackRow track={item} list={results} />}
         />
       )}
@@ -103,5 +135,6 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   itemTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
   itemSub: { color: colors.textMuted, fontSize: 13, marginTop: 3 },
+  more: { color: colors.accent, fontWeight: '700', paddingVertical: 8 },
   empty: { color: colors.textMuted, textAlign: 'center', marginTop: 40, paddingHorizontal: 24 },
 });
