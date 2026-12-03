@@ -37,7 +37,7 @@ export default function PlaylistScreen({ route, navigation }) {
     }
     if (playlistId === 'downloads') {
       return {
-        id: 'downloads', title: 'Downloaded', color: '#0B5C44', icon: 'arrow-down', tracks: downloadedTracks,
+        id: 'downloads', title: 'Downloaded', color: colors.accentDark, icon: 'arrow-down', tracks: downloadedTracks,
         description: `Plays without internet · ${formatMB(downloadedBytes)} used`,
       };
     }
@@ -147,7 +147,7 @@ export default function PlaylistScreen({ route, navigation }) {
         {playlist.artwork ? (
           <Cover uri={playlist.artwork} seed={playlist.title} icon={playlist.icon} style={[styles.art, playlist.round && { borderRadius: 115 }]} />
         ) : (
-          <LinearGradient colors={[playlist.color, '#9BE8D3']} style={[styles.art, styles.center]}>
+          <LinearGradient colors={[playlist.color, colors.accentLight]} style={[styles.art, styles.center]}>
             <Ionicons name={playlist.icon || 'musical-notes'} size={72} color="#fff" />
           </LinearGradient>
         )}

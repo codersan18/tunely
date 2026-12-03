@@ -44,19 +44,19 @@ export default function LibraryScreen({ navigation }) {
   const pinned = (
     <View>
       <Item
-        art={<GradientArt icon="musical-notes" from="#2A5C3B" to="#9BE8D3" />}
+        art={<GradientArt icon="musical-notes" from="#2A5C3B" to={colors.accentLight} />}
         title="All songs"
         sub={`${songs.length} songs in the library`}
         onPress={() => open('all')}
       />
       <Item
-        art={<GradientArt icon="heart" from="#4B2BD6" to="#9BE8D3" />}
+        art={<GradientArt icon="heart" from="#4B2BD6" to={colors.accentLight} />}
         title="Liked Songs"
         sub={`Playlist · ${liked.length} songs`}
         onPress={() => open('liked')}
       />
       <Item
-        art={<GradientArt icon="arrow-down" from="#0B5C44" to="#2EE6A6" />}
+        art={<GradientArt icon="arrow-down" from={colors.accentDark} to={colors.accent} />}
         title="Downloaded"
         sub={`${downloadedTracks.length} songs · plays offline`}
         onPress={() => open('downloads')}

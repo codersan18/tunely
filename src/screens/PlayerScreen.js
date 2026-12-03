@@ -226,6 +226,6 @@ const styles = StyleSheet.create({
   sleepText: { color: colors.accent, fontSize: 12, fontWeight: '700' },
   speedText: { color: colors.textMuted, fontSize: 14, fontWeight: '800' },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 'auto', marginBottom: 16 },
-  smartPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(46,230,166,0.12)' },
+  smartPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: colors.accentSoft },
   smartText: { flex: 1, color: colors.text, fontSize: 12, fontWeight: '600' },
 });

@@ -3,7 +3,8 @@ import { View, Text, Pressable, StyleSheet, ScrollView, Switch } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
-import { colors } from '../theme';
+import { colors, THEMES, PRIMARY_SWATCHES, SECONDARY_SWATCHES, themeChoice } from '../theme';
+import { saveThemeChoice, restartApp } from '../utils/themeStore';
 import { useSettings, TRANSITION_OPTIONS, SPEED_OPTIONS } from '../context/SettingsContext';
 import EqualizerSheet from '../components/EqualizerSheet';
 import { EQ_AVAILABLE, DATA_SAVER_AVAILABLE } from '../utils/playerExtras';
@@ -40,6 +41,69 @@ function Link({ icon, title, sub, onPress }) {
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
     </Pressable>
+  );
+}
+
+// Theme: a ready-made pair, or any primary with any secondary. Applying restarts the app, since
+// every screen's colors are set when it starts.
+function ThemePicker() {
+  const [pick, setPick] = useState(themeChoice);
+  const changed = pick.primary !== themeChoice.primary || pick.secondary !== themeChoice.secondary;
+  const preset = THEMES.find((t) => t.primary === pick.primary && t.secondary === pick.secondary);
+  const apply = () => {
+    saveThemeChoice({ id: preset?.id || 'custom', primary: pick.primary, secondary: pick.secondary });
+    restartApp();
+  };
+  const swatchRow = (list, value, onPick, check) => (
+    <View style={styles.swatches}>
+      {list.map((c) => (
+        <Pressable key={c} onPress={() => onPick(c)} accessibilityLabel={c} accessibilityState={{ selected: value === c }}
+          style={[styles.swatch, { backgroundColor: c }, value === c && styles.swatchOn]}>
+          {value === c && <Ionicons name="checkmark" size={16} color={check} />}
+        </Pressable>
+      ))}
+    </View>
+  );
+  return (
+    <>
+      <View style={styles.themes}>
+        {THEMES.map((t) => {
+          const on = preset?.id === t.id;
+          return (
+            <Pressable key={t.id} onPress={() => setPick({ id: t.id, primary: t.primary, secondary: t.secondary })}
+              style={[styles.theme, on && { borderColor: t.primary }]} accessibilityState={{ selected: on }}>
+              <View style={styles.themeDots}>
+                <View style={[styles.themeDot, { backgroundColor: t.primary }]} />
+                <View style={[styles.themeDot, { backgroundColor: t.secondary, marginLeft: -8 }]} />
+              </View>
+              <Text style={[styles.themeName, on && { color: t.primary }]}>{t.name}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={[styles.rowTitle, { marginTop: 16 }]}>Primary color</Text>
+      <Text style={styles.rowSub}>Buttons, highlights, the play button.</Text>
+      {swatchRow(PRIMARY_SWATCHES, pick.primary, (c) => setPick((p) => ({ ...p, primary: c })), '#000')}
+      <Text style={[styles.rowTitle, { marginTop: 14 }]}>Secondary color</Text>
+      <Text style={styles.rowSub}>The mini player, switches, backgrounds.</Text>
+      {swatchRow(SECONDARY_SWATCHES, pick.secondary, (c) => setPick((p) => ({ ...p, secondary: c })), '#fff')}
+
+      <View style={[styles.preview, { backgroundColor: pick.secondary }]}>
+        <View style={[styles.previewPlay, { backgroundColor: pick.primary }]}>
+          <Ionicons name="play" size={18} color="#000" style={{ marginLeft: 2 }} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.previewTitle}>Preview</Text>
+          <Text style={[styles.previewSub, { color: pick.primary }]}>{preset ? preset.name : 'Custom'}</Text>
+        </View>
+      </View>
+      {changed && (
+        <Pressable onPress={apply} style={[styles.applyBtn, { backgroundColor: pick.primary }]} accessibilityRole="button">
+          <Text style={styles.applyText}>Apply theme</Text>
+        </Pressable>
+      )}
+      {changed && <Text style={[styles.rowSub, { textAlign: 'center' }]}>The app restarts to change its colors.</Text>}
+    </>
   );
 }
 
@@ -92,6 +156,10 @@ export default function SettingsScreen({ navigation }) {
           </Section>
         )}
 
+        <Section title="Theme">
+          <ThemePicker />
+        </Section>
+
         <Section title="More">
           <Link icon="stats-chart" title="Your VibeRoom" sub="Your top songs, artists and listening time" onPress={() => navigation.navigate('Stats')} />
           <Link icon="chatbubble-ellipses-outline" title="Ask for a song" sub="Can't find a song? Ask for it to be added" onPress={() => navigation.navigate('Request')} />
@@ -123,5 +191,19 @@ const styles = StyleSheet.create({
   chipText: { color: colors.text, fontWeight: '600', fontSize: 13 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
+  themes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  theme: { width: '23%', flexGrow: 1, alignItems: 'center', gap: 6, paddingVertical: 10, borderRadius: 10, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.surfaceHigh },
+  themeDots: { flexDirection: 'row' },
+  themeDot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.surfaceHigh },
+  themeName: { color: colors.text, fontSize: 12, fontWeight: '700' },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
+  swatch: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.15)' },
+  swatchOn: { borderColor: colors.text },
+  preview: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 12, borderRadius: 10 },
+  previewPlay: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  previewTitle: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  previewSub: { fontSize: 12, fontWeight: '700', marginTop: 2 },
+  applyBtn: { marginTop: 14, borderRadius: 22, paddingVertical: 12, alignItems: 'center' },
+  applyText: { color: '#000', fontWeight: '800', fontSize: 15 },
   version: { color: colors.textDim, fontSize: 12, textAlign: 'center' },
 });

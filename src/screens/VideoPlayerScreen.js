@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, PanResponder, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, PanResponder, Platform, ActivityIndicator, ScrollView, Switch } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { useEventListener } from 'expo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { useVideos } from '../context/VideosContext';
@@ -14,23 +15,81 @@ import { videoTime } from '../components/VideoThumb';
 import {
   getBrightness, setBrightness, restoreBrightness, getVolume, setVolume, landscape, portrait, CAN_ROTATE, DIM_WITH_OVERLAY,
 } from '../utils/videoControls';
+import { parseSubtitles, cueAt } from '../utils/subtitles';
+import { readTextFile } from '../utils/textFile';
 
 // A video player like MX Player:
-// - swipe up/down on the left half: brightness; on the right half: volume
-// - swipe sideways: seek; double-tap the left/right side: back/forward 10 s; tap: show/hide controls
-// - lock (taps and swipes off), speed, fit / fill / stretch, turn the screen
+// - swipe up/down on the left half: brightness; on the right half: volume (a level bar shows on that side)
+// - swipe sideways: seek; double-tap the left/right side: back/forward; tap: show/hide controls
+// - captions: the video's own subtitle tracks, or a .srt / .vtt file (size, color, background, delay)
+// - settings panel: speed, fit / zoom / stretch, audio track, repeat, gestures, background play
+// - lock (taps and swipes off), turn the screen
 // - carries on where each video was stopped; next/previous in the folder; plays the next one at the end
 // - optionally keeps playing in the background (with a notification), like a song
 
-const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
 const FITS = [
   { fit: 'contain', label: 'Fit', icon: 'contract-outline' },
   { fit: 'cover', label: 'Zoom', icon: 'expand-outline' },
   { fit: 'fill', label: 'Stretch', icon: 'resize-outline' },
 ];
+const CAPTION_SIZES = { S: 14, M: 18, L: 23, XL: 30 };
+const CAPTION_COLORS = ['#FFFFFF', '#FFEB3B', '#80DEEA', '#B9F6CA'];
+const CAPTION_BGS = [['none', 'None'], ['shadow', 'Shadow'], ['box', 'Box']];
+const REPEATS = [['off', 'Off'], ['one', 'This video'], ['folder', 'Folder']];
+const DOUBLE_TAP_SECONDS = [5, 10, 15, 30];
+const PREF_DEFAULTS = {
+  swipeLevels: true, swipeSeek: true, doubleTapSeconds: 10, repeat: 'folder',
+  capSize: 'M', capColor: '#FFFFFF', capBg: 'shadow',
+};
 const BG_KEY = 'viberoom:video-background:v1';
+const PREFS_KEY = 'viberoom:video-prefs:v1';
+const SUBS_KEY = 'viberoom:video-subs:v1:'; // + video id → { name, text } of the subtitle file picked for it
 const HIDE_MS = 3500;
 const DOUBLE_TAP_MS = 280;
+
+function Chips({ options, value, onPick }) {
+  return (
+    <View style={styles.chips}>
+      {options.map(([v, label]) => (
+        <Pressable key={String(v)} onPress={() => onPick(v)} style={[styles.chip, value === v && styles.chipOn]}
+          accessibilityState={{ selected: value === v }}>
+          <Text style={[styles.chipText, value === v && { color: colors.bg }]}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function Row({ title, sub, value, onChange }) {
+  return (
+    <View style={styles.switchRow}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.panelLabel}>{title}</Text>
+        {!!sub && <Text style={styles.panelSub}>{sub}</Text>}
+      </View>
+      <Switch value={value} onValueChange={onChange}
+        trackColor={{ true: colors.accentDark, false: 'rgba(255,255,255,0.2)' }} thumbColor={value ? colors.accent : '#ddd'} />
+    </View>
+  );
+}
+
+// MX-style level bar on the side being swiped: brightness on the left, volume on the right.
+function LevelBar({ kind, value, insets }) {
+  const bright = kind === 'bright';
+  const icon = bright ? (value < 0.34 ? 'sunny-outline' : 'sunny') : value === 0 ? 'volume-mute' : value < 0.5 ? 'volume-low' : 'volume-high';
+  return (
+    <View pointerEvents="none" style={[styles.levelWrap, bright ? { left: insets.left + 28 } : { right: insets.right + 28 }]}>
+      <View style={styles.level}>
+        <Ionicons name={icon} size={22} color="#fff" />
+        <View style={styles.levelTrack}>
+          <View style={[styles.levelFill, { height: `${Math.round(value * 100)}%` }]} />
+        </View>
+        <Text style={styles.levelText}>{Math.round(value * 100)}</Text>
+      </View>
+    </View>
+  );
+}
 
 export default function VideoPlayerScreen({ route, navigation }) {
   const { folder, index: startIndex = 0 } = route.params || {};
@@ -42,7 +101,7 @@ export default function VideoPlayerScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
 
   const player = useVideoPlayer(video ? { uri: video.uri, metadata: { title: video.filename } } : null, (p) => {
-    p.timeUpdateEventInterval = 0.5;
+    p.timeUpdateEventInterval = 0.25;
     p.keepScreenOnWhilePlaying = true;
     p.play();
   });
@@ -57,9 +116,20 @@ export default function VideoPlayerScreen({ route, navigation }) {
   const [fitIndex, setFitIndex] = useState(0);
   const [rotated, setRotated] = useState(false); // landscape
   const [background, setBackground] = useState(false);
-  const [hint, setHint] = useState(null); // { icon, text } while swiping / double-tapping
+  const [hint, setHint] = useState(null); // { icon, text } while seeking / double-tapping
+  const [level, setLevel] = useState(null); // { kind: 'bright' | 'volume', value } while swiping
   const [dim, setDim] = useState(1); // browser "brightness" (DIM_WITH_OVERLAY)
   const [seekPreview, setSeekPreview] = useState(null);
+  const [panel, setPanel] = useState(false); // the settings panel
+  const [prefs, setPrefs] = useState(PREF_DEFAULTS);
+  // Captions: the video's own tracks, and/or a subtitle file.
+  const [subTracks, setSubTracks] = useState([]);
+  const [subTrack, setSubTrack] = useState(null);
+  const [audioTracks, setAudioTracks] = useState([]);
+  const [audioTrack, setAudioTrack] = useState(null);
+  const [subFile, setSubFile] = useState(null); // { name, cues }
+  const [showFile, setShowFile] = useState(false);
+  const [subDelay, setSubDelay] = useState(0);
   const layout = useRef({ w: 1, h: 1 });
   const hideTimer = useRef(null);
   const lastSaved = useRef(0);
@@ -68,12 +138,21 @@ export default function VideoPlayerScreen({ route, navigation }) {
   // Music stops when a video starts.
   useEffect(() => { if (musicPlaying) pauseMusic(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Background playing (remembered).
-  useEffect(() => { AsyncStorage.getItem(BG_KEY).then((v) => setBackground(v === '1')).catch(() => {}); }, []);
+  // Remembered: background playing and the player settings.
+  useEffect(() => {
+    AsyncStorage.getItem(BG_KEY).then((v) => setBackground(v === '1')).catch(() => {});
+    AsyncStorage.getItem(PREFS_KEY).then((raw) => { if (raw) setPrefs({ ...PREF_DEFAULTS, ...JSON.parse(raw) }); }).catch(() => {});
+  }, []);
+  const setPref = (patch) => setPrefs((p) => {
+    const next = { ...p, ...patch };
+    AsyncStorage.setItem(PREFS_KEY, JSON.stringify(next)).catch(() => {});
+    return next;
+  });
   useEffect(() => {
     if (!player) return;
     try { player.staysActiveInBackground = background; player.showNowPlayingNotification = background; } catch (e) { /* web */ }
   }, [player, background]);
+  useEffect(() => { if (player) { try { player.loop = prefs.repeat === 'one'; } catch (e) { /* released */ } } }, [player, prefs.repeat]);
 
   // Turn the screen for landscape videos; back to upright and normal brightness when closing.
   useEffect(() => {
@@ -83,8 +162,20 @@ export default function VideoPlayerScreen({ route, navigation }) {
 
   useEffect(() => { if (player) { try { player.playbackRate = speed; } catch (e) { /* not ready */ } } }, [player, speed]);
 
-  // A new video: start from where it was stopped, once it's ready.
-  useEffect(() => { resumed.current = false; setReady(false); setTime(0); setDuration(video?.duration || 0); }, [video?.id]);
+  // A new video: start from where it was stopped, once it's ready; bring back its subtitle file.
+  useEffect(() => {
+    resumed.current = false; setReady(false); setTime(0); setDuration(video?.duration || 0);
+    setSubFile(null); setShowFile(false); setSubDelay(0); setSubTracks([]); setSubTrack(null); setAudioTracks([]); setAudioTrack(null);
+    if (!video) return;
+    let gone = false;
+    AsyncStorage.getItem(SUBS_KEY + video.id).then((raw) => {
+      if (gone || !raw) return;
+      const { name, text } = JSON.parse(raw);
+      const cues = parseSubtitles(text);
+      if (cues.length) { setSubFile({ name, cues }); setShowFile(true); }
+    }).catch(() => {});
+    return () => { gone = true; };
+  }, [video?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEventListener(player, 'statusChange', ({ status }) => {
     if (status !== 'readyToPlay') return;
     setReady(true);
@@ -98,6 +189,15 @@ export default function VideoPlayerScreen({ route, navigation }) {
       });
     }
   });
+  useEventListener(player, 'sourceLoad', (e) => {
+    setSubTracks(e.availableSubtitleTracks || []);
+    setAudioTracks(e.availableAudioTracks || []);
+    try { setSubTrack(player.subtitleTrack); setAudioTrack(player.audioTrack); } catch (err) { /* released */ }
+  });
+  useEventListener(player, 'availableSubtitleTracksChange', (e) => setSubTracks(e.availableSubtitleTracks || []));
+  useEventListener(player, 'subtitleTrackChange', (e) => setSubTrack(e.subtitleTrack || null));
+  useEventListener(player, 'availableAudioTracksChange', (e) => setAudioTracks(e.availableAudioTracks || []));
+  useEventListener(player, 'audioTrackChange', (e) => setAudioTrack(e.audioTrack || null));
   useEventListener(player, 'playingChange', ({ isPlaying }) => setPlaying(isPlaying));
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
     setTime(currentTime);
@@ -105,7 +205,7 @@ export default function VideoPlayerScreen({ route, navigation }) {
   });
   useEventListener(player, 'playToEnd', () => {
     if (video) savePosition(video.id, 0);
-    if (index < list.length - 1) setIndex(index + 1);
+    if (prefs.repeat === 'folder' && index < list.length - 1) setIndex(index + 1);
   });
 
   // Remember the place when leaving.
@@ -126,6 +226,8 @@ export default function VideoPlayerScreen({ route, navigation }) {
     hideTimer.current = setTimeout(() => setControls(false), HIDE_MS);
   }, []);
   useEffect(() => { showControls(); return () => clearTimeout(hideTimer.current); }, [showControls]);
+  // The controls stay while the settings panel is open.
+  useEffect(() => { if (panel) { clearTimeout(hideTimer.current); setControls(true); } }, [panel]);
 
   const hintTimer = useRef(null);
   const flash = (icon, text) => {
@@ -143,50 +245,94 @@ export default function VideoPlayerScreen({ route, navigation }) {
   const go = (d) => { saveNow(); const n = index + d; if (n >= 0 && n < list.length) setIndex(n); };
   const close = () => { saveNow(); navigation.goBack(); };
 
+  // ---- captions ----
+  const chooseCaptions = (choice) => { // 'off' | 'file' | a subtitle track
+    try { player.subtitleTrack = choice && typeof choice === 'object' ? choice : null; } catch (e) { /* released */ }
+    setShowFile(choice === 'file');
+  };
+  const loadSubtitleFile = async () => {
+    const wasPlaying = player?.playing;
+    try {
+      const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
+      if (res.canceled || !res.assets?.[0]) return;
+      const asset = res.assets[0];
+      const text = await readTextFile(asset);
+      const cues = parseSubtitles(text);
+      if (!cues.length) { flash('alert-circle', 'No captions found. Pick a .srt or .vtt file.'); return; }
+      const name = asset.name || 'Subtitles';
+      setSubFile({ name, cues }); setSubDelay(0); chooseCaptions('file');
+      flash('text', `${name} · ${cues.length} lines`);
+      if (video) AsyncStorage.setItem(SUBS_KEY + video.id, JSON.stringify({ name, text })).catch(() => {});
+    } catch (e) {
+      flash('alert-circle', "Couldn't read that file");
+    } finally {
+      if (wasPlaying) { try { player.play(); } catch (e) { /* released */ } }
+    }
+  };
+  const removeSubtitleFile = () => {
+    setSubFile(null); setShowFile(false);
+    if (video) AsyncStorage.removeItem(SUBS_KEY + video.id).catch(() => {});
+  };
+  const caption = showFile && subFile ? cueAt(subFile.cues, time - subDelay) : '';
+  const captionsOn = (showFile && !!subFile) || !!subTrack;
+
   // ---- gestures ----
   const gesture = useRef({});
   const lastTap = useRef({ at: 0, side: null });
   const tapTimer = useRef(null);
-  const state = useRef({}); state.current = { locked, duration, player, controls };
+  const levelTimer = useRef(null);
+  const state = useRef({}); state.current = { locked, duration, player, controls, prefs };
 
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: (e, g) => Math.abs(g.dx) > 8 || Math.abs(g.dy) > 8,
-    onPanResponderGrant: async (e) => {
+    onPanResponderGrant: (e) => {
       const { locationX: x, locationY: y } = e.nativeEvent;
-      gesture.current = { x, y, mode: null, t0: state.current.player?.currentTime || 0 };
+      const G = { x, y, mode: null, t0: state.current.player?.currentTime || 0 };
+      gesture.current = G;
       if (!state.current.locked) {
-        gesture.current.b0 = DIM_WITH_OVERLAY ? dimRef.current : await getBrightness();
-        gesture.current.v0 = getVolume(state.current.player);
+        G.v0 = getVolume(state.current.player);
+        if (DIM_WITH_OVERLAY) G.b0 = dimRef.current;
+        else getBrightness().then((b) => { if (G.b0 == null) G.b0 = b; });
       }
     },
     onPanResponderMove: (e, g) => {
       const s = state.current;
       const G = gesture.current;
       if (s.locked) return;
-      if (!G.mode && (Math.abs(g.dx) > 12 || Math.abs(g.dy) > 12)) {
-        G.mode = Math.abs(g.dx) > Math.abs(g.dy) ? 'seek' : (G.x < layout.current.w / 2 ? 'bright' : 'volume');
-      }
       const { w, h } = layout.current;
+      if (!G.mode && (Math.abs(g.dx) > 12 || Math.abs(g.dy) > 12)) {
+        if (Math.abs(g.dx) > Math.abs(g.dy)) G.mode = s.prefs.swipeSeek ? 'seek' : 'none';
+        else G.mode = s.prefs.swipeLevels ? (G.x < w / 2 ? 'bright' : 'volume') : 'none';
+        G.dy0 = g.dy; // levels move from where the swipe was recognised, so they don't jump
+        clearTimeout(levelTimer.current);
+      }
+      const dy = g.dy - (G.dy0 || 0);
       if (G.mode === 'seek') {
         const span = Math.min(Math.max(s.duration, 60), 180); // a full swipe moves up to 3 min
         const target = Math.max(0, Math.min(s.duration || 1e9, G.t0 + (g.dx / w) * span));
         G.target = target;
         setSeekPreview({ target, delta: target - G.t0 });
       } else if (G.mode === 'bright') {
-        const v = Math.max(0.01, Math.min(1, (G.b0 ?? 0.5) - g.dy / (h * 0.7)));
+        if (G.b0 == null) G.b0 = 0.5; // the phone hasn't answered yet
+        const v = Math.max(0.01, Math.min(1, G.b0 - dy / (h * 0.6)));
         if (DIM_WITH_OVERLAY) { dimRef.current = v; setDim(v); } else setBrightness(v);
-        setHint({ icon: 'sunny', text: `${Math.round(v * 100)}%` });
+        setLevel({ kind: 'bright', value: v });
       } else if (G.mode === 'volume') {
-        const v = setVolume(s.player, (G.v0 ?? 0.5) - g.dy / (h * 0.7));
-        setHint({ icon: v === 0 ? 'volume-mute' : 'volume-high', text: `${Math.round(v * 100)}%` });
+        const v = setVolume(s.player, (G.v0 ?? 0.5) - dy / (h * 0.6));
+        setLevel({ kind: 'volume', value: v });
       }
     },
     onPanResponderRelease: (e) => {
       const s = state.current;
       const G = gesture.current;
       if (G.mode === 'seek' && s.player && G.target != null) { s.player.currentTime = G.target; }
-      if (G.mode) { setSeekPreview(null); setTimeout(() => setHint(null), 600); return; }
+      if (G.mode) {
+        setSeekPreview(null);
+        clearTimeout(levelTimer.current);
+        levelTimer.current = setTimeout(() => setLevel(null), 700);
+        return;
+      }
       // A tap: double-tap the sides to skip, single tap shows/hides the controls.
       const x = e.nativeEvent.locationX;
       const side = x < layout.current.w / 3 ? 'left' : x > (layout.current.w * 2) / 3 ? 'right' : 'middle';
@@ -194,8 +340,9 @@ export default function VideoPlayerScreen({ route, navigation }) {
       if (!s.locked && now - lastTap.current.at < DOUBLE_TAP_MS && side === lastTap.current.side) {
         clearTimeout(tapTimer.current);
         lastTap.current = { at: 0, side: null };
-        if (side === 'left') seekByRef.current(-10);
-        else if (side === 'right') seekByRef.current(10);
+        const step = s.prefs.doubleTapSeconds;
+        if (side === 'left') seekByRef.current(-step);
+        else if (side === 'right') seekByRef.current(step);
         else togglePlayRef.current();
         return;
       }
@@ -212,17 +359,20 @@ export default function VideoPlayerScreen({ route, navigation }) {
   const togglePlayRef = useRef(togglePlay); togglePlayRef.current = togglePlay;
   const showControlsRef = useRef(showControls); showControlsRef.current = showControls;
 
-  // Keyboard on the web: space, arrows, f (fit).
+  // Keyboard on the web: space, arrows, c (captions), Escape.
   useEffect(() => {
     if (Platform.OS !== 'web') return undefined;
     const onKey = (e) => {
       if (e.key === ' ') { e.preventDefault(); togglePlayRef.current(); }
-      else if (e.key === 'ArrowLeft') seekByRef.current(-10);
-      else if (e.key === 'ArrowRight') seekByRef.current(10);
+      else if (e.key === 'ArrowLeft') seekByRef.current(-prefs.doubleTapSeconds);
+      else if (e.key === 'ArrowRight') seekByRef.current(prefs.doubleTapSeconds);
       else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         const v = setVolume(player, getVolume(player) + (e.key === 'ArrowUp' ? 0.1 : -0.1));
-        flash('volume-high', `${Math.round(v * 100)}%`);
-      } else if (e.key === 'Escape') close();
+        setLevel({ kind: 'volume', value: v });
+        clearTimeout(levelTimer.current);
+        levelTimer.current = setTimeout(() => setLevel(null), 900);
+      } else if (e.key === 'c' && subFile) setShowFile((v) => !v);
+      else if (e.key === 'Escape') { if (panel) setPanel(false); else close(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -238,12 +388,28 @@ export default function VideoPlayerScreen({ route, navigation }) {
   }
 
   const fit = FITS[fitIndex];
-  const toggleBackground = () => {
-    const next = !background;
+  const toggleBackground = (next = !background) => {
     setBackground(next);
     AsyncStorage.setItem(BG_KEY, next ? '1' : '0').catch(() => {});
     flash('headset', next ? 'Keeps playing in the background' : 'Pauses in the background');
     showControls();
+  };
+  const captionChoice = showFile && subFile ? 'file' : subTrack ? (subTrack.id ?? subTrack.language) : 'off';
+  const captionOptions = [
+    ['off', 'Off'],
+    ...subTracks.map((t) => [t.id ?? t.language, t.label || t.name || t.language || 'Track']),
+    ...(subFile ? [['file', subFile.name]] : []),
+  ];
+  const pickCaption = (v) => {
+    if (v === 'off' || v === 'file') chooseCaptions(v);
+    else chooseCaptions(subTracks.find((t) => (t.id ?? t.language) === v) || 'off');
+  };
+  const captionsBottom = controls && !locked ? insets.bottom + 112 : insets.bottom + 28;
+  const capStyle = {
+    fontSize: CAPTION_SIZES[prefs.capSize] || 18,
+    color: prefs.capColor,
+    ...(prefs.capBg === 'box' ? { backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 8, paddingVertical: 2 } : null),
+    ...(prefs.capBg === 'shadow' ? { textShadowColor: '#000', textShadowRadius: 4, textShadowOffset: { width: 1, height: 1 } } : null),
   };
 
   return (
@@ -258,7 +424,15 @@ export default function VideoPlayerScreen({ route, navigation }) {
       {/* gestures */}
       <View style={StyleSheet.absoluteFill} {...pan.panHandlers} />
 
+      {!!caption && (
+        <View pointerEvents="none" style={[styles.captionWrap, { bottom: captionsBottom, left: insets.left + 24, right: insets.right + 24 }]}>
+          <Text style={[styles.caption, capStyle]}>{caption}</Text>
+        </View>
+      )}
+
       {!ready && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center]}><ActivityIndicator color="#fff" size="large" /></View>}
+
+      {level && <LevelBar kind={level.kind} value={level.value} insets={insets} />}
 
       {(hint || seekPreview) && (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center]}>
@@ -291,11 +465,14 @@ export default function VideoPlayerScreen({ route, navigation }) {
           <View style={[styles.topBar, { paddingTop: insets.top + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]}>
             <Pressable onPress={close} hitSlop={10} accessibilityLabel="Close"><Ionicons name="chevron-back" size={28} color="#fff" /></Pressable>
             <Text numberOfLines={1} style={styles.title}>{video.filename}</Text>
-            <Pressable onPress={toggleBackground} hitSlop={10} accessibilityLabel="Play in the background">
+            <Pressable onPress={() => toggleBackground()} hitSlop={10} accessibilityLabel="Play in the background">
               <Ionicons name={background ? 'headset' : 'headset-outline'} size={22} color={background ? colors.accent : '#fff'} />
             </Pressable>
-            <Pressable onPress={() => { setLocked(true); flash('lock-closed', 'Locked: tap, then the lock to unlock'); }} hitSlop={10} accessibilityLabel="Lock">
+            <Pressable onPress={() => { setLocked(true); setPanel(false); flash('lock-closed', 'Locked: tap, then the lock to unlock'); }} hitSlop={10} accessibilityLabel="Lock">
               <Ionicons name="lock-open-outline" size={22} color="#fff" />
+            </Pressable>
+            <Pressable onPress={() => setPanel(true)} hitSlop={10} accessibilityLabel="Settings">
+              <Ionicons name="settings-outline" size={22} color="#fff" />
             </Pressable>
           </View>
 
@@ -322,7 +499,7 @@ export default function VideoPlayerScreen({ route, navigation }) {
                 onChange={(v) => { if (player) { player.currentTime = v; setTime(v); } showControls(); }} style={{ flex: 1 }} />
               <Text style={styles.time}>{videoTime(duration)}</Text>
             </View>
-            <View style={styles.tools}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tools}>
               <Pressable onPress={() => { const i = (SPEEDS.indexOf(speed) + 1) % SPEEDS.length; setSpeed(SPEEDS[i]); flash('speedometer', `${SPEEDS[i]}×`); showControls(); }}
                 style={styles.tool} accessibilityLabel="Playback speed">
                 <Ionicons name="speedometer-outline" size={18} color="#fff" />
@@ -333,6 +510,10 @@ export default function VideoPlayerScreen({ route, navigation }) {
                 <Ionicons name={fit.icon} size={18} color="#fff" />
                 <Text style={styles.toolText}>{fit.label}</Text>
               </Pressable>
+              <Pressable onPress={() => setPanel('captions')} style={[styles.tool, captionsOn && styles.toolOn]} accessibilityLabel="Captions">
+                <Ionicons name={captionsOn ? 'text' : 'text-outline'} size={18} color={captionsOn ? colors.bg : '#fff'} />
+                <Text style={[styles.toolText, captionsOn && { color: colors.bg }]}>CC</Text>
+              </Pressable>
               {CAN_ROTATE && (
                 <Pressable onPress={() => { if (rotated) portrait(); else landscape(); setRotated(!rotated); showControls(); }}
                   style={styles.tool} accessibilityLabel="Turn the screen">
@@ -341,7 +522,94 @@ export default function VideoPlayerScreen({ route, navigation }) {
                 </Pressable>
               )}
               <Text style={styles.count}>{index + 1} / {list.length}</Text>
+            </ScrollView>
+          </View>
+        </>
+      )}
+
+      {/* settings panel, from the right like MX Player */}
+      {!!panel && !locked && (
+        <>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => { setPanel(false); showControls(); }} accessibilityLabel="Close settings" />
+          <View style={[styles.panel, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12, paddingRight: insets.right + 16 }]}>
+            <View style={styles.panelHead}>
+              <Text style={styles.panelTitle}>{panel === 'captions' ? 'Captions' : 'Settings'}</Text>
+              {panel === 'captions' && (
+                <Pressable onPress={() => setPanel(true)} hitSlop={8}><Text style={styles.panelLink}>All settings</Text></Pressable>
+              )}
+              <Pressable onPress={() => { setPanel(false); showControls(); }} hitSlop={10} accessibilityLabel="Close settings">
+                <Ionicons name="close" size={24} color="#fff" />
+              </Pressable>
             </View>
+            <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
+              <Text style={styles.panelSection}>Captions</Text>
+              <Chips options={captionOptions} value={captionChoice} onPick={pickCaption} />
+              <View style={styles.subFileRow}>
+                <Pressable onPress={loadSubtitleFile} style={styles.panelButton}>
+                  <Ionicons name="document-text-outline" size={18} color="#fff" />
+                  <Text style={styles.panelButtonText}>{subFile ? 'Load another file' : 'Load subtitle file (.srt, .vtt)'}</Text>
+                </Pressable>
+                {!!subFile && (
+                  <Pressable onPress={removeSubtitleFile} hitSlop={8} accessibilityLabel="Remove subtitle file">
+                    <Ionicons name="trash-outline" size={20} color="rgba(255,255,255,0.7)" />
+                  </Pressable>
+                )}
+              </View>
+              {!!subFile && (
+                <>
+                  <Text style={styles.panelLabel}>Delay</Text>
+                  <View style={styles.delayRow}>
+                    <Pressable onPress={() => setSubDelay((d) => Math.round((d - 0.25) * 100) / 100)} style={styles.stepBtn} accessibilityLabel="Captions earlier">
+                      <Ionicons name="remove" size={18} color="#fff" />
+                    </Pressable>
+                    <Text style={styles.delayText}>{subDelay > 0 ? '+' : ''}{subDelay.toFixed(2)} s</Text>
+                    <Pressable onPress={() => setSubDelay((d) => Math.round((d + 0.25) * 100) / 100)} style={styles.stepBtn} accessibilityLabel="Captions later">
+                      <Ionicons name="add" size={18} color="#fff" />
+                    </Pressable>
+                    {subDelay !== 0 && <Pressable onPress={() => setSubDelay(0)} hitSlop={8}><Text style={styles.panelLink}>Reset</Text></Pressable>}
+                  </View>
+                  <Text style={styles.panelLabel}>Size</Text>
+                  <Chips options={Object.keys(CAPTION_SIZES).map((k) => [k, k])} value={prefs.capSize} onPick={(v) => setPref({ capSize: v })} />
+                  <Text style={styles.panelLabel}>Color</Text>
+                  <View style={styles.chips}>
+                    {CAPTION_COLORS.map((c) => (
+                      <Pressable key={c} onPress={() => setPref({ capColor: c })} accessibilityLabel={c}
+                        style={[styles.swatch, { backgroundColor: c }, prefs.capColor === c && styles.swatchOn]} />
+                    ))}
+                  </View>
+                  <Text style={styles.panelLabel}>Background</Text>
+                  <Chips options={CAPTION_BGS} value={prefs.capBg} onPick={(v) => setPref({ capBg: v })} />
+                </>
+              )}
+              {!subFile && !subTracks.length && <Text style={styles.panelSub}>This video has no captions of its own. Load a subtitle file to add them.</Text>}
+
+              {panel !== 'captions' && (
+                <>
+                  <Text style={styles.panelSection}>Playback</Text>
+                  <Text style={styles.panelLabel}>Speed</Text>
+                  <Chips options={SPEEDS.map((s) => [s, `${s}×`])} value={speed} onPick={setSpeed} />
+                  <Text style={styles.panelLabel}>Screen</Text>
+                  <Chips options={FITS.map((f, i) => [i, f.label])} value={fitIndex} onPick={setFitIndex} />
+                  {audioTracks.length > 1 && (
+                    <>
+                      <Text style={styles.panelLabel}>Audio</Text>
+                      <Chips options={audioTracks.map((t) => [t.id ?? t.language, t.label || t.name || t.language || 'Track'])}
+                        value={audioTrack ? (audioTrack.id ?? audioTrack.language) : null}
+                        onPick={(v) => { const t = audioTracks.find((a) => (a.id ?? a.language) === v); try { if (t) player.audioTrack = t; } catch (e) { /* released */ } }} />
+                    </>
+                  )}
+                  <Text style={styles.panelLabel}>Repeat</Text>
+                  <Chips options={REPEATS} value={prefs.repeat} onPick={(v) => setPref({ repeat: v })} />
+                  <Row title="Play in the background" sub="Keeps playing with the screen off, like a song" value={background} onChange={toggleBackground} />
+
+                  <Text style={styles.panelSection}>Gestures</Text>
+                  <Row title="Brightness & volume" sub="Swipe up/down: left side brightness, right side volume" value={prefs.swipeLevels} onChange={(v) => setPref({ swipeLevels: v })} />
+                  <Row title="Seek by swiping" sub="Swipe left/right to move through the video" value={prefs.swipeSeek} onChange={(v) => setPref({ swipeSeek: v })} />
+                  <Text style={styles.panelLabel}>Double-tap to skip</Text>
+                  <Chips options={DOUBLE_TAP_SECONDS.map((s) => [s, `${s} s`])} value={prefs.doubleTapSeconds} onPick={(v) => setPref({ doubleTapSeconds: v })} />
+                </>
+              )}
+            </ScrollView>
           </View>
         </>
       )}
@@ -363,12 +631,40 @@ const styles = StyleSheet.create({
   bottomBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 10, backgroundColor: 'rgba(0,0,0,0.45)' },
   seekRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   time: { color: '#fff', fontSize: 12, fontWeight: '600', minWidth: 44, textAlign: 'center' },
-  tools: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
+  tools: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
   tool: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.14)' },
+  toolOn: { backgroundColor: colors.accent },
   toolText: { color: '#fff', fontSize: 13, fontWeight: '700' },
-  count: { marginLeft: 'auto', color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+  count: { marginLeft: 'auto', paddingLeft: 10, color: 'rgba(255,255,255,0.7)', fontSize: 12 },
   hint: { backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 14, paddingHorizontal: 22, paddingVertical: 14, alignItems: 'center', gap: 4, minWidth: 110 },
   hintBig: { color: '#fff', fontSize: 26, fontWeight: '800' },
-  hintSmall: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  hintSmall: { color: '#fff', fontSize: 14, fontWeight: '700', textAlign: 'center' },
   lock: { position: 'absolute', width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
+  levelWrap: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
+  level: { alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.55)' },
+  levelTrack: { width: 6, height: 150, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', justifyContent: 'flex-end', overflow: 'hidden' },
+  levelFill: { width: '100%', borderRadius: 3, backgroundColor: colors.accent },
+  levelText: { color: '#fff', fontSize: 13, fontWeight: '800', minWidth: 28, textAlign: 'center' },
+  captionWrap: { position: 'absolute', alignItems: 'center' },
+  caption: { textAlign: 'center', fontWeight: '700', borderRadius: 4, overflow: 'hidden' },
+  panel: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '45%', minWidth: 300, maxWidth: 420, paddingLeft: 16, backgroundColor: 'rgba(16,16,20,0.96)' },
+  panelHead: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 6 },
+  panelTitle: { flex: 1, color: '#fff', fontSize: 18, fontWeight: '800' },
+  panelLink: { color: colors.accent, fontSize: 13, fontWeight: '700' },
+  panelSection: { color: colors.accent, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', marginTop: 18, marginBottom: 4 },
+  panelLabel: { color: '#fff', fontSize: 14, fontWeight: '700', marginTop: 12 },
+  panelSub: { color: 'rgba(255,255,255,0.6)', fontSize: 12, marginTop: 4, lineHeight: 17 },
+  panelButton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.12)' },
+  panelButtonText: { color: '#fff', fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  subFileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  chip: { borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', paddingHorizontal: 12, paddingVertical: 5 },
+  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipText: { color: '#fff', fontWeight: '600', fontSize: 13 },
+  swatch: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)' },
+  swatchOn: { borderColor: colors.accent, borderWidth: 3 },
+  delayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
+  stepBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  delayText: { color: '#fff', fontSize: 14, fontWeight: '700', minWidth: 64, textAlign: 'center' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
 });
