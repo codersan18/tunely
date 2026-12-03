@@ -9,5 +9,7 @@ export const EDITOR_SUPPORTED = !!AudioEditor;
 export const VIDEO_TOOLS_SUPPORTED = typeof AudioEditor?.editVideo === 'function';
 // The home screen widget (PlayerWidget.kt): APKs from before it don't have it.
 export const WIDGET_SUPPORTED = typeof AudioEditor?.updateWidget === 'function';
+// Headphones / Bluetooth / car connecting (DeviceWatch.kt): APKs from before it don't have it.
+export const DEVICES_SUPPORTED = typeof AudioEditor?.watchAudioDevices === 'function';
 export const EQ_BANDS = ['60 Hz', '230 Hz', '910 Hz', '3.6 kHz', '14 kHz'];
 export default AudioEditor;

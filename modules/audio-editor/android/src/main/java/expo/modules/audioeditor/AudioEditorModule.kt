@@ -26,6 +26,7 @@ class AudioEditorModule : Module() {
   private val generation = AtomicInteger(0) // cancel() bumps it; running jobs then stop
   private val main = Handler(Looper.getMainLooper())
   private var preview: PreviewPlayer? = null
+  private var deviceWatch: DeviceWatch? = null
   private val tick = object : Runnable {
     override fun run() {
       val p = preview ?: return
@@ -62,7 +63,7 @@ class AudioEditorModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("AudioEditor")
-    Events("onProgress", "onPreviewProgress", "onPreviewEnd")
+    Events("onProgress", "onPreviewProgress", "onPreviewEnd", "onAudioDevice")
 
     // The song's length and loudness outline, for the waveform (see Edit.kt).
     AsyncFunction("analyze") { uri: String, promise: Promise ->
@@ -191,6 +192,26 @@ class AudioEditorModule : Module() {
       PlayerWidget.update(context, title, artist, playing, cover.ifEmpty { null })
     }
 
+    // Headphones, Bluetooth speakers and car audio coming and going (to resume / pause the music).
+    Function("watchAudioDevices") { enabled: Boolean ->
+      val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      deviceWatch?.let { am.unregisterAudioDeviceCallback(it) }
+      deviceWatch = null
+      if (enabled) {
+        val cb = DeviceWatch { connected, kind, name ->
+          emit("onAudioDevice", mapOf("connected" to connected, "kind" to kind, "name" to name))
+        }
+        am.registerAudioDeviceCallback(cb, main)
+        deviceWatch = cb
+      }
+      Unit
+    }
+
+    // "Even out volume" for songs as they play (see PlaybackLevel.kt).
+    Function("setPlaybackLevel") { sessionId: Int, enabled: Boolean ->
+      PlaybackLevel.apply(sessionId, enabled)
+    }
+
     // Equalizer for songs as they play (see PlaybackEq.kt). `sessionId` is the player's audio session.
     Function("setPlaybackEq") { sessionId: Int, enabled: Boolean, gainsDb: List<Double> ->
       PlaybackEq.apply(sessionId, enabled, gainsDb)
@@ -198,6 +219,9 @@ class AudioEditorModule : Module() {
 
     OnDestroy {
       PlaybackEq.release()
+      PlaybackLevel.release()
+      try { deviceWatch?.let { (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).unregisterAudioDeviceCallback(it) } } catch (e: Exception) { }
+      deviceWatch = null
       stopPreview()
       generation.incrementAndGet()
       worker.shutdown()

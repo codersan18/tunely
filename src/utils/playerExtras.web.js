@@ -88,3 +88,7 @@ export function applyDataSaver(playlist, on, onMobileData) {
 export function onPlayerStatus(playlist, playing) {
   sync(playlist, playing);
 }
+
+// "Even out volume" is in the phone app only.
+export const LEVEL_AVAILABLE = false;
+export function applyLevel() {}

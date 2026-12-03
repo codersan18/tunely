@@ -23,6 +23,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { appReturnUrl, isGoogleReturn, googleReturnPending } from './src/utils/googleSignIn';
 import LoadingScreen from './src/components/LoadingScreen';
 import StartCurtain from './src/components/StartCurtain';
+import AppLock from './src/components/AppLock';
 import { colors, isLight } from './src/theme';
 
 registerServiceWorker(); // web only; does nothing on the phone
@@ -73,6 +74,7 @@ function ProfileGate() {
               <AppNavigator />
               {/* Home appears whole: the loading screen until it has its songs and covers. */}
               <StartCurtain />
+              <AppLock />
             </PlayerProvider>
           </SettingsProvider>
           </VideosProvider>

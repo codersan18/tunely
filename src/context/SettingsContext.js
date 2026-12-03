@@ -15,7 +15,9 @@ export const SLEEP_FADE_OPTIONS = [0, 30, 120, 300];
 //   crossfade:   seconds the end of a song overlaps the start of the next (0 = off)
 //   resumeLong:  long audio files (recordings, audiobooks) carry on where they were stopped
 export const CROSSFADE_OPTIONS = [0, 2, 4, 6, 8, 12];
-const DEFAULTS = { transitions: 0, dataSaver: false, speed: 1, eqOn: false, eqBands: [0, 0, 0, 0, 0], sleepFade: 30, crossfade: 0, resumeLong: true };
+const DEFAULTS = { transitions: 0, dataSaver: false, speed: 1, eqOn: false, eqBands: [0, 0, 0, 0, 0], sleepFade: 30, crossfade: 0, resumeLong: true, levelOn: false, lock: 'off', resumeOnConnect: true };
+//   resumeOnConnect: carry on playing when headphones, a Bluetooth speaker or the car connect
+//   lock:        'off' | 'app' (fingerprint/PIN to open the app) | 'hidden' (only to see hidden songs)
 
 const SettingsContext = createContext(null);
 

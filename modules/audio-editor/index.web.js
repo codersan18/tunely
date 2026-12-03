@@ -11,7 +11,8 @@ export const EDITOR_SUPPORTED = !!AudioCtx && typeof indexedDB !== 'undefined';
 export const EQ_BANDS = ['60 Hz', '230 Hz', '910 Hz', '3.6 kHz', '14 kHz'];
 // Video editing is in the phone app only (it copies the video stream on the phone).
 export const VIDEO_TOOLS_SUPPORTED = false;
-export const WIDGET_SUPPORTED = false; // the home screen widget is in the phone app only
+export const WIDGET_SUPPORTED = false;
+export const DEVICES_SUPPORTED = false; // the browser can't tell when headphones connect // the home screen widget is in the phone app only
 const EQ_FREQS = [60, 230, 910, 3600, 14000];
 
 // ---- events ----

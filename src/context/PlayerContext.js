@@ -13,11 +13,11 @@ import { addListen } from '../utils/stats';
 import { scoped } from '../utils/profileScope';
 import { getDeviceId } from '../utils/device';
 import { reportPlay } from '../api/catalog';
-import { PLAYLIST_OPTIONS, applyEq, applyDataSaver, onPlayerStatus } from '../utils/playerExtras';
+import { PLAYLIST_OPTIONS, applyEq, applyLevel, applyDataSaver, onPlayerStatus } from '../utils/playerExtras';
 import { savedPosition, savePosition } from '../utils/longAudio';
 import { toast } from '../utils/platform';
 import { formatTime } from '../theme';
-import AudioEditor, { WIDGET_SUPPORTED } from '../../modules/audio-editor';
+import AudioEditor, { WIDGET_SUPPORTED, DEVICES_SUPPORTED } from '../../modules/audio-editor';
 
 const PlayerContext = createContext(null);
 
@@ -55,7 +55,7 @@ const metaOf = (t) => ({
 export function PlayerProvider({ children }) {
   const { playableSource, addRecent } = useLibrary();
   const { songs } = useCatalog();
-  const { transitions, dataSaver, speed, eqOn, eqBands, sleepFade, crossfade, resumeLong } = useSettings();
+  const { transitions, dataSaver, speed, eqOn, eqBands, sleepFade, crossfade, resumeLong, levelOn, resumeOnConnect } = useSettings();
   const network = useNetworkState();
 
   // The native playlist. One for the whole app session: after a playback error, play() prepares it
@@ -358,6 +358,30 @@ export function PlayerProvider({ children }) {
   }, []);
   useEffect(() => { updateWidget(); }, [currentTrack?.qid, status.playing, updateWidget]);
 
+  // ---- headphones, Bluetooth and car audio ----
+  // Unplugging or disconnecting pauses the music (the native player does that). Connecting again
+  // carries on with the song that was playing, if Settings → Playback says so.
+  const resumeRef = useRef(null);
+  resumeRef.current = () => {
+    if (!resumeOnConnect || !queueRef.current.length || indexRef.current < 0) return;
+    try { if (!playlist.playing) playlist.play(); } catch (e) { /* nothing loaded */ }
+  };
+  useEffect(() => {
+    if (!DEVICES_SUPPORTED) return undefined;
+    let timer = null;
+    const sub = AudioEditor.addListener('onAudioDevice', ({ connected }) => {
+      clearTimeout(timer);
+      // Bluetooth reports itself a moment before the sound goes there: wait a little.
+      if (connected) timer = setTimeout(() => resumeRef.current?.(), 1500);
+    });
+    try { AudioEditor.watchAudioDevices(true); } catch (e) { /* older app build */ }
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+      try { AudioEditor.watchAudioDevices(false); } catch (e) { /* gone */ }
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---- carry on after a restart ----
   // The queue, the song and the position are saved; the next time the app opens they come back,
   // paused at the same spot (press play to continue).
@@ -474,6 +498,9 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     setEqStatus(applyEq(playlist, eqOn, eqBands));
   }, [eqOn, eqBands, playlist, currentQid]);
+
+  // "Even out volume" (Settings → Playback): same audio session as the equalizer.
+  useEffect(() => { applyLevel(playlist, levelOn); }, [levelOn, playlist, currentQid]);
 
   // The browser player makes a new <audio> element per song: route each one through the equalizer.
   useEffect(() => {

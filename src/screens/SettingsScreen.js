@@ -7,11 +7,13 @@ import { colors, THEMES, PRIMARY_SWATCHES, SECONDARY_SWATCHES, themeChoice } fro
 import { saveThemeChoice, restartApp } from '../utils/themeStore';
 import { useSettings, TRANSITION_OPTIONS, SPEED_OPTIONS, CROSSFADE_OPTIONS } from '../context/SettingsContext';
 import EqualizerSheet from '../components/EqualizerSheet';
-import { EQ_AVAILABLE, DATA_SAVER_AVAILABLE } from '../utils/playerExtras';
+import { EQ_AVAILABLE, DATA_SAVER_AVAILABLE, LEVEL_AVAILABLE } from '../utils/playerExtras';
+import { DEVICES_SUPPORTED } from '../../modules/audio-editor';
 import { presetName } from '../utils/eqPresets';
 import { useLocalMusic, LOCAL_SUPPORTED, MIN_LENGTH_OPTIONS } from '../context/LocalMusicContext';
 import { createBackup, pickBackup, getAutoBackup, setAutoBackup } from '../utils/backup';
 import { FOLDERS_SUPPORTED, folderName } from '../utils/textFile';
+import { LOCK_SUPPORTED, canLock, unlock } from '../utils/appLock';
 import { toast, confirmAction } from '../utils/platform';
 
 function Section({ title, children }) {
@@ -119,6 +121,41 @@ function BackupButtons() {
   );
 }
 
+// App lock: off, the whole app, or only the hidden songs list. Changing it asks for the lock first.
+const LOCK_OPTIONS = ['off', 'app', 'hidden'];
+const LOCK_LABELS = { off: 'Off', app: 'Whole app', hidden: 'Hidden songs only' };
+function LockChoice() {
+  const { lock, set } = useSettings();
+  const choose = async (next) => {
+    if (next === lock) return;
+    if (next !== 'off' && !(await canLock())) {
+      toast('Set up a fingerprint, face or screen lock PIN on your phone first.');
+      return;
+    }
+    if (await unlock(next === 'off' ? 'Turn off the app lock' : "Confirm it's you")) set({ lock: next });
+  };
+  return (
+    <>
+      <Text style={styles.rowTitle}>App lock</Text>
+      <Text style={styles.rowSub}>Uses your phone's fingerprint, face or screen-lock PIN. "Whole app" asks when VibeRoom opens or comes back after a minute away.</Text>
+      <Chips options={LOCK_OPTIONS} value={lock} label={(v) => LOCK_LABELS[v]} onChange={choose} />
+    </>
+  );
+}
+
+// With the lock on "Hidden songs only" (or "Whole app"), the hidden list shows after unlocking.
+function HiddenGate() {
+  const { lock } = useSettings();
+  const [open, setOpen] = useState(false);
+  if (!LOCK_SUPPORTED || lock === 'off' || open) return <HiddenList />;
+  return (
+    <Pressable onPress={async () => { if (await unlock('Show hidden songs')) setOpen(true); }} style={[styles.backupBtn, styles.backupGhost, { alignSelf: 'flex-start' }]} accessibilityRole="button">
+      <Ionicons name="lock-closed-outline" size={18} color={colors.text} />
+      <Text style={[styles.backupText, { color: colors.text }]}>Unlock to see hidden songs</Text>
+    </Pressable>
+  );
+}
+
 // Songs: leave out files shorter than a length (notification sounds, short clips).
 function ShortFiles() {
   const { minLength, setMinLength } = useLocalMusic();
@@ -220,7 +257,7 @@ function ThemePicker() {
 }
 
 export default function SettingsScreen({ navigation }) {
-  const { transitions, dataSaver, speed, eqOn, eqBands, crossfade, resumeLong, set } = useSettings();
+  const { transitions, dataSaver, speed, eqOn, eqBands, crossfade, resumeLong, levelOn, resumeOnConnect, set } = useSettings();
   const [eqMenu, setEqMenu] = useState(false);
 
   return (
@@ -243,6 +280,36 @@ export default function SettingsScreen({ navigation }) {
               <Text style={styles.rowSub}>Each song fades out at the end and the next one fades in.</Text>
               <Chips options={TRANSITION_OPTIONS} value={transitions} label={(s) => (s ? `${s} s` : 'Off')} onChange={(s) => set({ transitions: s })} />
             </>
+          )}
+
+          {DEVICES_SUPPORTED && (
+            <View style={[styles.switchRow, { marginTop: 18 }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>Play when headphones connect</Text>
+                <Text style={styles.rowSub}>Carries on playing when headphones, a Bluetooth speaker or your car connect. Unplugging always pauses.</Text>
+              </View>
+              <Switch
+                value={resumeOnConnect}
+                onValueChange={(v) => set({ resumeOnConnect: v })}
+                trackColor={{ true: colors.accentDark, false: colors.surfaceHigh }}
+                thumbColor={resumeOnConnect ? colors.accent : colors.textMuted}
+              />
+            </View>
+          )}
+
+          {LEVEL_AVAILABLE && (
+            <View style={[styles.switchRow, { marginTop: 18 }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>Even out volume</Text>
+                <Text style={styles.rowSub}>Quiet and loud songs play at a similar volume, so you don't keep changing it. Needs Android 9 or newer.</Text>
+              </View>
+              <Switch
+                value={levelOn}
+                onValueChange={(v) => set({ levelOn: v })}
+                trackColor={{ true: colors.accentDark, false: colors.surfaceHigh }}
+                thumbColor={levelOn ? colors.accent : colors.textMuted}
+              />
+            </View>
           )}
 
           <View style={[styles.switchRow, { marginTop: 18 }]}>
@@ -299,8 +366,14 @@ export default function SettingsScreen({ navigation }) {
           </Section>
         )}
 
+        {LOCK_SUPPORTED && (
+          <Section title="Privacy">
+            <LockChoice />
+          </Section>
+        )}
+
         <Section title="Hidden songs & folders">
-          <HiddenList />
+          <HiddenGate />
         </Section>
 
         <Section title="Theme">

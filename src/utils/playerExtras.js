@@ -16,6 +16,18 @@ export function applyEq(playlist, on, bands) {
   try { return AudioEditor.setPlaybackEq(session, !!on, bands || []); } catch (e) { return { supported: false, active: false }; }
 }
 
+// "Even out volume": needs an APK with PlaybackLevel.kt (and Android 9 or newer).
+export const LEVEL_AVAILABLE = typeof AudioEditor?.setPlaybackLevel === 'function';
+
+/** Android's dynamics processing on the player's audio session (modules/audio-editor, PlaybackLevel.kt). */
+export function applyLevel(playlist, on) {
+  if (!LEVEL_AVAILABLE) return;
+  let session = 0;
+  try { session = playlist.audioSessionId || 0; } catch (e) { /* older app build */ }
+  if (!session) return;
+  try { AudioEditor.setPlaybackLevel(session, !!on); } catch (e) { /* not available */ }
+}
+
 /** On mobile data, load only ~50 s ahead (patches/expo-audio+*.patch adds this switch). */
 export function applyDataSaver(playlist, on, onMobileData) {
   try { playlist.dataSaver = !!(on && onMobileData); } catch (e) { /* older app build */ }
