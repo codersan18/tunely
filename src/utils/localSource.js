@@ -2,8 +2,10 @@
 // reads a music folder the person picks). Used by LocalMusicContext.
 import { Linking, Platform } from 'react-native';
 import {
-  Asset, AssetField, MediaType, Query, getPermissionsAsync, requestPermissionsAsync,
+  Album, Asset, AssetField, MediaType, Query, getPermissionsAsync, requestPermissionsAsync,
 } from 'expo-media-library';
+import * as DocumentPicker from 'expo-document-picker';
+import { Directory, File, Paths } from 'expo-file-system';
 
 export const LOCAL_SUPPORTED = Platform.OS === 'android';
 export const PLACE = {
@@ -40,6 +42,52 @@ export const changeFolder = null;
 /** Delete a file from the phone (Android may ask the person to allow it). */
 export async function deleteFile(id) {
   await new Asset(id).delete();
+}
+
+// Add from Google Drive (or any app in Android's file picker): the picked songs are saved to
+// Music/VibeRoom on the phone, so they show up with the other songs and play without internet.
+export const IMPORT_FOLDER = 'VibeRoom';
+const EXT_OF = { 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg', 'audio/opus': 'opus', 'audio/flac': 'flac', 'audio/x-flac': 'flac', 'audio/wav': 'wav', 'audio/x-wav': 'wav' };
+
+// The picked file's own name (the picker's copy has a random one), safe for a file name, with an extension.
+function nameFor(asset) {
+  let name = (asset.name || 'Song').replace(/[\\/:*?"<>|]/g, '_').trim() || 'Song';
+  if (!/\.[a-z0-9]{2,5}$/i.test(name)) name += `.${EXT_OF[asset.mimeType] || 'mp3'}`;
+  return name;
+}
+
+/**
+ * Opens the file picker (Google Drive shows up there) and saves the picked songs to the phone.
+ * `has(name)` says a song of that file name was already added. Resolves null if nothing was
+ * picked, else { added, skipped, failed }. Throws on phones older than Android 11.
+ */
+export async function importFiles(has = () => false) {
+  if (Platform.Version < 30) throw new Error('Adding songs from Drive needs Android 11 or newer.');
+  const res = await DocumentPicker.getDocumentAsync({ type: 'audio/*', multiple: true, copyToCacheDirectory: true });
+  if (res.canceled || !res.assets?.length) return null;
+  const out = { added: 0, skipped: 0, failed: 0 };
+  for (const [i, asset] of res.assets.entries()) {
+    const picked = new File(asset.uri);
+    const name = nameFor(asset);
+    let dir = null;
+    try {
+      if (has(name)) { out.skipped += 1; continue; }
+      // Give the copy its real name: Android names the saved song after the file.
+      dir = new Directory(Paths.cache, 'drive-import', `${Date.now()}-${i}`);
+      dir.create({ intermediates: true, idempotent: true });
+      const named = new File(dir, name);
+      picked.moveSync(named);
+      await Album.create(IMPORT_FOLDER, [named.uri]); // adds to Music/VibeRoom (makes it the first time)
+      out.added += 1;
+    } catch (e) {
+      console.warn('Could not add', name, e);
+      out.failed += 1;
+    } finally {
+      try { if (picked.exists) picked.delete(); } catch (e) { /* ignore */ }
+      try { if (dir?.exists) dir.delete(); } catch (e) { /* ignore */ }
+    }
+  }
+  return out;
 }
 
 // Run `fn` over `items`, a few at a time.

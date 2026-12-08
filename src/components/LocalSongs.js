@@ -57,6 +57,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
   const [sort, setSort] = useState('added');
   const [sortMenu, setSortMenu] = useState(false);
   const [groupMenu, setGroupMenu] = useState(null); // the artist / album / folder long-pressed
+  const [adding, setAdding] = useState(false); // saving songs picked from Drive
   const [counts, setCounts] = useState(() => new Map());
   const { byCategory } = local.groups;
 
@@ -154,17 +155,46 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
   ];
   const sortInfo = SORTS.find((s) => s.key === sort);
 
+  // Add from Drive: Android's file picker lists Google Drive; picked songs are saved to Music/VibeRoom.
+  const addFromDrive = async () => {
+    if (adding || !local.importFiles) return;
+    setAdding(true);
+    try {
+      const r = await local.importFiles();
+      if (r) {
+        const parts = [];
+        if (r.added) parts.push(`Added ${r.added} ${r.added === 1 ? 'song' : 'songs'} to the VibeRoom folder`);
+        if (r.skipped) parts.push(`${r.skipped} already added`);
+        if (r.failed) parts.push(`${r.failed} couldn't be added`);
+        toast(parts.join(' · ') || 'Nothing added');
+      }
+    } catch (e) {
+      toast(e?.message || "Couldn't add the songs. Try again.");
+    } finally {
+      setAdding(false);
+    }
+  };
+
   const top = (
     <View>
       {header}
       <View style={styles.pad}>
-        <View style={styles.search}>
-          <Ionicons name="search" size={18} color={colors.textMuted} />
-          <TextInput value={query} onChangeText={setQuery} placeholder={`Search songs ${PLACE.where}`} placeholderTextColor={colors.textDim}
-            style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
-          {!!query && (
-            <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">
-              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+        <View style={styles.searchRow}>
+          <View style={[styles.search, { flex: 1 }]}>
+            <Ionicons name="search" size={18} color={colors.textMuted} />
+            <TextInput value={query} onChangeText={setQuery} placeholder={`Search songs ${PLACE.where}`} placeholderTextColor={colors.textDim}
+              style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
+            {!!query && (
+              <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">
+                <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+              </Pressable>
+            )}
+          </View>
+          {!!local.importFiles && (
+            <Pressable onPress={addFromDrive} disabled={adding} style={styles.addBtn} accessibilityRole="button"
+              accessibilityLabel="Add songs from Google Drive or files">
+              {adding ? <ActivityIndicator size="small" color={colors.text} /> : <Ionicons name="cloud-download-outline" size={18} color={colors.text} />}
+              <Text style={styles.pillText}>{adding ? 'Adding…' : 'Drive'}</Text>
             </Pressable>
           )}
         </View>
@@ -202,7 +232,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
   );
 
   const empty = q ? `Nothing ${PLACE.where} matches "${query.trim()}".` : ({
-    songs: 'No songs found. Songs in Music, Download and other folders show up here.',
+    songs: `No songs found. Songs in Music, Download and other folders show up here${local.importFiles ? ', and tap Drive to add songs from Google Drive' : ''}.`,
     recent: 'Songs you play show up here.',
     top: 'Your most played songs show up here once you have listened to a few.',
     whatsapp: 'No WhatsApp audio on this phone.',
@@ -299,6 +329,8 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.text, fontWeight: '600', fontSize: 13 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  searchRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 10, backgroundColor: colors.surfaceHigh, paddingHorizontal: 12, marginTop: 4 },
   pillBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, borderRadius: 18, backgroundColor: colors.surfaceHigh, paddingHorizontal: 12, paddingVertical: 8 },
   pillText: { color: colors.text, fontWeight: '700', fontSize: 13, flexShrink: 1 },
   count: { color: colors.textMuted, fontSize: 13 },

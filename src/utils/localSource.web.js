@@ -129,3 +129,7 @@ export async function listFiles() {
 
 // The browser can't delete files from the computer.
 export const deleteFile = null;
+
+// Adding songs from Drive is phone-only: on the web, songs come from the picked music folder.
+export const importFiles = null;
+export const IMPORT_FOLDER = null;

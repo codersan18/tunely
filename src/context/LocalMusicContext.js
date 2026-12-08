@@ -52,6 +52,7 @@ const toTrack = (f, tags) => {
   return {
     ...placeOf(f.path),
     id: `local:${f.id}`,
+    file: f.filename,
     title: tags?.title || guess.title,
     artist: tags?.artist || guess.artist || 'Unknown artist',
     album: tags?.album || '',
@@ -217,6 +218,19 @@ export function LocalMusicProvider({ children }) {
     ? async (track) => { await source.deleteFile(String(track.id).replace(/^local:/, '')); await scan({ force: true }); }
     : null), [scan]);
 
+  // Add songs from Google Drive (or any app in the file picker), then list the songs again.
+  // Resolves null if nothing was picked, else { added, skipped, failed }. Throws if it couldn't.
+  const importFiles = useMemo(() => (source.importFiles
+    ? async () => {
+      const there = new Set(allTracks
+        .filter((t) => t.folder === source.IMPORT_FOLDER && t.file)
+        .map((t) => t.file.toLowerCase()));
+      const result = await source.importFiles((name) => there.has(name.toLowerCase()));
+      if (result?.added) await scan({ force: true });
+      return result;
+    }
+    : null), [scan, allTracks]);
+
   // Sections and groups for the "On this phone" screen.
   const groups = useMemo(() => {
     const byCategory = { songs: [], whatsapp: [], others: [] };
@@ -254,9 +268,9 @@ export function LocalMusicProvider({ children }) {
   const value = useMemo(() => ({
     status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder,
     hiddenSongs, hiddenFolders: hidden.folders, hideSong, hideFolder, unhideSong, unhideFolder,
-    setDetails, resetDetails, hasDetails, deleteSong, minLength, setMinLength,
+    setDetails, resetDetails, hasDetails, deleteSong, minLength, setMinLength, importFiles,
   }), [status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder, hiddenSongs, hidden, hideSong, hideFolder, unhideSong, unhideFolder,
-    setDetails, resetDetails, hasDetails, deleteSong, minLength, setMinLength]);
+    setDetails, resetDetails, hasDetails, deleteSong, minLength, setMinLength, importFiles]);
   return <LocalMusicContext.Provider value={value}>{children}</LocalMusicContext.Provider>;
 }
 
