@@ -5,6 +5,9 @@
 //   POST   /plays                 -> count a play { songId, device } (once per device + song per 10 min)
 //   GET    /popular?days=&limit=  -> most played songs lately [{ id, plays }]
 //   POST   /requests              -> a listener asks for a song { device, title, artist?, note? }
+//   GET    /drive/folder?id=&rk=  -> a Google Drive folder shared as "Anyone with the link":
+//                                    { id, name, folders: [{ id, name, rk }], files: [{ id, name, size, rk }] }
+//                                    (needs the GOOGLE_API_KEY env var; the key never reaches the app)
 // Accounts (Neon Auth; the app keeps the returned `session` and sends it as header "x-session"):
 //   POST   /auth/sign-up          -> { email, password, name } -> { session, user }
 //   POST   /auth/sign-in          -> { email, password } -> { session, user }
@@ -433,6 +436,80 @@ async function popular(url) {
     [days, limit],
   );
   return json(200, { songs: rows.map((r) => ({ id: r.id, plays: Number(r.plays) })) });
+}
+
+// ---------- shared Google Drive folders ----------
+// Lists a folder shared as "Anyone with the link" with the Drive API, so the app can stream its songs
+// (the app plays them from drive.usercontent.google.com, which needs no key for public files).
+// GOOGLE_API_KEY: a Google Cloud API key with the Drive API turned on.
+
+const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
+const driveIdOk = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{10,120}$/.test(v);
+const DRIVE_AUDIO = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|wma)$/i;
+const driveCache = new Map(); // id -> { at, body }: a minute, so many listeners don't use up the key's quota
+const DRIVE_CACHE_MS = 60 * 1000;
+
+async function driveCall(path, params, resourceKeys) {
+  const qs = new URLSearchParams({ ...params, key: process.env.GOOGLE_API_KEY, supportsAllDrives: 'true' });
+  const headers = resourceKeys ? { 'x-goog-drive-resource-keys': resourceKeys } : {};
+  const res = await fetch(`${DRIVE_API}${path}?${qs}`, { headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data?.error?.message || `Drive ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+async function driveFolder(url) {
+  if (!process.env.GOOGLE_API_KEY) {
+    return json(503, { error: 'not_configured', message: "Google Drive folders aren't set up yet." });
+  }
+  const id = url.searchParams.get('id');
+  const rk = url.searchParams.get('rk') || '';
+  if (!driveIdOk(id) || (rk && !driveIdOk(rk))) return json(400, { error: 'bad_request', message: "That isn't a Google Drive folder link." });
+  const cacheKey = `${id}/${rk}`;
+  const hit = driveCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < DRIVE_CACHE_MS) return json(200, hit.body);
+
+  const keys = rk ? `${id}/${rk}` : undefined;
+  let folder;
+  try {
+    folder = await driveCall(`/${id}`, { fields: 'id,name,mimeType' }, keys);
+  } catch (e) {
+    if (e.status === 404 || e.status === 403) {
+      return json(404, { error: 'not_shared', message: "Couldn't open that folder. In Drive, share it as 'Anyone with the link' and try again." });
+    }
+    throw e;
+  }
+  if (folder.mimeType !== 'application/vnd.google-apps.folder') {
+    return json(400, { error: 'not_folder', message: 'That link is a file, not a folder. Share the folder the songs are in.' });
+  }
+  const folders = [];
+  const files = [];
+  let pageToken;
+  do {
+    const page = await driveCall('', {
+      q: `'${id}' in parents and trashed = false`,
+      fields: 'nextPageToken,files(id,name,mimeType,size,resourceKey)',
+      pageSize: '1000',
+      orderBy: 'folder,name_natural',
+      includeItemsFromAllDrives: 'true',
+      ...(pageToken ? { pageToken } : {}),
+    }, keys);
+    for (const f of page.files || []) {
+      const item = { id: f.id, name: f.name, ...(f.resourceKey ? { rk: f.resourceKey } : {}) };
+      if (f.mimeType === 'application/vnd.google-apps.folder') folders.push(item);
+      else if (f.mimeType?.startsWith('audio/') || DRIVE_AUDIO.test(f.name || '')) files.push({ ...item, size: Number(f.size) || 0 });
+    }
+    pageToken = page.nextPageToken;
+  } while (pageToken && files.length + folders.length < 5000);
+
+  const body = { id: folder.id, name: folder.name, folders, files };
+  driveCache.set(cacheKey, { at: Date.now(), body });
+  if (driveCache.size > 200) driveCache.delete(driveCache.keys().next().value);
+  return json(200, body);
 }
 
 // ---------- song requests ----------
@@ -934,6 +1011,7 @@ async function route(request) {
       if (request.method === 'GET' && (path === '/songs' || path === '/')) return await listSongs();
       if (request.method === 'POST' && path === '/plays') return await addPlay(await request.json());
       if (request.method === 'GET' && path === '/popular') return await popular(url);
+      if (request.method === 'GET' && path === '/drive/folder') return await driveFolder(url);
       if (request.method === 'POST' && path === '/requests') return await addRequest(await request.json());
 
       if (path.startsWith('/auth/') && request.method === 'POST') {

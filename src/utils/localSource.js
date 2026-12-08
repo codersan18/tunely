@@ -58,16 +58,24 @@ function nameFor(asset) {
 
 /**
  * Opens the file picker (Google Drive shows up there) and saves the picked songs to the phone.
- * `has(name)` says a song of that file name was already added. Resolves null if nothing was
- * picked, else { added, skipped, failed }. Throws on phones older than Android 11.
+ * `has(name)` says a song of that file name was already added; `onProgress(done, total)` follows
+ * along; `cancelled()` stops before the next song. Resolves null if nothing was picked, else
+ * { added, skipped, failed, cancelled }. Throws on phones older than Android 11.
  */
-export async function importFiles(has = () => false) {
+export async function importFiles(has = () => false, { onProgress = () => {}, cancelled = () => false } = {}) {
   if (Platform.Version < 30) throw new Error('Adding songs from Drive needs Android 11 or newer.');
   const res = await DocumentPicker.getDocumentAsync({ type: 'audio/*', multiple: true, copyToCacheDirectory: true });
   if (res.canceled || !res.assets?.length) return null;
-  const out = { added: 0, skipped: 0, failed: 0 };
+  const out = { added: 0, skipped: 0, failed: 0, cancelled: 0 };
+  const total = res.assets.length;
+  onProgress(0, total);
   for (const [i, asset] of res.assets.entries()) {
     const picked = new File(asset.uri);
+    if (cancelled()) {
+      out.cancelled += 1;
+      try { if (picked.exists) picked.delete(); } catch (e) { /* ignore */ }
+      continue;
+    }
     const name = nameFor(asset);
     let dir = null;
     try {
@@ -85,6 +93,7 @@ export async function importFiles(has = () => false) {
     } finally {
       try { if (picked.exists) picked.delete(); } catch (e) { /* ignore */ }
       try { if (dir?.exists) dir.delete(); } catch (e) { /* ignore */ }
+      onProgress(i + 1, total);
     }
   }
   return out;

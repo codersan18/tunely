@@ -58,6 +58,12 @@ export default function LibraryScreen({ navigation }) {
           onPress={() => navigation.navigate('LocalMusic')}
         />
       )}
+      <Item
+        art={<GradientArt icon="logo-google" from="#1A4C8B" to="#6BB6FF" />}
+        title="Google Drive"
+        sub="Play songs from a shared Drive folder"
+        onPress={() => navigation.navigate('Drive')}
+      />
       {LOCAL_SUPPORTED && local.status === 'ready' && (
         <>
           <Text style={styles.group}>Made for you</Text>

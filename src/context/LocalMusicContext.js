@@ -12,6 +12,7 @@ import * as source from '../utils/localSource';
 
 export const LOCAL_SUPPORTED = source.LOCAL_SUPPORTED;
 export const PLACE = source.PLACE; // "On this phone" / "On this computer" and its wording
+export const IMPORT_FOLDER = source.IMPORT_FOLDER; // where songs added from Drive go (null on the web)
 const TAGS_KEY = 'tunely:localTags:v1'; // { [file id]: { m: modificationTime, title, artist, album } }
 const EDITS_KEY = 'tunely:localDetails:v1'; // { [track id]: { title, artist, album } } the person typed
 const HIDDEN_KEY = 'tunely:localHidden:v1'; // { songs: [track id], folders: [folder name] }
@@ -219,13 +220,14 @@ export function LocalMusicProvider({ children }) {
     : null), [scan]);
 
   // Add songs from Google Drive (or any app in the file picker), then list the songs again.
-  // Resolves null if nothing was picked, else { added, skipped, failed }. Throws if it couldn't.
+  // options: { onProgress(done, total), cancelled() }. Resolves null if nothing was picked, else
+  // { added, skipped, failed, cancelled }. Throws if it couldn't.
   const importFiles = useMemo(() => (source.importFiles
-    ? async () => {
+    ? async (options) => {
       const there = new Set(allTracks
         .filter((t) => t.folder === source.IMPORT_FOLDER && t.file)
         .map((t) => t.file.toLowerCase()));
-      const result = await source.importFiles((name) => there.has(name.toLowerCase()));
+      const result = await source.importFiles((name) => there.has(name.toLowerCase()), options);
       if (result?.added) await scan({ force: true });
       return result;
     }

@@ -15,6 +15,7 @@ in the Neon project **tunely** (`round-pond-23269926`, branch `main` = `br-polis
 | POST | `/plays` | anyone | count a play `{ songId, device }` (once per device + song per 10 min) |
 | GET | `/popular?days=7&limit=20` | anyone | most played songs lately `[{ id, plays }]` |
 | POST | `/requests` | anyone | ask for a song `{ device, title, artist?, note? }` (5 a day per device) |
+| GET | `/drive/folder?id=&rk=` | anyone | list a Google Drive folder shared as "Anyone with the link" (subfolders + audio files) |
 | POST | `/admin/verify` | admin | check the password |
 | POST | `/admin/prepare` | admin | duplicate check, returns 15-minute upload URLs |
 | POST | `/admin/songs` | admin | save the song once the file is uploaded |
@@ -45,6 +46,24 @@ The function has no dependencies, so the zip only needs `index.mjs`:
 zip -j function.zip backend/index.mjs
 neon functions deploy api --src backend/index.mjs --project-id round-pond-23269926
 ```
+
+## Google Drive folders
+
+Library → Google Drive streams songs from Drive folders shared as "Anyone with the link".
+The function lists the folder with the Drive API; the app then plays each file straight from
+`drive.usercontent.google.com`, which needs no key for public files.
+
+It needs a Google API key, kept only as the function's `GOOGLE_API_KEY` environment variable:
+
+1. In Google Cloud Console, create a project (free), open **APIs & Services → Library** and enable the **Google Drive API**.
+2. **APIs & Services → Credentials → Create credentials → API key.** Restrict it to the Google Drive API.
+3. Deploy with the key:
+
+```bash
+neon functions deploy api --src backend/index.mjs --project-id round-pond-23269926 --env GOOGLE_API_KEY=<key>
+```
+
+Without the key, `/drive/folder` answers 503 and the app says Drive folders aren't set up yet.
 
 ## Change the admin password
 

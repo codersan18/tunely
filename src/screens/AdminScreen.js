@@ -380,6 +380,7 @@ export default function AdminScreen({ navigation, route }) {
                 <Text style={styles.pickText}>{preparing ? 'Reading files...' : 'Choose audio files'}</Text>
               </Pressable>
               <Text style={styles.hint}>
+                {Platform.OS === 'android' ? 'To upload from Google Drive, open the menu (☰) in the file picker and tap Drive. ' : ''}
                 Pick MP3, M4A, WAV, FLAC or OGG files. Title, artists, album, genre and cover are read from the
                 file when it has them (otherwise from names like "Artist - Title.mp3"). Check them before uploading.
                 Songs already in the library are skipped.

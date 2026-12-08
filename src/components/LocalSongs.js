@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, FlatList, ActivityIndicator, ScrollView, TextInput } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
-import { useLocalMusic, CATEGORIES, PLACE } from '../context/LocalMusicContext';
+import { useLocalMusic, CATEGORIES, PLACE, IMPORT_FOLDER } from '../context/LocalMusicContext';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import { playCounts, onStatsChange } from '../utils/stats';
@@ -57,7 +57,8 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
   const [sort, setSort] = useState('added');
   const [sortMenu, setSortMenu] = useState(false);
   const [groupMenu, setGroupMenu] = useState(null); // the artist / album / folder long-pressed
-  const [adding, setAdding] = useState(false); // saving songs picked from Drive
+  const [adding, setAdding] = useState(null); // { done, total } while saving songs picked from Drive
+  const stopAdding = useRef(false);
   const [counts, setCounts] = useState(() => new Map());
   const { byCategory } = local.groups;
 
@@ -77,9 +78,12 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
   const category = CATEGORIES.find((c) => c.key === tab);
   const special = SPECIAL.find((s) => s.key === tab);
   const group = GROUPS.find((g) => g.key === tab);
-  const songTab = !!(category || special);
+  const fromDrive = tab === 'drive'; // the songs added with the Drive button
+  const songTab = !!(category || special || fromDrive);
+  const sortable = !!(category || fromDrive);
   const q = query.trim().toLowerCase();
 
+  const driveSongs = useMemo(() => (IMPORT_FOLDER ? local.tracks.filter((t) => t.folder === IMPORT_FOLDER) : []), [local.tracks]);
   const byId = useMemo(() => new Map(local.tracks.map((t) => [t.id, t])), [local.tracks]);
   const all = useMemo(() => {
     if (tab === 'recent') return recent.map((t) => byId.get(t.id)).filter(Boolean);
@@ -87,9 +91,10 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
       return local.tracks.filter((t) => counts.get(t.id) > 0)
         .sort((a, b) => counts.get(b.id) - counts.get(a.id)).slice(0, 100);
     }
+    if (fromDrive) return [...driveSongs].sort(SORTERS[sort]);
     if (!category) return [];
     return [...byCategory[tab]].sort(SORTERS[sort]);
-  }, [tab, recent, byId, local.tracks, counts, category, byCategory, sort]);
+  }, [tab, recent, byId, local.tracks, counts, category, byCategory, sort, fromDrive, driveSongs]);
   const list = useMemo(() => (q ? all.filter((t) => matches(t, q)) : all), [all, q]);
   const groups = useMemo(() => (group ? (q ? local.groups[tab].filter((g) => g.name.toLowerCase().includes(q)) : local.groups[tab]) : []),
     [group, local.groups, tab, q]);
@@ -149,6 +154,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
 
   const chips = [
     { key: 'songs', label: `Songs · ${byCategory.songs.length}` },
+    ...(driveSongs.length || fromDrive ? [{ key: 'drive', label: `From Drive · ${driveSongs.length}` }] : []),
     ...SPECIAL.map((s) => ({ key: s.key, label: s.title })),
     ...CATEGORIES.filter((c) => c.key !== 'songs').map((c) => ({ key: c.key, label: `${c.title} · ${byCategory[c.key].length}` })),
     ...GROUPS.map((g) => ({ key: g.key, label: g.title })),
@@ -156,24 +162,34 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
   const sortInfo = SORTS.find((s) => s.key === sort);
 
   // Add from Drive: Android's file picker lists Google Drive; picked songs are saved to Music/VibeRoom.
+  // Tapping it again while songs are being added stops after the current one.
   const addFromDrive = async () => {
-    if (adding || !local.importFiles) return;
-    setAdding(true);
+    if (!local.importFiles) return;
+    if (adding) { stopAdding.current = true; setAdding((a) => a && { ...a, stopping: true }); return; }
+    stopAdding.current = false;
+    setAdding({ done: 0, total: 0 });
     try {
-      const r = await local.importFiles();
+      const r = await local.importFiles({
+        onProgress: (done, total) => setAdding((a) => a && { ...a, done, total }),
+        cancelled: () => stopAdding.current,
+      });
       if (r) {
         const parts = [];
         if (r.added) parts.push(`Added ${r.added} ${r.added === 1 ? 'song' : 'songs'} to the VibeRoom folder`);
         if (r.skipped) parts.push(`${r.skipped} already added`);
         if (r.failed) parts.push(`${r.failed} couldn't be added`);
+        if (r.cancelled) parts.push(`stopped, ${r.cancelled} not added`);
         toast(parts.join(' · ') || 'Nothing added');
       }
     } catch (e) {
       toast(e?.message || "Couldn't add the songs. Try again.");
     } finally {
-      setAdding(false);
+      setAdding(null);
     }
   };
+  const addLabel = !adding ? 'Drive'
+    : adding.stopping ? 'Stopping…'
+      : adding.total > 1 ? `${Math.min(adding.done + 1, adding.total)} of ${adding.total} · Stop` : 'Adding…';
 
   const top = (
     <View>
@@ -191,10 +207,10 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
             )}
           </View>
           {!!local.importFiles && (
-            <Pressable onPress={addFromDrive} disabled={adding} style={styles.addBtn} accessibilityRole="button"
-              accessibilityLabel="Add songs from Google Drive or files">
+            <Pressable onPress={addFromDrive} disabled={!!adding?.stopping} style={styles.addBtn} accessibilityRole="button"
+              accessibilityLabel={adding ? `Adding songs, ${addLabel}. Tap to stop.` : 'Add songs from Google Drive or files'}>
               {adding ? <ActivityIndicator size="small" color={colors.text} /> : <Ionicons name="cloud-download-outline" size={18} color={colors.text} />}
-              <Text style={styles.pillText}>{adding ? 'Adding…' : 'Drive'}</Text>
+              <Text style={styles.pillText}>{addLabel}</Text>
             </Pressable>
           )}
         </View>
@@ -211,7 +227,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
               <Ionicons name="shuffle" size={18} color={colors.text} />
               <Text style={styles.pillText}>Shuffle</Text>
             </Pressable>
-            {category ? (
+            {sortable ? (
               <Pressable onPress={() => setSortMenu(true)} style={styles.pillBtn} accessibilityRole="button" accessibilityLabel={`Sort: ${sortInfo.label}`}>
                 <Ionicons name="swap-vertical" size={16} color={colors.text} />
                 <Text style={styles.pillText} numberOfLines={1}>{sortInfo.label}</Text>
@@ -233,6 +249,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
 
   const empty = q ? `Nothing ${PLACE.where} matches "${query.trim()}".` : ({
     songs: `No songs found. Songs in Music, Download and other folders show up here${local.importFiles ? ', and tap Drive to add songs from Google Drive' : ''}.`,
+    drive: 'Songs you add with the Drive button show up here.',
     recent: 'Songs you play show up here.',
     top: 'Your most played songs show up here once you have listened to a few.',
     whatsapp: 'No WhatsApp audio on this phone.',

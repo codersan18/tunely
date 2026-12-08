@@ -27,6 +27,8 @@ import SignInScreen from '../screens/SignInScreen';
 import DuplicatesScreen from '../screens/DuplicatesScreen';
 import MiniPlayer from '../components/MiniPlayer';
 import SongLinkHandler from '../components/SongLinkHandler';
+import DriveScreen from '../screens/DriveScreen';
+import DriveFolderScreen from '../screens/DriveFolderScreen';
 
 const Root = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -50,6 +52,8 @@ const makeStack = (name, Component) => function TabStack() {
       <Stack.Screen name="Edits" component={EditsScreen} />
       <Stack.Screen name="VideoFolder" component={VideoFolderScreen} />
       <Stack.Screen name="Duplicates" component={DuplicatesScreen} />
+      <Stack.Screen name="Drive" component={DriveScreen} />
+      <Stack.Screen name="DriveFolder" component={DriveFolderScreen} />
     </Stack.Navigator>
   );
 };
