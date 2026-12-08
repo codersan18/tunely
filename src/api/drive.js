@@ -6,6 +6,10 @@ import { API_URL } from './catalog';
 
 const SAVED_KEY = 'viberoom:driveFolders:v1'; // [{ id, rk, name, added }]
 
+// Library → Google Drive is hidden for now (a shared folder shows every file in it, not just the
+// songs). Set to true to show it again; everything else stays in place.
+export const DRIVE_FOLDERS_ENABLED = false;
+
 /** { id, rk } from a Drive folder link (or a bare folder id), or null if it isn't one. */
 export function parseFolderLink(text) {
   const s = String(text || '').trim();
