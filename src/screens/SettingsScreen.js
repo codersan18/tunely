@@ -11,7 +11,7 @@ import { EQ_AVAILABLE, DATA_SAVER_AVAILABLE, LEVEL_AVAILABLE } from '../utils/pl
 import { DEVICES_SUPPORTED } from '../../modules/audio-editor';
 import { presetName } from '../utils/eqPresets';
 import { useLocalMusic, LOCAL_SUPPORTED, MIN_LENGTH_OPTIONS } from '../context/LocalMusicContext';
-import { createBackup, pickBackup, getAutoBackup, setAutoBackup } from '../utils/backup';
+import { createBackup, pickBackup, getAutoBackup, setAutoBackup, shareBackup, SHARE_BACKUP_SUPPORTED } from '../utils/backup';
 import { FOLDERS_SUPPORTED, folderName } from '../utils/textFile';
 import { LOCK_SUPPORTED, canLock, unlock } from '../utils/appLock';
 import { toast, confirmAction } from '../utils/platform';
@@ -73,6 +73,14 @@ function BackupButtons() {
       toast("Couldn't save the backup. Try another folder.");
     } finally { setBusy(false); }
   };
+  const toDrive = async () => {
+    setBusy(true);
+    try {
+      await shareBackup();
+    } catch (e) {
+      toast("Couldn't make the backup. Try again.");
+    } finally { setBusy(false); }
+  };
   const restore = async () => {
     try {
       const b = await pickBackup();
@@ -98,6 +106,15 @@ function BackupButtons() {
           <Text style={[styles.backupText, { color: colors.text }]}>Restore</Text>
         </Pressable>
       </View>
+      {SHARE_BACKUP_SUPPORTED && (
+        <>
+          <Pressable onPress={toDrive} disabled={busy} style={[styles.backupBtn, styles.backupGhost, { marginTop: 10, flex: 0 }, busy && { opacity: 0.5 }]} accessibilityRole="button">
+            <Ionicons name="logo-google" size={18} color={colors.text} />
+            <Text style={[styles.backupText, { color: colors.text }]}>Save to Google Drive</Text>
+          </Pressable>
+          <Text style={[styles.rowSub, { marginTop: 6 }]}>Pick Drive in the share menu. To restore it on a new phone, tap Restore and choose Drive in the file picker.</Text>
+        </>
+      )}
       {FOLDERS_SUPPORTED && (
         <View style={[styles.switchRow, { marginTop: 14 }]}>
           <View style={{ flex: 1 }}>

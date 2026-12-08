@@ -27,6 +27,7 @@ import SignInScreen from '../screens/SignInScreen';
 import DuplicatesScreen from '../screens/DuplicatesScreen';
 import MiniPlayer from '../components/MiniPlayer';
 import SongLinkHandler from '../components/SongLinkHandler';
+import OpenWithHandler from '../components/OpenWithHandler';
 import DriveScreen from '../screens/DriveScreen';
 import DriveFolderScreen from '../screens/DriveFolderScreen';
 
@@ -69,6 +70,7 @@ function Tabs({ navigation }) {
   return (
     <>
     <SongLinkHandler navigation={navigation} />
+    <OpenWithHandler navigation={navigation} />
     <Tab.Navigator
       tabBar={(props) => (
         <View style={{ backgroundColor: 'transparent' }}>

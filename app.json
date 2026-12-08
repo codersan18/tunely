@@ -41,6 +41,22 @@
             "BROWSABLE",
             "DEFAULT"
           ]
+        },
+        {
+          "action": "VIEW",
+          "data": [
+            {
+              "scheme": "content",
+              "mimeType": "audio/*"
+            },
+            {
+              "scheme": "file",
+              "mimeType": "audio/*"
+            }
+          ],
+          "category": [
+            "DEFAULT"
+          ]
         }
       ],
       "blockedPermissions": [
@@ -102,6 +118,23 @@
         {
           "supportsBackgroundPlayback": true,
           "supportsPictureInPicture": true
+        }
+      ],
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": false
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "audio/*"
+            ],
+            "multipleShareMimeTypes": [
+              "audio/*"
+            ]
+          }
         }
       ]
     ],

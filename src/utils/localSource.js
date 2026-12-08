@@ -77,26 +77,47 @@ export async function importFiles(has = () => false, { onProgress = () => {}, ca
       continue;
     }
     const name = nameFor(asset);
-    let dir = null;
     try {
       if (has(name)) { out.skipped += 1; continue; }
-      // Give the copy its real name: Android names the saved song after the file.
-      dir = new Directory(Paths.cache, 'drive-import', `${Date.now()}-${i}`);
-      dir.create({ intermediates: true, idempotent: true });
-      const named = new File(dir, name);
-      picked.moveSync(named);
-      await Album.create(IMPORT_FOLDER, [named.uri]); // adds to Music/VibeRoom (makes it the first time)
+      await saveToMusic(picked, name, true);
       out.added += 1;
     } catch (e) {
       console.warn('Could not add', name, e);
       out.failed += 1;
     } finally {
       try { if (picked.exists) picked.delete(); } catch (e) { /* ignore */ }
-      try { if (dir?.exists) dir.delete(); } catch (e) { /* ignore */ }
       onProgress(i + 1, total);
     }
   }
   return out;
+}
+
+// Save `source` (a File) to Music/VibeRoom as `name`. The copy needs its real name first, since
+// Android names the saved song after the file (and picks Music from its extension).
+async function saveToMusic(source, name, move = false) {
+  const dir = new Directory(Paths.cache, 'drive-import', `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+  try {
+    dir.create({ intermediates: true, idempotent: true });
+    const named = new File(dir, name);
+    if (move) source.moveSync(named); else source.copySync(named);
+    await Album.create(IMPORT_FOLDER, [named.uri]); // adds to Music/VibeRoom (makes it the first time)
+  } finally {
+    try { if (dir.exists) dir.delete(); } catch (e) { /* ignore */ }
+  }
+}
+
+/**
+ * A song another app opened with or shared to VibeRoom (e.g. from the Google Drive app): saves it to
+ * Music/VibeRoom unless `has(name)`. `originalName` is the file's name when the other app gave it.
+ * Resolves { name, added }. Throws if it couldn't be read or saved.
+ */
+export async function importUri(uri, has = () => false, originalName = null) {
+  if (Platform.Version < 30) throw new Error('Opening songs from other apps needs Android 11 or newer.');
+  const source = new File(uri);
+  const name = nameFor({ name: originalName || source.name, mimeType: source.type });
+  if (has(name)) return { name, added: false };
+  await saveToMusic(source, name);
+  return { name, added: true };
 }
 
 // Run `fn` over `items`, a few at a time.

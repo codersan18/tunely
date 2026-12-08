@@ -3,6 +3,9 @@
 // Restoring copies it all back and restarts the app. Songs and videos themselves aren't in it.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
+import { Platform } from 'react-native';
+import * as Sharing from 'expo-sharing';
+import { File, Paths } from 'expo-file-system';
 import { readTextFile, saveTextFile, pickFolder, writeToFolder } from './textFile';
 import { loadThemeChoice, saveThemeChoice, restartApp } from './themeStore';
 
@@ -25,6 +28,21 @@ export async function createBackup() {
   const day = new Date().toISOString().slice(0, 10);
   const saved = await saveTextFile(`viberoom-backup-${day}.json`, text);
   return saved ? { name: saved, items } : null;
+}
+
+// ---- send a backup to Google Drive (or any app) with Android's share sheet ----
+export const SHARE_BACKUP_SUPPORTED = Platform.OS === 'android';
+
+/** Opens the share sheet with a fresh backup; pick "Save to Drive" there. Resolves { items }. */
+export async function shareBackup() {
+  const { text, items } = await backupText();
+  const day = new Date().toISOString().slice(0, 10);
+  const file = new File(Paths.cache, `viberoom-backup-${day}.json`);
+  if (file.exists) file.delete();
+  file.create();
+  file.write(text);
+  await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save the backup to Google Drive' });
+  return { items };
 }
 
 // ---- weekly backups, by themselves ----

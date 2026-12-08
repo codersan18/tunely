@@ -233,6 +233,19 @@ export function LocalMusicProvider({ children }) {
     }
     : null), [scan, allTracks]);
 
+  // A song another app opened with VibeRoom: save it to Music/VibeRoom (unless it's there already)
+  // and list the songs again. Resolves { name, added }. Throws if it couldn't.
+  const importUri = useMemo(() => (source.importUri
+    ? async (uri, originalName) => {
+      const there = new Set(allTracks
+        .filter((t) => t.folder === source.IMPORT_FOLDER && t.file)
+        .map((t) => t.file.toLowerCase()));
+      const result = await source.importUri(uri, (name) => there.has(name.toLowerCase()), originalName);
+      if (result.added) await scan({ force: true });
+      return result;
+    }
+    : null), [scan, allTracks]);
+
   // Sections and groups for the "On this phone" screen.
   const groups = useMemo(() => {
     const byCategory = { songs: [], whatsapp: [], others: [] };
@@ -270,9 +283,9 @@ export function LocalMusicProvider({ children }) {
   const value = useMemo(() => ({
     status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder,
     hiddenSongs, hiddenFolders: hidden.folders, hideSong, hideFolder, unhideSong, unhideFolder,
-    setDetails, resetDetails, hasDetails, deleteSong, minLength, setMinLength, importFiles,
+    setDetails, resetDetails, hasDetails, deleteSong, minLength, setMinLength, importFiles, importUri,
   }), [status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder, hiddenSongs, hidden, hideSong, hideFolder, unhideSong, unhideFolder,
-    setDetails, resetDetails, hasDetails, deleteSong, minLength, setMinLength, importFiles]);
+    setDetails, resetDetails, hasDetails, deleteSong, minLength, setMinLength, importFiles, importUri]);
   return <LocalMusicContext.Provider value={value}>{children}</LocalMusicContext.Provider>;
 }
 
