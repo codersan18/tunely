@@ -59,6 +59,12 @@ export async function fetchPopular(signal) {
   return songs;
 }
 
+// Listeners per library song (different devices that ever played it): [{ id: '<server song id>', listeners }].
+export async function fetchListeners(signal) {
+  const { songs } = await request('/listeners', { signal });
+  return songs;
+}
+
 export function sendSongRequest(device, { title, artist, note }) {
   return request('/requests', { method: 'POST', body: { device, title, artist, note } });
 }

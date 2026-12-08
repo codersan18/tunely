@@ -4,6 +4,7 @@
 //   GET    /songs                 -> every song, newest first
 //   POST   /plays                 -> count a play { songId, device } (once per device + song per 10 min)
 //   GET    /popular?days=&limit=  -> most played songs lately [{ id, plays }]
+//   GET    /listeners             -> how many people (devices) ever played each song [{ id, listeners }]
 //   POST   /requests              -> a listener asks for a song { device, title, artist?, note? }
 //   GET    /drive/folder?id=&rk=  -> a Google Drive folder shared as "Anyone with the link":
 //                                    { id, name, folders: [{ id, name, rk }], files: [{ id, name, size, rk }] }
@@ -436,6 +437,15 @@ async function popular(url) {
     [days, limit],
   );
   return json(200, { songs: rows.map((r) => ({ id: r.id, plays: Number(r.plays) })) });
+}
+
+// Listeners per song: the number of different devices that played it, all time.
+async function listeners() {
+  const rows = await sql('SELECT song_id AS id, count(DISTINCT device)::int AS listeners FROM plays GROUP BY song_id');
+  return new Response(JSON.stringify({ songs: rows.map((r) => ({ id: r.id, listeners: Number(r.listeners) })) }), {
+    status: 200,
+    headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' },
+  });
 }
 
 // ---------- shared Google Drive folders ----------
@@ -1011,6 +1021,7 @@ async function route(request) {
       if (request.method === 'GET' && (path === '/songs' || path === '/')) return await listSongs();
       if (request.method === 'POST' && path === '/plays') return await addPlay(await request.json());
       if (request.method === 'GET' && path === '/popular') return await popular(url);
+      if (request.method === 'GET' && path === '/listeners') return await listeners();
       if (request.method === 'GET' && path === '/drive/folder') return await driveFolder(url);
       if (request.method === 'POST' && path === '/requests') return await addRequest(await request.json());
 

@@ -23,6 +23,8 @@ import ProfileScreen from '../screens/ProfileScreen';
 import VideoFolderScreen from '../screens/VideoFolderScreen';
 import VideoPlayerScreen from '../screens/VideoPlayerScreen';
 import VideoEditorScreen from '../screens/VideoEditorScreen';
+import PickVideoScreen from '../screens/PickVideoScreen';
+import WrappedScreen from '../screens/WrappedScreen';
 import SignInScreen from '../screens/SignInScreen';
 import DuplicatesScreen from '../screens/DuplicatesScreen';
 import MiniPlayer from '../components/MiniPlayer';
@@ -136,6 +138,16 @@ export default function AppNavigator() {
           name="VideoEditor"
           component={VideoEditorScreen}
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
+        <Root.Screen
+          name="PickVideo"
+          component={PickVideoScreen}
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
+        <Root.Screen
+          name="Wrapped"
+          component={WrappedScreen}
+          options={{ presentation: 'fullScreenModal', animation: 'fade' }}
         />
         <Root.Screen
           name="SignIn"

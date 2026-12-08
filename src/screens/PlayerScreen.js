@@ -16,6 +16,7 @@ import { EQ_AVAILABLE } from '../utils/playerExtras';
 import ShuffleButton from '../components/ShuffleButton';
 import { vibeLabel } from '../utils/smartShuffle';
 import { useSettings, SPEED_OPTIONS } from '../context/SettingsContext';
+import { useListeners, listenersLabel } from '../utils/listeners';
 
 // Everything on the player screen except the artwork and its spacing takes roughly this much height.
 const NON_ART_HEIGHT = 300;
@@ -135,6 +136,8 @@ export default function PlayerScreen({ navigation }) {
     return () => clearInterval(t);
   }, [sleepAt]);
 
+  const listeners = listenersLabel(useListeners(currentTrack)); // library songs only
+
   if (!currentTrack) {
     return (
       <View style={[styles.screen, { alignItems: 'center', justifyContent: 'center' }]}>
@@ -184,6 +187,12 @@ export default function PlayerScreen({ navigation }) {
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={styles.title}>{currentTrack.title}</Text>
             <Text numberOfLines={1} style={styles.artist}>{currentTrack.artist}</Text>
+            {!!listeners && (
+              <View style={styles.listeners}>
+                <Ionicons name="headset-outline" size={13} color={colors.textMuted} />
+                <Text style={styles.listenersText}>{listeners}</Text>
+              </View>
+            )}
           </View>
           <Pressable onPress={() => toggleLike(currentTrack)} hitSlop={10}>
             <Ionicons name={liked ? 'heart' : 'heart-outline'} size={28} color={liked ? colors.accent : colors.text} />
@@ -269,6 +278,8 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 18, gap: 12 },
   title: { color: colors.text, fontSize: 22, fontWeight: '800' },
   artist: { color: colors.textMuted, fontSize: 16, marginTop: 4 },
+  listeners: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  listenersText: { color: colors.textMuted, fontSize: 13 },
   barHit: { height: 24, justifyContent: 'center' },
   bar: { height: 4, borderRadius: 2, backgroundColor: alpha(colors.text, 0.22), overflow: 'hidden' },
   barFill: { height: 4, backgroundColor: colors.text },

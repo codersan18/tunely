@@ -17,6 +17,7 @@ import {
 } from '../utils/videoControls';
 import { parseSubtitles, cueAt } from '../utils/subtitles';
 import { readTextFile, readSiblingText } from '../utils/textFile';
+import { VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
 
 // A video player like MX Player:
 // - swipe up/down on the left half: brightness; on the right half: volume (a level bar shows on that side)
@@ -680,6 +681,13 @@ export default function VideoPlayerScreen({ route, navigation }) {
 
               {panel !== 'captions' && (
                 <>
+                  {VIDEO_TOOLS_SUPPORTED && !!video && (
+                    <Pressable onPress={() => { const id = video.id; setPanel(false); close(); navigation.navigate('VideoEditor', { id }); }}
+                      style={[styles.panelButton, { marginTop: 8 }]} accessibilityRole="button">
+                      <Ionicons name="cut-outline" size={18} color="#fff" />
+                      <Text style={styles.panelButtonText}>Edit this video (trim, cut, mute, rotate)</Text>
+                    </Pressable>
+                  )}
                   <Text style={styles.panelSection}>Playback</Text>
                   <Text style={styles.panelLabel}>Speed</Text>
                   <Chips options={SPEEDS.map((s) => [s, `${s}×`])} value={speed} onPick={setSpeed} />

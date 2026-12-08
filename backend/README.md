@@ -14,6 +14,7 @@ in the Neon project **tunely** (`round-pond-23269926`, branch `main` = `br-polis
 | GET | `/songs` | anyone | all songs, newest first |
 | POST | `/plays` | anyone | count a play `{ songId, device }` (once per device + song per 10 min) |
 | GET | `/popular?days=7&limit=20` | anyone | most played songs lately `[{ id, plays }]` |
+| GET | `/listeners` | anyone | listeners per song (different devices that ever played it) `[{ id, listeners }]` |
 | POST | `/requests` | anyone | ask for a song `{ device, title, artist?, note? }` (5 a day per device) |
 | GET | `/drive/folder?id=&rk=` | anyone | list a Google Drive folder shared as "Anyone with the link" (subfolders + audio files) |
 | POST | `/admin/verify` | admin | check the password |
@@ -101,6 +102,7 @@ CREATE TABLE plays (
 );
 CREATE INDEX plays_recent ON plays (played_at, song_id);
 CREATE INDEX plays_device_song ON plays (device, song_id, played_at DESC);
+CREATE INDEX plays_song_device ON plays (song_id, device);
 
 CREATE TABLE song_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

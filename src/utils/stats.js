@@ -171,3 +171,75 @@ export async function getStats(period) {
     .sort((a, b) => b.plays - a.plays || b.seconds - a.seconds).slice(0, 5);
   return { seconds, plays, songCount: [...songs.values()].filter((r) => r.plays > 0).length, topSongs, topArtists };
 }
+
+// ---- Wrapped: the year in review (screens/WrappedScreen.js) ----
+
+/** Is it Wrapped season? All of December. */
+export const isWrappedSeason = (d = new Date()) => d.getMonth() === 11;
+
+/** Years with any listening, newest first (for "Wrapped 2026" after December). */
+export async function wrappedYears() {
+  await load();
+  const years = new Set();
+  for (const source of [data, remote]) {
+    for (const [k, m] of Object.entries(source.months || {})) if (m.n > 0 || m.s > 0) years.add(Number(k.slice(0, 4)));
+  }
+  return [...years].sort((a, b) => b - a);
+}
+
+/** One year of listening: minutes, top songs and artists, the busiest month, and more. */
+export async function getWrapped(year) {
+  await load();
+  const prefix = `${year}-`;
+  const songs = new Map();
+  const months = Array.from({ length: 12 }, () => ({ s: 0, n: 0 }));
+  for (const source of [data, remote]) {
+    for (const [k, m] of Object.entries(source.months || {})) {
+      if (!k.startsWith(prefix)) continue;
+      const mi = Number(k.slice(5, 7)) - 1;
+      if (mi < 0 || mi > 11) continue;
+      months[mi].s += m.s || 0;
+      months[mi].n += m.n || 0;
+      for (const [id, [p, s]] of Object.entries(m.songs || {})) {
+        const row = songs.get(id) || { plays: 0, seconds: 0 };
+        row.plays += p || 0;
+        row.seconds += s || 0;
+        songs.set(id, row);
+      }
+    }
+  }
+  const meta = { ...remote.meta, ...data.meta };
+  const toTrack = (id) => {
+    const m = meta[id] || {};
+    return { id, title: m.t || 'Unknown song', artist: m.a || 'Unknown artist', artwork: m.w || null, local: !!m.l };
+  };
+  const played = [...songs.entries()].filter(([, r]) => r.plays > 0);
+  const topSongs = played
+    .sort((a, b) => b[1].plays - a[1].plays || b[1].seconds - a[1].seconds)
+    .slice(0, 5)
+    .map(([id, r]) => ({ track: toTrack(id), ...r }));
+  const artists = new Map();
+  for (const [id, r] of songs) {
+    for (const name of (meta[id]?.a || 'Unknown artist').split(/\s*,\s*/)) {
+      if (!name || name === 'Unknown artist') continue;
+      const a = artists.get(name) || { name, plays: 0, seconds: 0, artwork: null };
+      a.plays += r.plays;
+      a.seconds += r.seconds;
+      if (!a.artwork && meta[id]?.w) a.artwork = meta[id].w;
+      artists.set(name, a);
+    }
+  }
+  const allArtists = [...artists.values()].filter((a) => a.plays > 0);
+  const topArtists = allArtists.sort((a, b) => b.plays - a.plays || b.seconds - a.seconds).slice(0, 5);
+  const seconds = months.reduce((t, m) => t + m.s, 0);
+  const plays = months.reduce((t, m) => t + m.n, 0);
+  const busiest = months.reduce((best, m, i) => (m.s > months[best].s ? i : best), 0);
+  return {
+    year, seconds, plays, months,
+    minutes: Math.round(seconds / 60),
+    songCount: played.length,
+    artistCount: allArtists.length,
+    busiestMonth: months[busiest].s > 0 ? busiest : -1,
+    topSongs, topArtists,
+  };
+}

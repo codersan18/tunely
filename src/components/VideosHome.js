@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { useVideos } from '../context/VideosContext';
 import { PLACE } from '../utils/videoSource';
+import { VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
 
 // Home → Videos: a search box, "Continue watching" (videos stopped part-way), then the video
 // folders (a folder icon each). Tapping a folder opens VideoFolder.
@@ -80,6 +81,17 @@ export default function VideosHome({ navigation }) {
           ))}
         </>
       )}
+      {!q && VIDEO_TOOLS_SUPPORTED && videos.length > 0 && (
+        <Pressable onPress={() => navigation.navigate('PickVideo')} style={({ pressed }) => [styles.tool, pressed && { opacity: 0.7 }]}
+          accessibilityRole="button" accessibilityLabel="Video editor">
+          <View style={styles.toolIcon}><Ionicons name="cut" size={20} color={colors.onAccent} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.folderName}>Video editor</Text>
+            <Text style={styles.folderSub}>Trim, cut a part out, remove the sound, rotate</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
+        </Pressable>
+      )}
       {!q && resume.length > 0 && (
         <>
           <Text style={styles.h2}>Continue watching</Text>
@@ -127,6 +139,8 @@ const styles = StyleSheet.create({
   resumeRow: { gap: 12, paddingHorizontal: 16 },
   resumeCard: { width: 160 },
   resumeName: { color: colors.text, fontSize: 13, fontWeight: '700', marginTop: 6 },
+  tool: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 12, padding: 12, marginHorizontal: 16, marginTop: 4, marginBottom: 6 },
+  toolIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   folder: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 8 },
   folderIcon: { width: 56, height: 56, borderRadius: 12, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   folderName: { color: colors.text, fontSize: 15, fontWeight: '700' },

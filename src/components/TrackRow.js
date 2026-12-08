@@ -6,6 +6,7 @@ import Cover from './Cover';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import TrackOptions from './TrackOptions';
+import { useListeners, listenersLabel } from '../utils/listeners';
 
 export default function TrackRow({ track, list, index, playlistId }) {
   const { playTrack, currentTrack, isPlaying } = usePlayer();
@@ -13,6 +14,7 @@ export default function TrackRow({ track, list, index, playlistId }) {
   const [menu, setMenu] = useState(false);
   const active = currentTrack?.id === track.id;
   const liked = isLiked(track.id);
+  const listeners = listenersLabel(useListeners(track)); // "1.2K listeners", library songs only
 
   return (
     <>
@@ -36,7 +38,7 @@ export default function TrackRow({ track, list, index, playlistId }) {
           <View style={styles.sub}>
             {isDownloaded(track.id) && <Ionicons name="arrow-down-circle" size={13} color={colors.accent} />}
             {track.local && <Ionicons name="phone-portrait-outline" size={12} color={colors.textMuted} />}
-            <Text numberOfLines={1} style={styles.artist}>{track.artist}</Text>
+            <Text numberOfLines={1} style={styles.artist}>{track.artist}{listeners ? ` · ${listeners}` : ''}</Text>
           </View>
         </View>
         <Pressable hitSlop={10} onPress={() => toggleLike(track)} accessibilityRole="button"

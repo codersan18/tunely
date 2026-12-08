@@ -9,6 +9,7 @@ import VideosHome from '../components/VideosHome';
 import LocalSongs from '../components/LocalSongs';
 import { useProfiles } from '../context/ProfilesContext';
 import { greeting } from '../utils/greeting';
+import { isWrappedSeason, wrappedYears, onStatsChange } from '../utils/stats';
 
 // Home: Audio (the songs saved on the phone: tap one, or Play / Shuffle) and Videos.
 const MODE_KEY = 'viberoom:home-mode:v2';
@@ -20,12 +21,34 @@ export default function HomeScreen({ navigation }) {
   const [mode, setMode] = useState('audio');
   useEffect(() => { AsyncStorage.getItem(MODE_KEY).then((m) => { if (m === 'videos') setMode('videos'); }).catch(() => {}); }, []);
   const switchTo = (m) => { setMode(m); AsyncStorage.setItem(MODE_KEY, m).catch(() => {}); };
+  // December: "Your <year> Wrapped" at the top, once this year has some listening.
+  const year = new Date().getFullYear();
+  const [wrapped, setWrapped] = useState(false);
+  useEffect(() => {
+    if (!isWrappedSeason()) return undefined;
+    const check = () => wrappedYears().then((ys) => setWrapped(ys.includes(year))).catch(() => {});
+    check();
+    return onStatsChange(check); // the first song of the year (or another profile) shows it
+  }, [year]);
 
   const header = (
     <View style={styles.header}>
       <Text style={styles.h1} numberOfLines={2}>
         {greeting()}{name ? ' ' : ''}{!!name && <Text style={styles.name}>{name}</Text>}
       </Text>
+      {wrapped && (
+        <Pressable onPress={() => navigation.navigate('Wrapped', { year })} accessibilityRole="button" accessibilityLabel={`Your ${year} Wrapped`}
+          style={({ pressed }) => [{ marginTop: 12 }, pressed && { opacity: 0.8 }]}>
+          <LinearGradient colors={['#4B2BD6', '#B23A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.wrapped}>
+            <Ionicons name="sparkles" size={26} color="#fff" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.wrappedTitle}>Your {year} Wrapped</Text>
+              <Text style={styles.wrappedSub}>Top songs, artists and minutes of your year</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#fff" />
+          </LinearGradient>
+        </Pressable>
+      )}
       <View style={styles.toggle} accessibilityRole="tablist">
         {MODES.map(([m, label, icon]) => (
           <Pressable key={m} onPress={() => switchTo(m)} style={[styles.toggleItem, mode === m && styles.toggleOn]}
@@ -61,5 +84,8 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: 'row', alignSelf: 'flex-start', marginTop: 12, backgroundColor: colors.surfaceHigh, borderRadius: 20, padding: 3 },
   toggleItem: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 7, borderRadius: 17 },
   toggleOn: { backgroundColor: colors.accent },
+  wrapped: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14 },
+  wrappedTitle: { color: '#fff', fontSize: 17, fontWeight: '900' },
+  wrappedSub: { color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 2 },
   toggleText: { color: colors.text, fontWeight: '800', fontSize: 14 },
 });

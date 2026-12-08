@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { useLibrary } from '../context/LibraryContext';
 import { useLocalMusic, LOCAL_SUPPORTED, PLACE } from '../context/LocalMusicContext';
-import { EDITOR_SUPPORTED } from '../../modules/audio-editor';
+import { EDITOR_SUPPORTED, VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
 import NamePrompt from '../components/NamePrompt';
 import Cover from '../components/Cover';
 import { SMART_LISTS } from '../utils/smartLists';
@@ -111,6 +111,14 @@ export default function LibraryScreen({ navigation }) {
           title="Ringtones & edits"
           sub="Cut songs, change their sound, set ringtones"
           onPress={() => navigation.navigate('Edits')}
+        />
+      )}
+      {VIDEO_TOOLS_SUPPORTED && (
+        <Item
+          art={<GradientArt icon="film" from="#123A5C" to="#6BC6FF" />}
+          title="Video editor"
+          sub="Trim, cut a part out, remove the sound, rotate"
+          onPress={() => navigation.navigate('PickVideo')}
         />
       )}
     </View>
