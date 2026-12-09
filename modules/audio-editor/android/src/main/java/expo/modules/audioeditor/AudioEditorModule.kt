@@ -217,7 +217,13 @@ class AudioEditorModule : Module() {
       PlaybackEq.apply(sessionId, enabled, gainsDb)
     }
 
+    // Reverb for songs as they play (see PlaybackReverb.kt): returns the effect id for the player.
+    Function("setReverb") { preset: Int ->
+      PlaybackReverb.apply(preset)
+    }
+
     OnDestroy {
+      PlaybackReverb.release()
       PlaybackEq.release()
       PlaybackLevel.release()
       try { deviceWatch?.let { (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).unregisterAudioDeviceCallback(it) } } catch (e: Exception) { }

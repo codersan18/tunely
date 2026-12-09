@@ -92,3 +92,13 @@ export function onPlayerStatus(playlist, playing) {
 // "Even out volume" is in the phone app only.
 export const LEVEL_AVAILABLE = false;
 export function applyLevel() {}
+
+// Sound effects (reverb, "slowed") are in the phone app only.
+export const EFFECTS_AVAILABLE = false;
+export const effectRate = (speed) => speed || 1;
+export function applyEffect() {}
+
+// Android Auto is in the phone app only.
+export const CAR_AVAILABLE = false;
+export function setCarQueue() {}
+export function onCarPick() { return () => {}; }

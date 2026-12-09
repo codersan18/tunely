@@ -11,5 +11,7 @@ export const VIDEO_TOOLS_SUPPORTED = typeof AudioEditor?.editVideo === 'function
 export const WIDGET_SUPPORTED = typeof AudioEditor?.updateWidget === 'function';
 // Headphones / Bluetooth / car connecting (DeviceWatch.kt): APKs from before it don't have it.
 export const DEVICES_SUPPORTED = typeof AudioEditor?.watchAudioDevices === 'function';
+// Reverb and "slowed" / "sped up" (PlaybackReverb.kt + the patched expo-audio): APKs from before them don't have it.
+export const EFFECTS_SUPPORTED = typeof AudioEditor?.setReverb === 'function';
 export const EQ_BANDS = ['60 Hz', '230 Hz', '910 Hz', '3.6 kHz', '14 kHz'];
 export default AudioEditor;

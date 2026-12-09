@@ -14,7 +14,9 @@ import { scoped } from '../utils/profileScope';
 import { getDeviceId } from '../utils/device';
 import { reportPlay, reportKeyPlay } from '../api/catalog';
 import { songKey } from '../utils/songKey';
-import { PLAYLIST_OPTIONS, applyEq, applyLevel, applyDataSaver, onPlayerStatus } from '../utils/playerExtras';
+import { PLAYLIST_OPTIONS, applyEq, applyLevel, applyDataSaver, onPlayerStatus, applyEffect, effectRate, EFFECTS_AVAILABLE,
+  setCarQueue, onCarPick } from '../utils/playerExtras';
+import { effectOf } from '../utils/soundEffects';
 import { savedPosition, savePosition } from '../utils/longAudio';
 import { toast } from '../utils/platform';
 import { formatTime } from '../theme';
@@ -56,7 +58,7 @@ const metaOf = (t) => ({
 export function PlayerProvider({ children }) {
   const { playableSource, addRecent } = useLibrary();
   const { songs } = useCatalog();
-  const { transitions, dataSaver, speed, eqOn, eqBands, sleepFade, crossfade, resumeLong, levelOn, resumeOnConnect } = useSettings();
+  const { transitions, dataSaver, speed, eqOn, eqBands, sleepFade, crossfade, resumeLong, levelOn, resumeOnConnect, effect } = useSettings();
   const network = useNetworkState();
 
   // The native playlist. One for the whole app session: after a playback error, play() prepares it
@@ -256,7 +258,8 @@ export function PlayerProvider({ children }) {
     const startVolume = volume.current || 1;
     try {
       p.volume = startVolume;
-      p.playbackRate = speed || 1;
+      if (EFFECTS_AVAILABLE) p.shouldCorrectPitch = !effectOf(effect).pitch;
+      p.playbackRate = effectRate(speed, effect);
       p.seekTo(playlist.currentTime + 0.1).catch(() => {});
       p.play();
     } catch (e) { stopTail(); return; }
@@ -482,10 +485,11 @@ export function PlayerProvider({ children }) {
     return () => sub.remove();
   }, [flushListen, saveResume, playlist]);
 
-  // ---- speed ----
+  // ---- speed and sound effects (reverb, "slowed": utils/soundEffects.js) ----
   useEffect(() => {
-    try { playlist.playbackRate = speed || 1; } catch (e) { /* ignore */ }
-  }, [speed, playlist, currentTrack?.qid]);
+    try { playlist.playbackRate = effectRate(speed, effect); } catch (e) { /* ignore */ }
+    applyEffect(playlist, effect, speed);
+  }, [speed, effect, playlist, currentTrack?.qid]);
 
   // ---- data saver ----
   // On mobile data, load less ahead: on the phone ~50 s instead of the whole song and the next one
@@ -697,6 +701,20 @@ export function PlayerProvider({ children }) {
     for (const t of rest) { if (!t.manual) break; manual.push(t); }
     return smartNext ? [...manual, smartNext] : manual;
   }, [queue, index, smart, smartNext]);
+
+  // ---- Android Auto: the car lists what's playing and what's next; a song picked there plays ----
+  useEffect(() => {
+    const list = [currentTrack, ...upNext].filter(Boolean).slice(0, 100);
+    setCarQueue(list.map((t) => ({ id: t.qid, title: t.title || 'Song', artist: t.artist || '', artwork: t.artwork || '' })));
+  }, [currentTrack, upNext]);
+  const carPick = useRef(null);
+  useEffect(() => {
+    carPick.current = (qid) => {
+      if (qid === currentTrack?.qid) { try { playlist.play(); } catch (e) { /* nothing loaded */ } return; }
+      jumpTo(qid);
+    };
+  });
+  useEffect(() => onCarPick((qid) => carPick.current?.(qid)), []);
 
   // ---- sleep timer ----
   const setSleepTimer = useCallback((minutes) => {

@@ -52,6 +52,8 @@ The web packages are kept out of `package.json` on purpose. With them listed the
 - **Now Playing** – full-screen player with drag-to-seek bar, prev/next, shuffle, repeat (off / all / one), like
 - **Mini player** above the tab bar with live progress
 - Background playback and lock-screen controls
+- **Android Auto** (Android) – VibeRoom shows up in the car as a music app while it's playing on the phone: now playing, play / pause / next / previous, and the queue to browse (pick a song and it plays). The car can't start VibeRoom on its own: start a song on the phone first. How: expo-audio's playback service is a media *library* service (`patches/expo-audio+*.patch`, `CarLibrary.kt`) opened to the car by `plugins/withAndroidAuto.js`.
+- **Sound effects** (Android) – ✨ in the player: Slowed + reverb, Slowed, Sped up, and Concert hall / Small room / Studio plate reverb (`src/utils/soundEffects.js`; reverb is `PlaybackReverb.kt`, the pitch change is in the expo-audio patch).
 
 ### Premium-style features
 - **Offline downloads** – download a song (••• menu) or a whole playlist (↓ button); downloaded songs play from the phone with no internet. Library → Downloaded shows them and the storage used.

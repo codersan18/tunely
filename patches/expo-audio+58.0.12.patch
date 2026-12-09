@@ -1,8 +1,33 @@
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 6c81fce..fb6d50e 100644
+index 6c81fce..0004183 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-@@ -1013,6 +1013,20 @@ class AudioModule : Module() {
+@@ -390,7 +390,16 @@ class AudioModule : Module() {
+   override fun definition() = ModuleDefinition {
+     Name("ExpoAudio")
+ 
++    // VibeRoom patch: Android Auto. The app gives the songs to show in the car (its queue);
++    // picking one in the car sends "carItemPicked" back to the app, which plays it.
++    Events("carItemPicked")
++
++    Function("setCarQueue") { items: List<Map<String, Any?>> ->
++      expo.modules.audio.service.CarLibrary.setItems(items)
++    }
++
+     OnCreate {
++      expo.modules.audio.service.CarLibrary.onPick = { id -> sendEvent("carItemPicked", mapOf("id" to id)) }
+       audioManager = appContext.reactContext?.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+       context.registerReceiver(ringerModeReceiver, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION))
+     }
+@@ -537,6 +546,7 @@ class AudioModule : Module() {
+           it.stopRecording()
+         }
+         AudioPreloadManager.clearAll()
++        expo.modules.audio.service.CarLibrary.onPick = null
+       }
+     }
+ 
+@@ -1013,6 +1023,39 @@ class AudioModule : Module() {
          }
        }
  
@@ -11,6 +36,25 @@ index 6c81fce..fb6d50e 100644
 +        playlist.dataSaver
 +      }.set { playlist, on: Boolean ->
 +        playlist.dataSaver = on
++      }
++
++      // VibeRoom patch: let the pitch follow the speed (for "slowed" and "sped up").
++      Property("shouldCorrectPitch") { playlist ->
++        runOnMain {
++          playlist.correctPitch
++        }
++      }.set { playlist, on: Boolean ->
++        appContext.mainQueue.launch {
++          playlist.correctPitch = on
++        }
++      }
++
++      // VibeRoom patch: send the playlist into a reverb made by the app (0 = no reverb).
++      Function("setAuxEffect") { playlist: AudioPlaylist, effectId: Int, sendLevel: Double ->
++        appContext.mainQueue.launch {
++          playlist.setAuxEffect(effectId, sendLevel.toFloat())
++        }
++        Unit
 +      }
 +
 +      // VibeRoom patch: the player's audio session, so the app's equalizer can be attached to it.
@@ -24,10 +68,16 @@ index 6c81fce..fb6d50e 100644
          playlist.loopMode.value
        }.set { playlist, mode: LoopMode ->
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlaylist.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-index bf3f9c5..8d98485 100644
+index bf3f9c5..5885375 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-@@ -6,8 +6,16 @@ import androidx.media3.common.MediaItem
+@@ -2,12 +2,22 @@ package expo.modules.audio
+ 
+ import android.content.Context
+ import androidx.media3.common.AudioAttributes
++import androidx.media3.common.AuxEffectInfo
++import androidx.media3.common.PlaybackParameters
+ import androidx.media3.common.MediaItem
  import androidx.media3.common.PlaybackException
  import androidx.media3.common.Player
  import androidx.media3.common.util.UnstableApi
@@ -44,7 +94,7 @@ index bf3f9c5..8d98485 100644
  import androidx.media3.datasource.DataSource
  import androidx.media3.session.MediaSession
  import expo.modules.audio.service.AudioPlaybackServiceConnection
-@@ -17,19 +25,71 @@ import java.lang.ref.WeakReference
+@@ -17,19 +27,71 @@ import java.lang.ref.WeakReference
  private const val PLAYLIST_STATUS_UPDATE = "playlistStatusUpdate"
  private const val TRACK_CHANGED = "trackChanged"
  
@@ -117,7 +167,7 @@ index bf3f9c5..8d98485 100644
      .build(),
    appContext = appContext,
    updateInterval = updateInterval,
-@@ -37,6 +97,10 @@ class AudioPlaylist(
+@@ -37,6 +99,10 @@ class AudioPlaylist(
  ),
    LockScreenPlayable {
    private var sources: MutableList<AudioSource> = initialSources.toMutableList()
@@ -128,6 +178,29 @@ index bf3f9c5..8d98485 100644
    private var currentRate = 1f
    private var previousMediaItemIndex = 0
  
+@@ -193,7 +259,21 @@ class AudioPlaylist(
+   override fun setPlaybackRate(rate: Float) {
+     val boundedRate = rate.coerceIn(0.1f, 2.0f)
+     currentRate = boundedRate
+-    ref.setPlaybackSpeed(boundedRate)
++    // VibeRoom patch: with correctPitch off, the pitch moves with the speed ("slowed" / "sped up").
++    ref.playbackParameters = PlaybackParameters(boundedRate, if (correctPitch) 1f else boundedRate)
++  }
++
++  // VibeRoom patch: keep the pitch when the speed changes (the default), or let it follow the speed.
++  var correctPitch = true
++    set(value) {
++      field = value
++      setPlaybackRate(currentRate)
++    }
++
++  // VibeRoom patch: feed the player into an output-mix effect (a reverb made on audio session 0);
++  // effectId 0 disconnects it.
++  fun setAuxEffect(effectId: Int, sendLevel: Float) {
++    ref.setAuxEffectInfo(AuxEffectInfo(effectId, sendLevel))
+   }
+ 
+   override fun assignBasicMediaSession() {
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/Playable.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/Playable.kt
 index 929df65..95b695d 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/Playable.kt
@@ -148,6 +221,243 @@ index 929df65..95b695d 100644
  
    fun requestPlay() = onPlayRequest?.invoke() ?: player.play()
  
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+index 53c36f7..0e794ef 100644
+--- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+@@ -20,6 +20,7 @@ import androidx.media3.common.Player
+ import androidx.media3.common.util.UnstableApi
+ import androidx.media3.session.CommandButton
+ import androidx.media3.session.MediaSession
++import androidx.media3.session.MediaLibraryService
+ import androidx.media3.session.MediaSessionService
+ import androidx.media3.session.MediaStyleNotificationHelper
+ import androidx.media3.session.SessionCommand
+@@ -39,10 +40,10 @@ import java.lang.ref.WeakReference
+ import java.net.URL
+ 
+ @OptIn(UnstableApi::class)
+-class AudioControlsService : MediaSessionService() {
++class AudioControlsService : MediaLibraryService() { // VibeRoom patch: a library service, for Android Auto
+   private lateinit var audioManager: AudioManager
+   private val binder = AudioPlaybackServiceBinder(this)
+-  private var mediaSession: MediaSession? = null
++  private var mediaSession: MediaLibraryService.MediaLibrarySession? = null
+   private var sessionMetadataPlayer: MetadataInjectingPlayer? = null
+   private var currentMetadata: Metadata? = null
+   private var currentPlayable: LockScreenPlayable? = null
+@@ -132,6 +133,8 @@ class AudioControlsService : MediaSessionService() {
+ 
+   override fun onCreate() {
+     super.onCreate()
++    // VibeRoom patch: tell the car when the app's queue changes.
++    CarLibrary.onChanged = { mediaSession?.notifyChildrenChanged(CarLibrary.ROOT_ID, CarLibrary.items.size, null) }
+     audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+     createNotificationChannelIfNeeded()
+   }
+@@ -457,9 +460,8 @@ class AudioControlsService : MediaSessionService() {
+         // Distinguish this lock-screen session from the basic session built in
+         // `buildBasicMediaSession` (and from sessions for other players); two
+         // MediaSession instances with the empty default ID throw on construction.
+-        val session = MediaSession.Builder(context, sessionPlayer)
++        val session = MediaLibraryService.MediaLibrarySession.Builder(this@AudioControlsService, sessionPlayer, AudioMediaSessionCallback(this@AudioControlsService))
+           .setId("ExpoAudioLockScreenSession_${playable.player.hashCode()}")
+-          .setCallback(AudioMediaSessionCallback(this@AudioControlsService))
+           .build()
+ 
+         // Replace the basic media session with a session connected to our playback service.
+@@ -507,7 +509,7 @@ class AudioControlsService : MediaSessionService() {
+     stopForeground(STOP_FOREGROUND_REMOVE)
+   }
+ 
+-  override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
++  override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibraryService.MediaLibrarySession? {
+     return mediaSession
+   }
+ 
+@@ -537,9 +539,8 @@ class AudioControlsService : MediaSessionService() {
+         val sessionPlayer = MetadataInjectingPlayer(resolveSessionPlayer(playable, options)).apply {
+           updateMetadata(metadata)
+         }
+-        val session = MediaSession.Builder(context, sessionPlayer)
++        val session = MediaLibraryService.MediaLibrarySession.Builder(this@AudioControlsService, sessionPlayer, AudioMediaSessionCallback(this@AudioControlsService))
+           .setId("ExpoAudioLockScreenSession_${playable.player.hashCode()}")
+-          .setCallback(AudioMediaSessionCallback(this@AudioControlsService))
+           .build()
+ 
+         playable.mediaSession.release()
+@@ -649,6 +650,7 @@ class AudioControlsService : MediaSessionService() {
+     removePlayerListener()
+     clearArtwork()
+     scope.cancel()
++    CarLibrary.onChanged = null
+     mediaSession?.release()
+     mediaSession = null
+     sessionMetadataPlayer = null
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
+index ee83be1..848c81d 100644
+--- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
+@@ -2,18 +2,22 @@ package expo.modules.audio.service
+ 
+ import android.os.Bundle
+ import androidx.annotation.OptIn
++import androidx.media3.common.MediaItem
+ import androidx.media3.common.Player
+ import androidx.media3.common.util.UnstableApi
++import androidx.media3.session.LibraryResult
++import androidx.media3.session.MediaLibraryService
+ import androidx.media3.session.MediaSession
+ import androidx.media3.session.SessionCommand
+ import androidx.media3.session.SessionResult
++import com.google.common.collect.ImmutableList
+ import com.google.common.util.concurrent.Futures
+ import com.google.common.util.concurrent.ListenableFuture
+ 
+ @OptIn(UnstableApi::class)
+ class AudioMediaSessionCallback(
+   private val service: AudioControlsService
+-) : MediaSession.Callback {
++) : MediaLibraryService.MediaLibrarySession.Callback {
+   override fun onConnect(
+     session: MediaSession,
+     controller: MediaSession.ControllerInfo
+@@ -35,7 +39,7 @@ class AudioMediaSessionCallback(
+         }
+         .build()
+ 
+-      val availableSessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
++      val availableSessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+         .add(SessionCommand(AudioControlsService.ACTION_SEEK_BACKWARD, Bundle.EMPTY))
+         .add(SessionCommand(AudioControlsService.ACTION_SEEK_FORWARD, Bundle.EMPTY))
+         .apply {
+@@ -83,4 +87,63 @@ class AudioMediaSessionCallback(
+       else -> super.onCustomCommand(session, controller, command, args)
+     }
+   }
++  // ---- VibeRoom patch: browsing in Android Auto (CarLibrary) ----
++
++  override fun onGetLibraryRoot(
++    session: MediaLibraryService.MediaLibrarySession,
++    browser: MediaSession.ControllerInfo,
++    params: MediaLibraryService.LibraryParams?
++  ): ListenableFuture<LibraryResult<MediaItem>> =
++    Futures.immediateFuture(LibraryResult.ofItem(CarLibrary.root(), params))
++
++  override fun onGetChildren(
++    session: MediaLibraryService.MediaLibrarySession,
++    browser: MediaSession.ControllerInfo,
++    parentId: String,
++    page: Int,
++    pageSize: Int,
++    params: MediaLibraryService.LibraryParams?
++  ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
++    val all = if (parentId == CarLibrary.ROOT_ID) CarLibrary.items else emptyList()
++    val from = (page.coerceAtLeast(0) * pageSize.coerceAtLeast(1)).coerceAtMost(all.size)
++    val to = (from + pageSize.coerceAtLeast(1)).coerceAtMost(all.size)
++    return Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(all.subList(from, to)), params))
++  }
++
++  override fun onGetItem(
++    session: MediaLibraryService.MediaLibrarySession,
++    browser: MediaSession.ControllerInfo,
++    mediaId: String
++  ): ListenableFuture<LibraryResult<MediaItem>> {
++    val item = CarLibrary.find(mediaId)
++      ?: return Futures.immediateFuture(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE))
++    return Futures.immediateFuture(LibraryResult.ofItem(item, null))
++  }
++
++  // A song picked in the car: the app plays it (it owns the queue). The player keeps what it has
++  // until then, so nothing here changes what's loaded.
++  override fun onSetMediaItems(
++    mediaSession: MediaSession,
++    controller: MediaSession.ControllerInfo,
++    mediaItems: MutableList<MediaItem>,
++    startIndex: Int,
++    startPositionMs: Long
++  ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
++    val picked = mediaItems.getOrNull(startIndex.coerceAtLeast(0)) ?: mediaItems.firstOrNull()
++    picked?.mediaId?.let { id -> CarLibrary.onPick?.invoke(id) }
++    val player = mediaSession.player
++    val current = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
++    return Futures.immediateFuture(
++      MediaSession.MediaItemsWithStartPosition(current, player.currentMediaItemIndex, player.currentPosition)
++    )
++  }
++
++  override fun onAddMediaItems(
++    mediaSession: MediaSession,
++    controller: MediaSession.ControllerInfo,
++    mediaItems: MutableList<MediaItem>
++  ): ListenableFuture<MutableList<MediaItem>> {
++    mediaItems.firstOrNull()?.mediaId?.let { id -> CarLibrary.onPick?.invoke(id) }
++    return Futures.immediateFuture(mutableListOf())
++  }
+ }
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/CarLibrary.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/CarLibrary.kt
+new file mode 100644
+index 0000000..8e26c92
+--- /dev/null
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/CarLibrary.kt
+@@ -0,0 +1,57 @@
++package expo.modules.audio.service
++
++import android.net.Uri
++import android.os.Handler
++import android.os.Looper
++import androidx.media3.common.MediaItem
++import androidx.media3.common.MediaMetadata
++
++// VibeRoom patch: what Android Auto shows when you browse VibeRoom in the car: the app's queue
++// (the song playing and what's next), set from JS with setCarQueue. Picking a song calls onPick
++// with its id, and the app plays it.
++object CarLibrary {
++  const val ROOT_ID = "viberoom:root"
++
++  @Volatile var items: List<MediaItem> = emptyList()
++    private set
++  @Volatile var onPick: ((String) -> Unit)? = null
++  // Set by the playback service: tells the car the list changed.
++  @Volatile var onChanged: (() -> Unit)? = null
++
++  private val main = Handler(Looper.getMainLooper())
++
++  fun setItems(list: List<Map<String, Any?>>) {
++    items = list.take(200).mapNotNull { m ->
++      val id = m["id"] as? String ?: return@mapNotNull null
++      val art = (m["artwork"] as? String)?.takeIf { it.startsWith("http") }
++      MediaItem.Builder()
++        .setMediaId(id)
++        .setMediaMetadata(
++          MediaMetadata.Builder()
++            .setTitle(m["title"] as? String ?: "Song")
++            .setArtist(m["artist"] as? String)
++            .setArtworkUri(art?.let { Uri.parse(it) })
++            .setIsBrowsable(false)
++            .setIsPlayable(true)
++            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
++            .build()
++        )
++        .build()
++    }
++    main.post { onChanged?.invoke() }
++  }
++
++  fun root(): MediaItem = MediaItem.Builder()
++    .setMediaId(ROOT_ID)
++    .setMediaMetadata(
++      MediaMetadata.Builder()
++        .setTitle("VibeRoom")
++        .setIsBrowsable(true)
++        .setIsPlayable(false)
++        .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
++        .build()
++    )
++    .build()
++
++  fun find(id: String): MediaItem? = if (id == ROOT_ID) root() else items.firstOrNull { it.mediaId == id }
++}
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
 index 18203a3..af714be 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, Share, useWindowDimensions } from 'react-native';
+import { shareViewAsImage } from '../utils/shareImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
@@ -50,7 +51,18 @@ export default function WrappedScreen({ route, navigation }) {
   const topPlayable = (w?.topSongs || []).map((r) => available.get(r.track.id)).filter(Boolean);
   const playTop = () => { if (topPlayable.length) { playTrack(topPlayable[0], topPlayable); navigation.navigate('Player'); } };
 
-  const share = () => {
+  // Share: a picture of the summary card (phone), or the same as text (browser, or if the picture fails).
+  const shareCard = useRef(null);
+  const [sharing, setSharing] = useState(false);
+  const share = async () => {
+    if (sharing) return;
+    setSharing(true);
+    let shared = false;
+    try { shared = await shareViewAsImage(shareCard, `My ${year} on VibeRoom`); } catch (e) { /* fall back to text */ }
+    setSharing(false);
+    if (!shared) shareText();
+  };
+  const shareText = () => {
     const lines = [`My ${year} on VibeRoom 🎧`, `${num(w.minutes)} minutes listened · ${num(w.songCount)} songs`];
     if (w.topArtists[0]) lines.push(`Top artist: ${w.topArtists[0].name}`);
     if (w.topSongs[0]) lines.push(`Top song: ${w.topSongs[0].track.title} – ${w.topSongs[0].track.artist}`);
@@ -154,15 +166,21 @@ export default function WrappedScreen({ route, navigation }) {
     ] : []),
     // 7: summary
     <View key="summary" style={styles.cardBody}>
-      <Text style={styles.kicker}>{year} in VibeRoom</Text>
-      <View style={styles.summary}>
-        <View style={styles.summaryCell}><Text style={styles.summaryNum}>{num(w.minutes)}</Text><Text style={styles.listSub}>minutes</Text></View>
-        <View style={styles.summaryCell}><Text style={styles.summaryNum}>{num(w.songCount)}</Text><Text style={styles.listSub}>songs</Text></View>
+      {/* This part is the picture that gets shared. */}
+      <View ref={shareCard} collapsable={false} style={styles.shareCard}>
+        <LinearGradient colors={CARDS[CARDS.length - 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sharePad}>
+          <Text style={styles.kicker}>{year} in VibeRoom</Text>
+          <View style={styles.summary}>
+            <View style={styles.summaryCell}><Text style={styles.summaryNum}>{num(w.minutes)}</Text><Text style={styles.listSub}>minutes</Text></View>
+            <View style={styles.summaryCell}><Text style={styles.summaryNum}>{num(w.songCount)}</Text><Text style={styles.listSub}>songs</Text></View>
+          </View>
+          {!!w.topArtists[0] && <Text style={styles.lead}>Top artist{'\n'}<Text style={styles.strong}>{w.topArtists[0].name}</Text></Text>}
+          {!!w.topSongs[0] && <Text style={styles.lead}>Top song{'\n'}<Text style={styles.strong}>{w.topSongs[0].track.title}</Text></Text>}
+          <Text style={styles.brand}>🎧 VibeRoom Wrapped</Text>
+        </LinearGradient>
       </View>
-      {!!w.topArtists[0] && <Text style={styles.lead}>Top artist{'\n'}<Text style={styles.strong}>{w.topArtists[0].name}</Text></Text>}
-      {!!w.topSongs[0] && <Text style={styles.lead}>Top song{'\n'}<Text style={styles.strong}>{w.topSongs[0].track.title}</Text></Text>}
-      <Pressable onPress={share} style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]} accessibilityRole="button">
-        <Ionicons name="share-social" size={18} color="#111" />
+      <Pressable onPress={share} disabled={sharing} style={({ pressed }) => [styles.button, (pressed || sharing) && { opacity: 0.8 }]} accessibilityRole="button">
+        {sharing ? <ActivityIndicator color="#111" /> : <Ionicons name="share-social" size={18} color="#111" />}
         <Text style={styles.buttonText}>Share</Text>
       </Pressable>
     </View>,
@@ -253,6 +271,9 @@ const styles = StyleSheet.create({
   bar: { width: '100%', borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.5)' },
   barLabel: { color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '700' },
   summary: { flexDirection: 'row', gap: 16, alignSelf: 'stretch' },
+  shareCard: { alignSelf: 'stretch', borderRadius: 20, overflow: 'hidden' },
+  sharePad: { alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 26 },
+  brand: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '800', letterSpacing: 1 },
   summaryCell: { flex: 1, alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 14, paddingVertical: 16 },
   summaryNum: { color: '#fff', fontSize: 30, fontWeight: '900' },
 });

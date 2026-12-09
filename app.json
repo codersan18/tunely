@@ -77,6 +77,7 @@
           "microphonePermission": false
         }
       ],
+      "./plugins/withAndroidAuto",
       "expo-secure-store",
       [
         "expo-media-library",

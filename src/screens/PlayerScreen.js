@@ -12,7 +12,9 @@ import { useLibrary } from '../context/LibraryContext';
 import TrackOptions from '../components/TrackOptions';
 import SleepTimerSheet from '../components/SleepTimerSheet';
 import EqualizerSheet from '../components/EqualizerSheet';
-import { EQ_AVAILABLE } from '../utils/playerExtras';
+import { EQ_AVAILABLE, EFFECTS_AVAILABLE } from '../utils/playerExtras';
+import Sheet, { SheetItem } from '../components/Sheet';
+import { SOUND_EFFECTS } from '../utils/soundEffects';
 import ShuffleButton from '../components/ShuffleButton';
 import { vibeLabel } from '../utils/smartShuffle';
 import { useSettings, SPEED_OPTIONS } from '../context/SettingsContext';
@@ -113,8 +115,9 @@ export default function PlayerScreen({ navigation }) {
     smartShuffle, upNext, repeat, cycleRepeat, sleepAt, sleepAfterTrack,
   } = usePlayer();
   const { isLiked, toggleLike, isDownloaded } = useLibrary();
-  const { speed, eqOn, set: setSettings } = useSettings();
+  const { speed, eqOn, effect, set: setSettings } = useSettings();
   const [eqMenu, setEqMenu] = useState(false);
+  const [fxMenu, setFxMenu] = useState(false);
   const nextSpeed = () => setSettings({ speed: SPEED_OPTIONS[(SPEED_OPTIONS.indexOf(speed) + 1) % SPEED_OPTIONS.length] || 1 });
   const [menu, setMenu] = useState(false);
   const [sleepMenu, setSleepMenu] = useState(false);
@@ -249,6 +252,12 @@ export default function PlayerScreen({ navigation }) {
               <MaterialCommunityIcons name="equalizer" size={22} color={eqOn ? colors.accent : colors.textMuted} />
             </Pressable>
           )}
+          {EFFECTS_AVAILABLE && (
+            <Pressable onPress={() => setFxMenu(true)} hitSlop={10} style={styles.footerBtn} accessibilityLabel="Sound effects">
+              <Ionicons name={effect && effect !== 'none' ? 'sparkles' : 'sparkles-outline'} size={21}
+                color={effect && effect !== 'none' ? colors.accent : colors.textMuted} />
+            </Pressable>
+          )}
           {smartShuffle && upNext[0] && (
             <Pressable onPress={() => navigation.navigate('Queue')} style={styles.smartPill}>
               <Ionicons name="sparkles" size={14} color={colors.accent} />
@@ -266,11 +275,28 @@ export default function PlayerScreen({ navigation }) {
       {menu && <TrackOptions track={currentTrack} visible={menu} onClose={() => setMenu(false)} />}
       <SleepTimerSheet visible={sleepMenu} onClose={() => setSleepMenu(false)} />
       {EQ_AVAILABLE && <EqualizerSheet visible={eqMenu} onClose={() => setEqMenu(false)} />}
+      {EFFECTS_AVAILABLE && (
+        <Sheet visible={fxMenu} onClose={() => setFxMenu(false)}>
+          <Text style={styles.fxTitle}>Sound effects</Text>
+          <ScrollView>
+            {SOUND_EFFECTS.map((e) => {
+              const on = (effect || 'none') === e.key;
+              return (
+                <SheetItem key={e.key} icon={e.icon} color={on ? colors.accent : colors.text}
+                  label={`${e.label}  ·  ${e.hint}`}
+                  right={on ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
+                  onPress={() => { setSettings({ effect: e.key }); setFxMenu(false); }} />
+              );
+            })}
+          </ScrollView>
+        </Sheet>
+      )}
     </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
+  fxTitle: { color: colors.text, fontSize: 17, fontWeight: '800', paddingHorizontal: 20, paddingBottom: 6 },
   screen: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1 },
   // flexGrow keeps the footer pinned to the bottom when everything fits.
