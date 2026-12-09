@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,6 +11,8 @@ import { useProfiles } from '../context/ProfilesContext';
 import ProfileAvatar from '../components/ProfileAvatar';
 import ProfileEditor from '../components/ProfileEditor';
 import { confirmAction } from '../utils/platform';
+import UpdatesSheet from '../components/UpdatesSheet';
+import { newerRelease } from '../utils/newVersion';
 
 // The Profile tab: the profile that's listening (picture, name: Home greets with it), Edit and
 // Switch profile, what this profile holds, the account, and Log out.
@@ -23,12 +25,12 @@ function Count({ value, label }) {
   );
 }
 
-function Link({ icon, title, sub, onPress }) {
+function Link({ icon, title, sub, onPress, badge }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]} accessibilityRole="button">
       <Ionicons name={icon} size={22} color={colors.accent} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.linkTitle}>{title}</Text>
+        <Text style={styles.linkTitle}>{title}{badge ? '  •' : ''}</Text>
         {!!sub && <Text style={styles.linkSub}>{sub}</Text>}
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
@@ -42,6 +44,10 @@ export default function ProfileScreen({ navigation }) {
   const { liked, playlists } = useLibrary();
   const { tracks: phoneSongs } = useLocalMusic();
   const [editing, setEditing] = useState(false);
+  const [updates, setUpdates] = useState(false);
+  // A dot on "App updates" when a newer APK is out.
+  const [hasNew, setHasNew] = useState(false);
+  useEffect(() => { newerRelease().then((r) => setHasNew(!!r)).catch(() => {}); }, []);
 
   const logOut = () => confirmAction(
     'Log out?',
@@ -85,6 +91,9 @@ export default function ProfileScreen({ navigation }) {
           <View style={styles.links}>
             <Link icon="stats-chart" title="Your VibeRoom" sub="Top songs, artists and listening time" onPress={() => navigation.navigate('Stats')} />
             <Link icon="settings-outline" title="Settings" sub="Playback, equalizer and data" onPress={() => navigation.navigate('Settings')} />
+            <Link icon="cloud-download-outline" title="App updates" badge={hasNew}
+              sub={hasNew ? 'A new version is ready to install' : 'Check for and install the latest version'}
+              onPress={() => setUpdates(true)} />
           </View>
 
           {user ? (
@@ -110,6 +119,7 @@ export default function ProfileScreen({ navigation }) {
         </ScrollView>
       </SafeAreaView>
       <ProfileEditor visible={editing} profile={profile} onClose={() => setEditing(false)} />
+      <UpdatesSheet visible={updates} onClose={() => setUpdates(false)} />
     </LinearGradient>
   );
 }
