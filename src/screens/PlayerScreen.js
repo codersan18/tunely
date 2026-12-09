@@ -26,27 +26,31 @@ import Visualizer from '../components/Visualizer';
 import { useJam } from '../context/JamContext';
 import { press, tap } from '../utils/haptics';
 
-// Everything on the player screen except the artwork and its spacing takes roughly this much height.
-const NON_ART_HEIGHT = 300;
 const MAX_ART = 520;
-const MIN_ART = 160;
+const WIDE_MAX = 1100;
+const WIDE_GAP = 32;
+const SIDE_MIN = 320;
 
 // Size the artwork to fit both the width and the height of the current window,
 // so it works on small phones, large phones, tablets, foldables and split-screen.
-function useArtLayout() {
-  const { width, height } = useWindowDimensions();
+function useArtLayout(hasNextPreview) {
+  const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const compact = height < 720;
-  const gap = compact ? 18 : 36;
-  // Wide windows (tablets, landscape, unfolded phones): the cover sits beside the controls.
-  const wide = width > height && width >= 640;
-  if (wide) {
-    const size = Math.max(MIN_ART, Math.min(height - insets.top - insets.bottom - 110, width * 0.42, MAX_ART));
-    return { size, gap: 12, wide };
-  }
-  const usableHeight = height - insets.top - insets.bottom - NON_ART_HEIGHT - gap * 2;
-  const size = Math.max(MIN_ART, Math.min(width - 48, usableHeight, MAX_ART));
-  return { size, gap, wide };
+  const usableHeight = height - insets.top - insets.bottom;
+  const usableWidth = width - insets.left - insets.right;
+  const padding = usableWidth < 360 ? 16 : 24;
+  const wide = width > height && usableWidth >= 640;
+  const maxWidth = wide ? WIDE_MAX : MAX_ART + padding * 2;
+  const contentWidth = Math.min(usableWidth, maxWidth) - padding * 2;
+  const wrapTools = !wide && contentWidth < 320;
+  const gap = usableHeight < 680 ? 16 : 24;
+  // Leave room for playback, shortcuts and larger text before sizing the artwork.
+  const reserve = 292 + gap + (wrapTools ? 46 : 0) + (hasNextPreview ? 44 : 0)
+    + Math.max(0, fontScale - 1) * 88;
+  const coverWidth = wide ? contentWidth - SIDE_MIN - WIDE_GAP : contentWidth;
+  const coverHeight = wide ? usableHeight - 80 : Math.max(144, usableHeight - reserve);
+  const size = Math.min(MAX_ART, coverWidth, coverHeight);
+  return { size, gap, wide, wrapTools, padding, maxWidth };
 }
 
 // Tap or drag anywhere on the bar to seek.
@@ -142,7 +146,8 @@ export default function PlayerScreen({ navigation }) {
   const jump = (s) => seekTo(Math.max(0, Math.min((duration || 0) - 1, (position || 0) + s)));
   const [menu, setMenu] = useState(false);
   const [sleepMenu, setSleepMenu] = useState(false);
-  const art = useArtLayout();
+  const nextPick = smartShuffle ? upNext[0] : null;
+  const art = useArtLayout(!!nextPick);
   const cover = useArtwork(currentTrack?.artwork); // for the blurred background
   const [showLyrics, setShowLyrics] = useState(false);
   const [lyrics, setLyrics] = useState(null);
@@ -170,7 +175,7 @@ export default function PlayerScreen({ navigation }) {
   useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setCalm).catch(() => {}); }, []);
   useEffect(() => {
     if (calm) { scale.setValue(1); return; }
-    Animated.spring(scale, { toValue: isPlaying ? 1 : 0.9, useNativeDriver: true, friction: 7 }).start();
+    Animated.spring(scale, { toValue: isPlaying ? 1 : 0.97, useNativeDriver: true, friction: 7 }).start();
   }, [isPlaying, calm, scale]);
   const skipRef = useRef({});
   useEffect(() => { skipRef.current = { next, previous, size: art.size }; });
@@ -201,6 +206,7 @@ export default function PlayerScreen({ navigation }) {
   }
 
   const liked = isLiked(currentTrack.id);
+  const toolStyle = [styles.footerBtn, art.wrapTools && styles.footerBtnWrapped];
 
   return (
     <LinearGradient colors={[colors.tint, colors.bg, colors.bg]} style={styles.screen}>
@@ -210,25 +216,25 @@ export default function PlayerScreen({ navigation }) {
       <SafeAreaView style={styles.inner}>
         {/* Scrolls only if the content still doesn't fit (e.g. very large system font size). */}
         <ScrollView
-          contentContainerStyle={[styles.content, art.wide && { maxWidth: 1100 }]}
+          contentContainerStyle={[styles.content, { paddingHorizontal: art.padding, maxWidth: art.maxWidth }]}
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
         <View style={styles.top}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close player">
+          <Pressable onPress={() => navigation.goBack()} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Close player">
             <Ionicons name="chevron-down" size={28} color={colors.text} />
           </Pressable>
-          <View style={{ alignItems: 'center' }}>
-            <Text style={styles.topLabel}>{isDownloaded(currentTrack.id) ? 'PLAYING OFFLINE' : 'NOW PLAYING'}</Text>
-            <Text style={styles.topTitle}>{currentTrack.album}</Text>
+          <View style={styles.topMeta}>
+            <Text style={styles.topLabel} numberOfLines={1}>{isDownloaded(currentTrack.id) ? 'PLAYING OFFLINE' : 'NOW PLAYING'}</Text>
+            {!!currentTrack.album && <Text style={styles.topTitle} numberOfLines={1}>{currentTrack.album}</Text>}
           </View>
-          <Pressable onPress={() => setMenu(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="More options">
+          <Pressable onPress={() => setMenu(true)} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="More options">
             <Ionicons name="ellipsis-vertical" size={22} color={colors.text} />
           </Pressable>
         </View>
 
-        <View style={art.wide ? styles.wideRow : undefined}>
-        <View style={{ alignSelf: 'center', marginTop: art.gap }}>
+        <View style={[styles.playerBody, art.wide ? styles.wideRow : { gap: art.gap }]}>
+        <View style={styles.artwork}>
           {showLyrics ? (
             <LyricsView lyrics={lyrics} size={art.size} position={position} onSeek={seekTo} onClose={() => setShowLyrics(false)} />
           ) : (
@@ -246,7 +252,7 @@ export default function PlayerScreen({ navigation }) {
         </View>
 
         <View style={art.wide ? styles.wideSide : undefined}>
-        <View style={[styles.infoRow, { marginTop: art.gap }]}>
+        <View style={styles.infoRow}>
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={styles.title}>{currentTrack.title}</Text>
             <Pressable onPress={() => openSongPage(navigation, currentTrack, 'artist')} disabled={!songPageId(currentTrack, 'artist')}
@@ -260,7 +266,7 @@ export default function PlayerScreen({ navigation }) {
               </View>
             )}
           </View>
-          <Pressable onPress={() => { tap(); toggleLike(currentTrack); }} hitSlop={10}
+          <Pressable onPress={() => { tap(); toggleLike(currentTrack); }} style={styles.iconBtn}
             accessibilityRole="button" accessibilityLabel={liked ? 'Unlike' : 'Like'} accessibilityState={{ selected: liked }}>
             <Ionicons name={liked ? 'heart' : 'heart-outline'} size={28} color={liked ? colors.accent : colors.text} />
           </Pressable>
@@ -304,46 +310,46 @@ export default function PlayerScreen({ navigation }) {
         </View>
 
         <View style={styles.footer}>
-          <Pressable onPress={() => setSleepMenu(true)} hitSlop={10} style={styles.footerBtn}>
+          <Pressable onPress={() => setSleepMenu(true)} style={toolStyle} accessibilityRole="button" accessibilityLabel="Sleep timer">
             <Ionicons name={sleepAt || sleepAfterTrack ? 'moon' : 'moon-outline'} size={22}
               color={sleepAt || sleepAfterTrack ? colors.accent : colors.textMuted} />
             {!!sleepAt && (
               <Text style={styles.sleepText}>{Math.max(1, Math.round((sleepAt - Date.now()) / 60000))}m</Text>
             )}
           </Pressable>
-          <Pressable onPress={() => setShowLyrics((v) => !v)} hitSlop={10} style={styles.footerBtn} accessibilityLabel="Lyrics">
+          <Pressable onPress={() => setShowLyrics((v) => !v)} style={toolStyle} accessibilityRole="button" accessibilityLabel="Lyrics" accessibilityState={{ selected: showLyrics }}>
             <Ionicons name={showLyrics ? 'document-text' : 'document-text-outline'} size={22}
               color={showLyrics ? colors.accent : lyrics ? colors.text : colors.textMuted} />
           </Pressable>
-          <Pressable onPress={nextSpeed} hitSlop={10} style={styles.footerBtn} accessibilityLabel="Playback speed">
+          <Pressable onPress={nextSpeed} style={toolStyle} accessibilityRole="button" accessibilityLabel={`Playback speed, ${shownSpeed} times`}>
             <Text style={[styles.speedText, shownSpeed !== 1 && { color: colors.accent }]}>{`${shownSpeed}×`}</Text>
           </Pressable>
           {EQ_AVAILABLE && (
-            <Pressable onPress={() => setEqMenu(true)} hitSlop={10} style={styles.footerBtn} accessibilityLabel="Equalizer">
+            <Pressable onPress={() => setEqMenu(true)} style={toolStyle} accessibilityRole="button" accessibilityLabel="Equalizer">
               <MaterialCommunityIcons name="equalizer" size={22} color={eqOn ? colors.accent : colors.textMuted} />
             </Pressable>
           )}
           {EFFECTS_AVAILABLE && (
-            <Pressable onPress={() => setFxMenu(true)} hitSlop={10} style={styles.footerBtn} accessibilityLabel="Sound effects">
+            <Pressable onPress={() => setFxMenu(true)} style={toolStyle} accessibilityRole="button" accessibilityLabel="Sound effects">
               <Ionicons name={effect && effect !== 'none' ? 'sparkles' : 'sparkles-outline'} size={21}
                 color={effect && effect !== 'none' ? colors.accent : colors.textMuted} />
             </Pressable>
           )}
-          <Pressable onPress={() => setJamMenu(true)} hitSlop={10} style={styles.footerBtn} accessibilityLabel="Listen together">
+          <Pressable onPress={() => setJamMenu(true)} style={toolStyle} accessibilityRole="button" accessibilityLabel="Listen together">
             <Ionicons name={jam ? 'people' : 'people-outline'} size={22} color={jam ? colors.accent : colors.textMuted} />
           </Pressable>
-          {smartShuffle && upNext[0] && (
-            <Pressable onPress={() => navigation.navigate('Queue')} style={styles.smartPill}>
-              <Ionicons name="sparkles" size={14} color={colors.accent} />
-              <Text numberOfLines={1} style={styles.smartText}>
-                Next: {upNext[0].title}{vibeLabel(upNext[0]) ? ` · ${vibeLabel(upNext[0])}` : ''}
-              </Text>
-            </Pressable>
-          )}
-          <Pressable onPress={() => navigation.navigate('Queue')} hitSlop={10} style={styles.footerBtn} accessibilityRole="button" accessibilityLabel="Queue">
+          <Pressable onPress={() => navigation.navigate('Queue')} style={toolStyle} accessibilityRole="button" accessibilityLabel="Queue">
             <Ionicons name="list" size={24} color={colors.textMuted} />
           </Pressable>
         </View>
+        {!!nextPick && (
+          <Pressable onPress={() => navigation.navigate('Queue')} style={styles.smartPill} accessibilityRole="button">
+            <Ionicons name="sparkles" size={14} color={colors.accent} />
+            <Text numberOfLines={1} style={styles.smartText}>
+              Next: {nextPick.title}{vibeLabel(nextPick) ? ` · ${vibeLabel(nextPick)}` : ''}
+            </Text>
+          </Pressable>
+        )}
         </View>
         </View>
         </ScrollView>
@@ -376,11 +382,14 @@ const styles = StyleSheet.create({
   fxTitle: { color: colors.text, fontSize: 17, fontWeight: '800', paddingHorizontal: 20, paddingBottom: 6 },
   screen: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1 },
-  // flexGrow keeps the footer pinned to the bottom when everything fits.
-  content: { flexGrow: 1, paddingHorizontal: 24, width: '100%', maxWidth: MAX_ART + 48, alignSelf: 'center' },
-  wideRow: { flexDirection: 'row', alignItems: 'center', gap: 32 },
-  wideSide: { flex: 1, minWidth: 280 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  content: { flexGrow: 1, paddingBottom: 16, width: '100%', alignSelf: 'center' },
+  playerBody: { flexGrow: 1, justifyContent: 'center', paddingTop: 12 },
+  wideRow: { flexDirection: 'row', alignItems: 'center', gap: WIDE_GAP },
+  wideSide: { flex: 1, minWidth: SIDE_MIN },
+  artwork: { alignSelf: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  topMeta: { flex: 1, minWidth: 0, alignItems: 'center' },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   topLabel: { color: colors.textMuted, fontSize: 11, letterSpacing: 1 },
   topTitle: { color: colors.text, fontWeight: '700', fontSize: 13, marginTop: 2 },
   art: { borderRadius: 8, backgroundColor: colors.surfaceHigh },
@@ -397,11 +406,14 @@ const styles = StyleSheet.create({
   time: { color: colors.textMuted, fontSize: 12 },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 },
   playBtn: { width: 68, height: 68, borderRadius: 34, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
-  footerBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sleepText: { color: colors.accent, fontSize: 12, fontWeight: '700' },
+  footerBtn: { flexGrow: 1, flexBasis: 44, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  footerBtnWrapped: { flexBasis: '25%', flexGrow: 0 },
+  sleepText: { position: 'absolute', bottom: 0, color: colors.accent, fontSize: 11, fontWeight: '700' },
   speedText: { color: colors.textMuted, fontSize: 14, fontWeight: '800' },
-  footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 'auto', marginBottom: 16 },
-  smartPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: colors.accentSoft },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 16, paddingTop: 6,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: alpha(colors.text, 0.22) },
+  smartPill: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, paddingHorizontal: 12, minHeight: 40,
+    borderRadius: 14, backgroundColor: colors.accentSoft },
   lyricsBox: { borderRadius: 8, backgroundColor: alpha(colors.surfaceHigh, 0.6), overflow: 'hidden', paddingHorizontal: 18 },
   lyricsEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   lyricsNone: { color: colors.text, fontSize: 16, fontWeight: '800' },
