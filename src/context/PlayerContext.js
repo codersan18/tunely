@@ -17,7 +17,7 @@ import { songKey } from '../utils/songKey';
 import { PLAYLIST_OPTIONS, applyEq, applyLevel, applyDataSaver, onPlayerStatus, applyEffect, effectRate, EFFECTS_AVAILABLE,
   setCarQueue, onCarPick } from '../utils/playerExtras';
 import { effectOf } from '../utils/soundEffects';
-import { savedPosition, savePosition } from '../utils/longAudio';
+import { savedPosition, savePosition, isLong, loadBookSpeeds, bookSpeedOf, onBookSpeedChange } from '../utils/longAudio';
 import { toast } from '../utils/platform';
 import { formatTime } from '../theme';
 import AudioEditor, { WIDGET_SUPPORTED, DEVICES_SUPPORTED } from '../../modules/audio-editor';
@@ -486,10 +486,18 @@ export function PlayerProvider({ children }) {
   }, [flushListen, saveResume, playlist]);
 
   // ---- speed and sound effects (reverb, "slowed": utils/soundEffects.js) ----
+  // A long file (audiobook, podcast) can keep its own speed (utils/longAudio.js).
+  const [bookTick, setBookTick] = useState(0);
   useEffect(() => {
-    try { playlist.playbackRate = effectRate(speed, effect); } catch (e) { /* ignore */ }
-    applyEffect(playlist, effect, speed);
-  }, [speed, effect, playlist, currentTrack?.qid]);
+    loadBookSpeeds().then(() => setBookTick((x) => x + 1)).catch(() => {});
+    return onBookSpeedChange(() => setBookTick((x) => x + 1));
+  }, []);
+  const longTrack = !!currentTrack && isLong(currentTrack.duration || status.duration || 0);
+  const playSpeed = (longTrack && bookSpeedOf(currentTrack.id)) || speed || 1;
+  useEffect(() => {
+    try { playlist.playbackRate = effectRate(playSpeed, effect); } catch (e) { /* ignore */ }
+    applyEffect(playlist, effect, playSpeed);
+  }, [playSpeed, effect, playlist, currentTrack?.qid, bookTick]);
 
   // ---- data saver ----
   // On mobile data, load less ahead: on the phone ~50 s instead of the whole song and the next one
@@ -518,6 +526,9 @@ export function PlayerProvider({ children }) {
   // ---- volume: smooth transitions and the sleep timer's fade-out ----
   // Driven by the player's own status updates (twice a second), which keep coming with the screen off.
   const volume = useRef(1);
+  // Wake up to music: the volume rises from quiet over a few minutes (components/AlarmHandler.js).
+  const wakeFade = useRef(null); // { start, ms }
+  const startWakeFade = useCallback((ms) => { wakeFade.current = { start: Date.now(), ms }; }, []);
   const setVolume = useCallback((v) => {
     if (Math.abs(v - volume.current) < 0.01) return;
     volume.current = v;
@@ -536,6 +547,10 @@ export function PlayerProvider({ children }) {
         return;
       }
       if (sleepFade > 0) v = Math.min(v, left / (sleepFade * 1000)); // fade out over the chosen time
+    }
+    if (wakeFade.current) {
+      const f = (Date.now() - wakeFade.current.start) / wakeFade.current.ms;
+      if (f >= 1) wakeFade.current = null; else v = Math.min(v, Math.max(0.05, f));
     }
     const dur = status.duration || 0;
     const pos = status.currentTime || 0;
@@ -738,6 +753,7 @@ export function PlayerProvider({ children }) {
     queue,
     upNext,
     isPlaying: !!status.playing,
+    playSpeed, longTrack,
     isBuffering: !!status.isBuffering,
     position: status.currentTime || 0,
     duration: status.duration || 0,
@@ -763,9 +779,12 @@ export function PlayerProvider({ children }) {
     moveInQueue,
     setSleepTimer,
     eqStatus,
+    startWakeFade,
+    // The player's audio session (the visualizer reads it), or 0.
+    audioSession: () => { try { return playlist.audioSessionId || 0; } catch (e) { return 0; } },
   }), [currentTrack, queue, upNext, status.playing, status.isBuffering, status.currentTime, status.duration,
     shuffle, smart, shuffleMode, repeat, sleepAt, sleepAfterTrack, playTrack, togglePlay, pause, next, previous, seekTo,
-    playNext, addToQueue, removeFromQueue, jumpTo, clearUpNext, moveInQueue, setSleepTimer, eqStatus]);
+    playNext, addToQueue, removeFromQueue, jumpTo, clearUpNext, moveInQueue, setSleepTimer, eqStatus, playSpeed, longTrack, startWakeFade, playlist]);
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
 }

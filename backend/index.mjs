@@ -10,6 +10,12 @@
 //   POST   /listeners             -> { keys: [songKey, ...] (up to 500), days? } -> { keys: { [songKey]: listeners } }
 //                                     (days 1-90: only plays from the last that many days)
 //   POST   /requests              -> a listener asks for a song { device, title, artist?, note? }
+//   POST   /jams                  -> start "Listen together" -> { code, token } (code: 6 letters/digits for friends)
+//   POST   /jams/:code            -> the host's phone reports { token, songKey, position, playing }
+//                                    (songKey: the hashed title + artist, never the name)
+//   GET    /jams/:code            -> { songKey, position, playing } with position moved on to now;
+//                                    404 once the host stopped or after 6 hours without a report
+//   DELETE /jams/:code?token=     -> the host ends the session
 //   GET    /drive/folder?id=&rk=  -> a Google Drive folder shared as "Anyone with the link":
 //                                    { id, name, folders: [{ id, name, rk }], files: [{ id, name, size, rk }] }
 //                                    (needs the GOOGLE_API_KEY env var; the key never reaches the app)
@@ -469,6 +475,54 @@ async function keyListeners(body) {
     days ? [`{${keys.join(',')}}`, days] : [`{${keys.join(',')}}`], // a Postgres array literal (keys are hex only)
   );
   return json(200, { keys: Object.fromEntries(rows.map((r) => [r.song_key, Number(r.listeners)])) });
+}
+
+// ---------- Listen together ----------
+// The host's phone reports what it plays every few seconds; friends' phones ask and play the same
+// song (if they have it) at the same spot. Old sessions are cleared when a new one starts.
+const JAM_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
+const jamCodeOk = (c) => typeof c === 'string' && /^[A-Z2-9]{6}$/.test(c);
+
+async function startJam() {
+  await sql("DELETE FROM jams WHERE updated_at < now() - interval '6 hours'");
+  const token = randomUUID();
+  for (let i = 0; i < 5; i += 1) {
+    const bytes = createHash('sha256').update(randomUUID()).digest();
+    const code = [...bytes.subarray(0, 6)].map((b) => JAM_LETTERS[b % JAM_LETTERS.length]).join('');
+    const rows = await sql('INSERT INTO jams (code, token) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING code', [code, token]);
+    if (rows.length) return json(200, { code, token });
+  }
+  return json(500, { error: 'busy', message: 'Please try again.' });
+}
+
+async function reportJam(code, body) {
+  if (!jamCodeOk(code) || typeof body?.token !== 'string') return json(400, { error: 'bad_request' });
+  const songKey = keyOk(body.songKey) ? body.songKey : null;
+  const position = Number.isFinite(body.position) ? Math.max(0, Math.min(86400, body.position)) : 0;
+  const rows = await sql(
+    `UPDATE jams SET song_key = $3, position = $4, playing = $5, updated_at = now()
+      WHERE code = $1 AND token = $2 RETURNING code`,
+    [code, body.token, songKey, position, !!body.playing],
+  );
+  return rows.length ? json(200, { ok: true }) : json(404, { error: 'not_found', message: 'That session has ended.' });
+}
+
+async function getJam(code) {
+  if (!jamCodeOk(code)) return json(404, { error: 'not_found', message: 'No session with that code.' });
+  const rows = await sql(
+    `SELECT song_key, playing,
+            position + CASE WHEN playing THEN extract(epoch FROM now() - updated_at) ELSE 0 END AS position
+       FROM jams WHERE code = $1 AND updated_at > now() - interval '6 hours'`,
+    [code],
+  );
+  if (!rows.length) return json(404, { error: 'not_found', message: 'No session with that code.' });
+  const r = rows[0];
+  return json(200, { songKey: r.song_key, position: Number(r.position), playing: !!r.playing });
+}
+
+async function endJam(code, url) {
+  if (jamCodeOk(code)) await sql('DELETE FROM jams WHERE code = $1 AND token = $2', [code, url.searchParams.get('token') || '']);
+  return json(200, { ok: true });
 }
 
 // Listeners per song: the number of different devices that played it, all time.
@@ -1057,6 +1111,11 @@ async function route(request) {
       if (request.method === 'POST' && path === '/listeners') return await keyListeners(await request.json().catch(() => ({})));
       if (request.method === 'GET' && path === '/drive/folder') return await driveFolder(url);
       if (request.method === 'POST' && path === '/requests') return await addRequest(await request.json());
+      if (request.method === 'POST' && path === '/jams') return await startJam();
+      const jam = path.match(/^\/jams\/([^/]+)$/);
+      if (jam && request.method === 'POST') return await reportJam(jam[1], obj(await request.json().catch(() => ({}))));
+      if (jam && request.method === 'GET') return await getJam(jam[1]);
+      if (jam && request.method === 'DELETE') return await endJam(jam[1], url);
 
       if (path.startsWith('/auth/') && request.method === 'POST') {
         const ip = clientIp(request);

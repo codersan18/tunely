@@ -8,6 +8,11 @@ import { CatalogProvider } from './src/context/CatalogContext';
 import { LocalMusicProvider } from './src/context/LocalMusicContext';
 import { VideosProvider } from './src/context/VideosContext';
 import { SettingsProvider } from './src/context/SettingsContext';
+import { SelectionProvider } from './src/context/SelectionContext';
+import { JamProvider } from './src/context/JamContext';
+import AlarmHandler from './src/components/AlarmHandler';
+import SleepDetector from './src/components/SleepDetector';
+import CarVoice from './src/components/CarVoice';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { ProfilesProvider, useProfiles } from './src/context/ProfilesContext';
 import ProfilePickerScreen from './src/screens/ProfilePickerScreen';
@@ -71,10 +76,17 @@ function ProfileGate() {
           <VideosProvider>
           <SettingsProvider>
             <PlayerProvider>
+              <SelectionProvider>
+              <JamProvider>
               <AppNavigator />
               {/* Home appears whole: the loading screen until it has its songs and covers. */}
               <StartCurtain />
               <AppLock />
+              <AlarmHandler />
+              <SleepDetector />
+              <CarVoice />
+              </JamProvider>
+              </SelectionProvider>
             </PlayerProvider>
           </SettingsProvider>
           </VideosProvider>

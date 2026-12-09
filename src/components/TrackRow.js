@@ -7,6 +7,7 @@ import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import TrackOptions from './TrackOptions';
 import { useListeners, listenersLabel } from '../utils/listeners';
+import { useSelection } from '../context/SelectionContext';
 
 export default function TrackRow({ track, list, index, playlistId }) {
   const { playTrack, currentTrack, isPlaying } = usePlayer();
@@ -15,14 +16,21 @@ export default function TrackRow({ track, list, index, playlistId }) {
   const active = currentTrack?.id === track.id;
   const liked = isLiked(track.id);
   const listeners = listenersLabel(useListeners(track)); // "1.2K listeners", library songs only
+  // Long-press selects the song (then taps add or remove songs); the ⋮ button opens its menu.
+  const { selecting, isPicked, toggle } = useSelection();
+  const picked = isPicked(track.id);
 
   return (
     <>
       <Pressable
-        onPress={() => playTrack(track, list)}
-        onLongPress={() => setMenu(true)}
-        style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+        onPress={() => (selecting ? toggle(track) : playTrack(track, list))}
+        onLongPress={() => toggle(track)}
+        style={({ pressed }) => [styles.row, picked && styles.picked, pressed && { opacity: 0.6 }]}
+        accessibilityState={selecting ? { selected: picked } : undefined}
       >
+        {selecting && (
+          <Ionicons name={picked ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={picked ? colors.accent : colors.textMuted} />
+        )}
         {typeof index === 'number' && (
           <View style={styles.indexBox}>
             {active && isPlaying ? (
@@ -56,6 +64,7 @@ export default function TrackRow({ track, list, index, playlistId }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, gap: 12 },
+  picked: { backgroundColor: colors.surfaceHigh, borderRadius: 8 },
   indexBox: { width: 20, alignItems: 'center' },
   index: { color: colors.textMuted, fontSize: 14 },
   art: { width: 50, height: 50, borderRadius: 4, backgroundColor: colors.surfaceHigh },

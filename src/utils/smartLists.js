@@ -64,6 +64,11 @@ export const SMART_LISTS = [
     },
   },
   {
+    key: 'fix', title: 'Missing details', icon: 'construct', color: '#5C4A1F',
+    description: 'No artist in the file: ••• → Edit song details → Look it up online',
+    pick: (songs) => songs.filter((t) => !t.artist || /^unknown/i.test(t.artist)),
+  },
+  {
     key: 'short', title: 'Short songs', icon: 'timer', color: '#2A5C3B',
     description: 'Under 3 minutes',
     pick: (songs) => songs.filter((t) => t.duration > 0 && t.duration < 180).sort((a, b) => a.duration - b.duration),

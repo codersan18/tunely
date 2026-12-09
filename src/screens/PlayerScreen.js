@@ -20,6 +20,10 @@ import { vibeLabel } from '../utils/smartShuffle';
 import { useSettings, SPEED_OPTIONS } from '../context/SettingsContext';
 import { useListeners, listenersLabel } from '../utils/listeners';
 import { songPageId, openSongPage } from '../utils/songPages';
+import { setBookSpeed } from '../utils/longAudio';
+import JamSheet from '../components/JamSheet';
+import Visualizer from '../components/Visualizer';
+import { useJam } from '../context/JamContext';
 
 // Everything on the player screen except the artwork and its spacing takes roughly this much height.
 const NON_ART_HEIGHT = 300;
@@ -112,13 +116,23 @@ function LyricsView({ lyrics, size, position, onSeek, onClose }) {
 export default function PlayerScreen({ navigation }) {
   const {
     currentTrack, isPlaying, isBuffering, position, duration, togglePlay, next, previous, seekTo,
-    smartShuffle, upNext, repeat, cycleRepeat, sleepAt, sleepAfterTrack,
+    smartShuffle, upNext, repeat, cycleRepeat, sleepAt, sleepAfterTrack, playSpeed, longTrack,
   } = usePlayer();
   const { isLiked, toggleLike, isDownloaded } = useLibrary();
   const { speed, eqOn, effect, set: setSettings } = useSettings();
   const [eqMenu, setEqMenu] = useState(false);
   const [fxMenu, setFxMenu] = useState(false);
-  const nextSpeed = () => setSettings({ speed: SPEED_OPTIONS[(SPEED_OPTIONS.indexOf(speed) + 1) % SPEED_OPTIONS.length] || 1 });
+  const [jamMenu, setJamMenu] = useState(false);
+  const { jam } = useJam();
+  // Long files (audiobooks, podcasts) keep their own speed; songs share the one in Settings.
+  const shownSpeed = longTrack ? playSpeed : speed;
+  const nextSpeed = () => {
+    const to = SPEED_OPTIONS[(SPEED_OPTIONS.indexOf(shownSpeed) + 1) % SPEED_OPTIONS.length] || 1;
+    if (longTrack && currentTrack) setBookSpeed(currentTrack.id, to);
+    else setSettings({ speed: to });
+  };
+  // Audiobook / podcast mode: ±30 s instead of shuffle and repeat.
+  const jump = (s) => seekTo(Math.max(0, Math.min((duration || 0) - 1, (position || 0) + s)));
   const [menu, setMenu] = useState(false);
   const [sleepMenu, setSleepMenu] = useState(false);
   const art = useArtLayout();
@@ -183,6 +197,7 @@ export default function PlayerScreen({ navigation }) {
           ) : (
             <Pressable onPress={() => setShowLyrics(true)} accessibilityLabel="Show lyrics">
               <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={[styles.art, { width: art.size, height: art.size }]} />
+              <Visualizer width={art.size} />
             </Pressable>
           )}
         </View>
@@ -209,7 +224,11 @@ export default function PlayerScreen({ navigation }) {
         <SeekBar position={position} duration={duration} onSeek={seekTo} />
 
         <View style={styles.controls}>
-          <ShuffleButton size={26} />
+          {longTrack ? (
+            <Pressable onPress={() => jump(-30)} hitSlop={10} accessibilityLabel="Back 30 seconds">
+              <MaterialCommunityIcons name="rewind-30" size={30} color={colors.text} />
+            </Pressable>
+          ) : <ShuffleButton size={26} />}
           <Pressable onPress={previous} hitSlop={10}>
             <Ionicons name="play-skip-back" size={34} color={colors.text} />
           </Pressable>
@@ -223,13 +242,19 @@ export default function PlayerScreen({ navigation }) {
           <Pressable onPress={next} hitSlop={10}>
             <Ionicons name="play-skip-forward" size={34} color={colors.text} />
           </Pressable>
-          <Pressable onPress={cycleRepeat} hitSlop={10}>
-            <MaterialCommunityIcons
-              name={repeat === 'one' ? 'repeat-once' : 'repeat'}
-              size={26}
-              color={repeat === 'off' ? colors.text : colors.accent}
-            />
-          </Pressable>
+          {longTrack ? (
+            <Pressable onPress={() => jump(30)} hitSlop={10} accessibilityLabel="Forward 30 seconds">
+              <MaterialCommunityIcons name="fast-forward-30" size={30} color={colors.text} />
+            </Pressable>
+          ) : (
+            <Pressable onPress={cycleRepeat} hitSlop={10}>
+              <MaterialCommunityIcons
+                name={repeat === 'one' ? 'repeat-once' : 'repeat'}
+                size={26}
+                color={repeat === 'off' ? colors.text : colors.accent}
+              />
+            </Pressable>
+          )}
         </View>
 
         <View style={styles.footer}>
@@ -245,7 +270,7 @@ export default function PlayerScreen({ navigation }) {
               color={showLyrics ? colors.accent : lyrics ? colors.text : colors.textMuted} />
           </Pressable>
           <Pressable onPress={nextSpeed} hitSlop={10} style={styles.footerBtn} accessibilityLabel="Playback speed">
-            <Text style={[styles.speedText, speed !== 1 && { color: colors.accent }]}>{`${speed}×`}</Text>
+            <Text style={[styles.speedText, shownSpeed !== 1 && { color: colors.accent }]}>{`${shownSpeed}×`}</Text>
           </Pressable>
           {EQ_AVAILABLE && (
             <Pressable onPress={() => setEqMenu(true)} hitSlop={10} style={styles.footerBtn} accessibilityLabel="Equalizer">
@@ -258,6 +283,9 @@ export default function PlayerScreen({ navigation }) {
                 color={effect && effect !== 'none' ? colors.accent : colors.textMuted} />
             </Pressable>
           )}
+          <Pressable onPress={() => setJamMenu(true)} hitSlop={10} style={styles.footerBtn} accessibilityLabel="Listen together">
+            <Ionicons name={jam ? 'people' : 'people-outline'} size={22} color={jam ? colors.accent : colors.textMuted} />
+          </Pressable>
           {smartShuffle && upNext[0] && (
             <Pressable onPress={() => navigation.navigate('Queue')} style={styles.smartPill}>
               <Ionicons name="sparkles" size={14} color={colors.accent} />
@@ -274,6 +302,7 @@ export default function PlayerScreen({ navigation }) {
       </SafeAreaView>
       {menu && <TrackOptions track={currentTrack} visible={menu} onClose={() => setMenu(false)} />}
       <SleepTimerSheet visible={sleepMenu} onClose={() => setSleepMenu(false)} />
+      <JamSheet visible={jamMenu} onClose={() => setJamMenu(false)} />
       {EQ_AVAILABLE && <EqualizerSheet visible={eqMenu} onClose={() => setEqMenu(false)} />}
       {EFFECTS_AVAILABLE && (
         <Sheet visible={fxMenu} onClose={() => setFxMenu(false)}>

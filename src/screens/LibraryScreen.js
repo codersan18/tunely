@@ -11,7 +11,8 @@ import NamePrompt from '../components/NamePrompt';
 import Cover from '../components/Cover';
 import { SMART_LISTS } from '../utils/smartLists';
 import { findDuplicates } from '../utils/duplicates';
-import { importM3u } from '../utils/m3u';
+import { importM3u, matchList } from '../utils/m3u';
+import PasteListPrompt from '../components/PasteListPrompt';
 import { DRIVE_FOLDERS_ENABLED } from '../api/drive';
 import { toast } from '../utils/platform';
 
@@ -40,6 +41,7 @@ export default function LibraryScreen({ navigation }) {
   const { liked, playlists, createPlaylist, addToPlaylist } = useLibrary();
   const local = useLocalMusic();
   const [naming, setNaming] = useState(false);
+  const [pasting, setPasting] = useState(false);
   const open = (playlistId) => navigation.navigate('Playlist', { playlistId });
   const dupes = useMemo(() => (local.status === 'ready' ? findDuplicates(local.tracks).length : 0), [local.status, local.tracks]);
 
@@ -101,6 +103,25 @@ export default function LibraryScreen({ navigation }) {
               } catch (e) {
                 toast(e.message || "Couldn't read that file.");
               }
+            }}
+          />
+          <Item
+            art={<GradientArt icon="clipboard" from="#2A3F6B" to="#8FB1FF" />}
+            title="Paste a list of songs"
+            sub="Make a playlist from a list copied from anywhere"
+            onPress={() => setPasting(true)}
+          />
+          <PasteListPrompt
+            visible={pasting}
+            onCancel={() => setPasting(false)}
+            onConfirm={(name, text) => {
+              setPasting(false);
+              const got = matchList(text, local.tracks);
+              if (!got.tracks.length) { toast('None of those songs are on this phone.'); return; }
+              const p = createPlaylist(name.trim() || 'Pasted playlist');
+              got.tracks.forEach((t) => addToPlaylist(p.id, t));
+              toast(`Found ${got.tracks.length} of ${got.total} songs`);
+              open(p.id);
             }}
           />
         </>

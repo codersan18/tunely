@@ -13,5 +13,9 @@ export const WIDGET_SUPPORTED = typeof AudioEditor?.updateWidget === 'function';
 export const DEVICES_SUPPORTED = typeof AudioEditor?.watchAudioDevices === 'function';
 // Reverb and "slowed" / "sped up" (PlaybackReverb.kt + the patched expo-audio): APKs from before them don't have it.
 export const EFFECTS_SUPPORTED = typeof AudioEditor?.setReverb === 'function';
+// Wake up to music, the visualizer and sleep detection (WakeAlarm.kt, Spectrum.kt, Stillness.kt).
+export const ALARM_SUPPORTED = typeof AudioEditor?.setWakeAlarm === 'function';
+export const VISUALIZER_SUPPORTED = typeof AudioEditor?.watchSpectrum === 'function';
+export const STILLNESS_SUPPORTED = typeof AudioEditor?.watchStillness === 'function';
 export const EQ_BANDS = ['60 Hz', '230 Hz', '910 Hz', '3.6 kHz', '14 kHz'];
 export default AudioEditor;

@@ -77,3 +77,11 @@ export function onCarPick(fn) {
   const sub = ExpoAudio.addListener('carItemPicked', (e) => { if (e?.id) fn(e.id); });
   return () => sub.remove();
 }
+
+/** fn(words) when someone asks for songs by voice in the car ("play Believer on VibeRoom"). */
+export function onCarSearch(fn) {
+  if (!CAR_AVAILABLE) return () => {};
+  let sub = null;
+  try { sub = ExpoAudio.addListener('carSearch', (e) => fn(String(e?.query || ''))); } catch (e) { return () => {}; }
+  return () => sub.remove();
+}

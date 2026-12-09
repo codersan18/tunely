@@ -70,3 +70,27 @@ export async function importM3u(songs) {
   const fileTitle = (asset.name || '').replace(/\.m3u8?$/i, '');
   return { name: name || fileTitle || 'Imported playlist', tracks, total: entries.length };
 }
+
+/**
+ * A pasted list of songs, one per line ("Artist - Title", "Title by Artist", "1. Title"...), matched
+ * to `songs` (the songs on the phone). → { tracks, total, missing: [line] }
+ */
+export function matchList(text, songs) {
+  const lines = String(text || '').split(/\r?\n/)
+    .map((l) => l.replace(/^\s*(\d+[.)]|[-*•])\s*/, '').replace(/\s*[([]\d+:\d+[)\]]\s*$/, '').trim())
+    .filter(Boolean);
+  const byInfo = new Map();
+  for (const t of songs) {
+    for (const k of [norm(`${t.artist} - ${t.title}`), norm(`${t.title} - ${t.artist}`), norm(t.title)]) if (k && !byInfo.has(k)) byInfo.set(k, t);
+  }
+  const seen = new Set();
+  const tracks = [];
+  const missing = [];
+  for (const line of lines) {
+    const by = line.match(/^(.+?)\s+by\s+(.+)$/i);
+    const tries = [line, by && `${by[2]} - ${by[1]}`, by && by[1], line.replace(/^.*? [-–—] /, '')].filter(Boolean);
+    const t = tries.map((x) => byInfo.get(norm(x))).find(Boolean);
+    if (t) { if (!seen.has(t.id)) { seen.add(t.id); tracks.push(t); } } else missing.push(line);
+  }
+  return { tracks, total: lines.length, missing };
+}

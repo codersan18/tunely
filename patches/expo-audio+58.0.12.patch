@@ -1,14 +1,14 @@
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 6c81fce..0004183 100644
+index 6c81fce..f1927fd 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-@@ -390,7 +390,16 @@ class AudioModule : Module() {
+@@ -390,7 +390,17 @@ class AudioModule : Module() {
    override fun definition() = ModuleDefinition {
      Name("ExpoAudio")
  
 +    // VibeRoom patch: Android Auto. The app gives the songs to show in the car (its queue);
 +    // picking one in the car sends "carItemPicked" back to the app, which plays it.
-+    Events("carItemPicked")
++    Events("carItemPicked", "carSearch")
 +
 +    Function("setCarQueue") { items: List<Map<String, Any?>> ->
 +      expo.modules.audio.service.CarLibrary.setItems(items)
@@ -16,18 +16,20 @@ index 6c81fce..0004183 100644
 +
      OnCreate {
 +      expo.modules.audio.service.CarLibrary.onPick = { id -> sendEvent("carItemPicked", mapOf("id" to id)) }
++      expo.modules.audio.service.CarLibrary.onSearch = { q -> sendEvent("carSearch", mapOf("query" to q)) }
        audioManager = appContext.reactContext?.getSystemService(Context.AUDIO_SERVICE) as AudioManager
        context.registerReceiver(ringerModeReceiver, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION))
      }
-@@ -537,6 +546,7 @@ class AudioModule : Module() {
+@@ -537,6 +547,8 @@ class AudioModule : Module() {
            it.stopRecording()
          }
          AudioPreloadManager.clearAll()
 +        expo.modules.audio.service.CarLibrary.onPick = null
++        expo.modules.audio.service.CarLibrary.onSearch = null
        }
      }
  
-@@ -1013,6 +1023,39 @@ class AudioModule : Module() {
+@@ -1013,6 +1025,39 @@ class AudioModule : Module() {
          }
        }
  
@@ -295,7 +297,7 @@ index 53c36f7..0e794ef 100644
      mediaSession = null
      sessionMetadataPlayer = null
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
-index ee83be1..848c81d 100644
+index ee83be1..9f81f8d 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
 @@ -2,18 +2,22 @@ package expo.modules.audio.service
@@ -331,7 +333,7 @@ index ee83be1..848c81d 100644
          .add(SessionCommand(AudioControlsService.ACTION_SEEK_BACKWARD, Bundle.EMPTY))
          .add(SessionCommand(AudioControlsService.ACTION_SEEK_FORWARD, Bundle.EMPTY))
          .apply {
-@@ -83,4 +87,63 @@ class AudioMediaSessionCallback(
+@@ -83,4 +87,64 @@ class AudioMediaSessionCallback(
        else -> super.onCustomCommand(session, controller, command, args)
      }
    }
@@ -378,7 +380,7 @@ index ee83be1..848c81d 100644
 +    startPositionMs: Long
 +  ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
 +    val picked = mediaItems.getOrNull(startIndex.coerceAtLeast(0)) ?: mediaItems.firstOrNull()
-+    picked?.mediaId?.let { id -> CarLibrary.onPick?.invoke(id) }
++    if (!CarLibrary.handleSearch(picked)) picked?.mediaId?.takeIf { it.isNotEmpty() }?.let { id -> CarLibrary.onPick?.invoke(id) }
 +    val player = mediaSession.player
 +    val current = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
 +    return Futures.immediateFuture(
@@ -391,16 +393,17 @@ index ee83be1..848c81d 100644
 +    controller: MediaSession.ControllerInfo,
 +    mediaItems: MutableList<MediaItem>
 +  ): ListenableFuture<MutableList<MediaItem>> {
-+    mediaItems.firstOrNull()?.mediaId?.let { id -> CarLibrary.onPick?.invoke(id) }
++    val first = mediaItems.firstOrNull()
++    if (!CarLibrary.handleSearch(first)) first?.mediaId?.takeIf { it.isNotEmpty() }?.let { id -> CarLibrary.onPick?.invoke(id) }
 +    return Futures.immediateFuture(mutableListOf())
 +  }
  }
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/CarLibrary.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/CarLibrary.kt
 new file mode 100644
-index 0000000..8e26c92
+index 0000000..36d5776
 --- /dev/null
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/CarLibrary.kt
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,67 @@
 +package expo.modules.audio.service
 +
 +import android.net.Uri
@@ -418,6 +421,16 @@ index 0000000..8e26c92
 +  @Volatile var items: List<MediaItem> = emptyList()
 +    private set
 +  @Volatile var onPick: ((String) -> Unit)? = null
++  // Voice in the car ("Hey Google, play Believer on VibeRoom"): the words asked for go to the app,
++  // which finds the songs and plays them.
++  @Volatile var onSearch: ((String) -> Unit)? = null
++
++  /** True if `item` is a voice request: then its words are sent to the app. */
++  fun handleSearch(item: MediaItem?): Boolean {
++    val q = item?.requestMetadata?.searchQuery ?: return false
++    onSearch?.invoke(q)
++    return true
++  }
 +  // Set by the playback service: tells the car the list changed.
 +  @Volatile var onChanged: (() -> Unit)? = null
 +

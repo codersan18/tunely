@@ -37,3 +37,40 @@ export async function savePosition(track, seconds, duration) {
   if (keys.length > MAX) keys.slice(0, keys.length - MAX).forEach((k) => delete map[k]);
   AsyncStorage.setItem(scoped(KEY), JSON.stringify(map)).catch(() => {});
 }
+
+export { isLong };
+
+/** Long files stopped part-way, most recently stopped first: [{ id, position }]. */
+export async function stoppedPartWay() {
+  const map = await load();
+  return Object.keys(map).reverse().map((id) => ({ id, position: map[id] }));
+}
+
+// ---- speed per book: a long file keeps its own speed (e.g. 1.25× for one audiobook) ----
+const SPEED_KEY = 'tunely:bookSpeeds:v1'; // { [song id]: speed }
+let speeds = null;
+const speedListeners = new Set();
+
+export async function loadBookSpeeds() {
+  if (!speeds) {
+    try { speeds = JSON.parse((await AsyncStorage.getItem(scoped(SPEED_KEY))) || '{}'); } catch (e) { speeds = {}; }
+  }
+  return speeds;
+}
+
+/** The speed saved for this long file, or null. (Call loadBookSpeeds() once first.) */
+export const bookSpeedOf = (id) => (speeds && speeds[id]) || null;
+
+export async function setBookSpeed(id, speed) {
+  const map = await loadBookSpeeds();
+  if (speed === 1) delete map[id]; else map[id] = speed;
+  const keys = Object.keys(map);
+  if (keys.length > MAX) keys.slice(0, keys.length - MAX).forEach((k) => delete map[k]);
+  AsyncStorage.setItem(scoped(SPEED_KEY), JSON.stringify(map)).catch(() => {});
+  speedListeners.forEach((fn) => fn());
+}
+
+export function onBookSpeedChange(fn) {
+  speedListeners.add(fn);
+  return () => speedListeners.delete(fn);
+}

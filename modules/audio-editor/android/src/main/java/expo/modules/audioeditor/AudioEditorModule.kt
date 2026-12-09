@@ -27,6 +27,8 @@ class AudioEditorModule : Module() {
   private val main = Handler(Looper.getMainLooper())
   private var preview: PreviewPlayer? = null
   private var deviceWatch: DeviceWatch? = null
+  private var spectrum: Spectrum? = null
+  private var stillness: Stillness? = null
   private val tick = object : Runnable {
     override fun run() {
       val p = preview ?: return
@@ -63,7 +65,7 @@ class AudioEditorModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("AudioEditor")
-    Events("onProgress", "onPreviewProgress", "onPreviewEnd", "onAudioDevice")
+    Events("onProgress", "onPreviewProgress", "onPreviewEnd", "onAudioDevice", "onSpectrum", "onStill")
 
     // The song's length and loudness outline, for the waveform (see Edit.kt).
     AsyncFunction("analyze") { uri: String, promise: Promise ->
@@ -222,7 +224,43 @@ class AudioEditorModule : Module() {
       PlaybackReverb.apply(preset)
     }
 
+    // Wake up to music (see WakeAlarm.kt): at `atMs` Android opens viberoom://alarm.
+    Function("setWakeAlarm") { atMs: Double -> WakeAlarm.set(context, atMs.toLong()) }
+    Function("cancelWakeAlarm") { WakeAlarm.cancel(context) }
+    Function("canSetWakeAlarm") { WakeAlarm.allowed(context) }
+    // Android 12+: the "Alarms & reminders" switch for VibeRoom, when it's off.
+    Function("openAlarmSettings") {
+      val i = Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM", Uri.parse("package:${context.packageName}"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try { context.startActivity(i) } catch (e: Exception) { }
+      Unit
+    }
+
+    // The music visualizer (see Spectrum.kt): "onSpectrum" { bars } while on. 0 turns it off.
+    Function("watchSpectrum") { sessionId: Int ->
+      spectrum?.release()
+      spectrum = null
+      if (sessionId > 0) {
+        spectrum = try {
+          Spectrum(sessionId) { bars -> emit("onSpectrum", mapOf("bars" to bars)) }
+        } catch (e: Exception) { Log.w("AudioEditor", "visualizer failed", e); null }
+      }
+      spectrum != null
+    }
+
+    // Sleep detection (see Stillness.kt): "onStill" once the phone hasn't moved for `minutes`. 0 stops.
+    Function("watchStillness") { minutes: Int ->
+      stillness?.stop()
+      stillness = null
+      if (minutes > 0) stillness = Stillness(context, minutes) { emit("onStill", emptyMap()) }
+      Unit
+    }
+
     OnDestroy {
+      spectrum?.release()
+      spectrum = null
+      stillness?.stop()
+      stillness = null
       PlaybackReverb.release()
       PlaybackEq.release()
       PlaybackLevel.release()

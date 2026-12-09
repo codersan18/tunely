@@ -386,3 +386,29 @@ export async function monthPlays() {
   }
   return out;
 }
+
+/**
+ * Last week (Monday to Sunday) from the day log: { minutes, plays, days, top: track | null } or null
+ * when nothing was played. Shown on Home early in the week.
+ */
+export async function lastWeek(d = new Date()) {
+  await load();
+  const days = data.days || {};
+  const monday = new Date(d);
+  monday.setHours(12, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) - 7); // last week's Monday
+  let seconds = 0;
+  let plays = 0;
+  let active = 0;
+  const counts = {};
+  for (let i = 0; i < 7; i += 1) {
+    const day = days[dayKey(new Date(monday.getTime() + i * DAY_MS))];
+    if (!day) continue;
+    seconds += day.s || 0;
+    if ((day.s || 0) > 0) active += 1;
+    for (const [id, p] of Object.entries(day.songs || {})) { counts[id] = (counts[id] || 0) + p; plays += p; }
+  }
+  if (!seconds && !plays) return null;
+  const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  return { minutes: Math.round(seconds / 60), plays, days: active, top: best ? { ...trackOf(metaOf(), best[0]), plays: best[1] } : null };
+}

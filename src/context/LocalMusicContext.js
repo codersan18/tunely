@@ -123,7 +123,10 @@ export function LocalMusicProvider({ children }) {
       .filter((t) => !minLength || t.category !== 'songs' || !(t.duration > 0) || t.duration >= minLength)
       .map((t) => {
         const d = details[t.id];
-        return d ? { ...t, title: d.title || t.title, artist: d.artist || 'Unknown artist', album: d.album || '' } : t;
+        return d ? {
+          ...t, title: d.title || t.title, artist: d.artist || 'Unknown artist', album: d.album || '',
+          ...(d.artwork ? { artwork: d.artwork, coverOverride: d.artwork } : null), // a cover found online
+        } : t;
       });
   }, [allTracks, hidden, details, minLength]);
   const statusRef = useRef(status); statusRef.current = status;

@@ -28,6 +28,8 @@ import WrappedScreen from '../screens/WrappedScreen';
 import SignInScreen from '../screens/SignInScreen';
 import DuplicatesScreen from '../screens/DuplicatesScreen';
 import MiniPlayer from '../components/MiniPlayer';
+import SelectionBar from '../components/SelectionBar';
+import { useSelection } from '../context/SelectionContext';
 import SongLinkHandler from '../components/SongLinkHandler';
 import OpenWithHandler from '../components/OpenWithHandler';
 import DriveScreen from '../screens/DriveScreen';
@@ -68,6 +70,12 @@ const ProfileStack = makeStack('ProfileMain', ProfileScreen);
 
 const icons = { Home: 'home', Search: 'search', Library: 'library', Profile: 'person-circle' };
 
+// Above the tabs: the selection bar while songs are selected, else the mini player.
+function BarAboveTabs() {
+  const { selecting } = useSelection();
+  return selecting ? <SelectionBar /> : <MiniPlayer />;
+}
+
 function Tabs({ navigation }) {
   return (
     <>
@@ -76,7 +84,7 @@ function Tabs({ navigation }) {
     <Tab.Navigator
       tabBar={(props) => (
         <View style={{ backgroundColor: 'transparent' }}>
-          <MiniPlayer />
+          <BarAboveTabs />
           <BottomTabBar {...props} />
         </View>
       )}

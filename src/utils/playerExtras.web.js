@@ -102,3 +102,4 @@ export function applyEffect() {}
 export const CAR_AVAILABLE = false;
 export function setCarQueue() {}
 export function onCarPick() { return () => {}; }
+export function onCarSearch() { return () => {}; }

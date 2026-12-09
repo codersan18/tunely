@@ -4,6 +4,13 @@
        Android asks the person to turn it on in Settings ("Modify system settings"). -->
   <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
+  <!-- Wake up to music: an alarm-clock alarm (WakeAlarm.kt). -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <!-- The music visualizer reads the sound VibeRoom plays (Spectrum.kt); Android files that under
+       the microphone permission. It's asked for only when the visualizer is turned on. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
   <application>
     <!-- The home screen widget (PlayerWidget.kt). -->
     <receiver

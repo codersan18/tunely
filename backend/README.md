@@ -18,6 +18,10 @@ in the Neon project **tunely** (`round-pond-23269926`, branch `main` = `br-polis
 | POST | `/plays` (phone song) | anyone | `{ songKey, device }`: songKey = first 32 hex of SHA-256 of `vr1\|title\|artist` (lower-cased, trimmed, spaces collapsed), made on the phone |
 | POST | `/listeners` | anyone | `{ keys: [songKey], days? }` (up to 500 keys; `days` 1–90 counts only that many recent days) → `{ keys: { [songKey]: listeners } }` |
 | POST | `/requests` | anyone | ask for a song `{ device, title, artist?, note? }` (5 a day per device) |
+| POST | `/jams` | anyone | start "Listen together" → `{ code, token }` |
+| POST | `/jams/:code` | host | `{ token, songKey, position, playing }`: what the host plays (hashed key, never the name) |
+| GET | `/jams/:code` | anyone | `{ songKey, position, playing }`, position moved on to now; 404 when ended or 6 h quiet |
+| DELETE | `/jams/:code?token=` | host | end the session |
 | GET | `/drive/folder?id=&rk=` | anyone | list a Google Drive folder shared as "Anyone with the link" (subfolders + audio files) |
 | POST | `/admin/verify` | admin | check the password |
 | POST | `/admin/prepare` | admin | duplicate check, returns 15-minute upload URLs |
@@ -115,6 +119,14 @@ CREATE TABLE key_plays (
 );
 CREATE INDEX key_plays_key_device ON key_plays (song_key, device);
 CREATE INDEX key_plays_device_key ON key_plays (device, song_key, played_at DESC);
+
+-- Listen together: what the host's phone plays (cleared after 6 hours without a report)
+CREATE TABLE jams (
+  code text PRIMARY KEY,                      -- 6 letters/digits friends type in
+  token text NOT NULL,                        -- only the host's phone knows it
+  song_key text, position real NOT NULL DEFAULT 0, playing boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now(), created_at timestamptz NOT NULL DEFAULT now()
+);
 
 CREATE TABLE song_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -54,6 +54,16 @@ The web packages are kept out of `package.json` on purpose. With them listed the
 - Background playback and lock-screen controls
 - **Android Auto** (Android) – VibeRoom shows up in the car as a music app while it's playing on the phone: now playing, play / pause / next / previous, and the queue to browse (pick a song and it plays). The car can't start VibeRoom on its own: start a song on the phone first. How: expo-audio's playback service is a media *library* service (`patches/expo-audio+*.patch`, `CarLibrary.kt`) opened to the car by `plugins/withAndroidAuto.js`.
 - **Sound effects** (Android) – ✨ in the player: Slowed + reverb, Slowed, Sped up, and Concert hall / Small room / Studio plate reverb (`src/utils/soundEffects.js`; reverb is `PlaybackReverb.kt`, the pitch change is in the expo-audio patch).
+- **Select several songs** – long-press a song to start selecting, tap more, then Play / Play next / Queue / Add to playlist / Like / Hide them all from the bar above the tabs (`SelectionContext.js`, `SelectionBar.js`).
+- **Paste a list of songs** – Library → Paste a list of songs: one song per line ("Artist - Title", "Title by Artist", numbered lists…) becomes a playlist of the ones on the phone (`matchList` in `src/utils/m3u.js`).
+- **Your week in music** – a card on Home from Monday to Wednesday with last week's minutes, days and top song (`WeekCard.js`, `lastWeek` in `stats.js`).
+- **Audiobooks & podcasts** – files over 10 minutes get ±30 s buttons instead of shuffle / repeat, keep their own speed, and show in "Continue listening" on Home when stopped part-way (`longAudio.js`, `ContinueListening.js`).
+- **Look songs up online** – Edit song details → Look it up online: finds the proper title, artist, album and cover in the public iTunes Search (only the words in the boxes are sent, only when tapped). Library → Missing details lists songs with no artist (`songLookup.js`).
+- **Listen together** – 👥 in the player: start a session and friends type its 6-letter code; their phones play the same song at the same spot, if they have it. Only a scrambled key of the song travels, never its name (`JamContext.js`, `/jams` in the backend).
+- **Wake up to music** (Android) – Settings → Night & morning: every day at a set time, liked songs / everything shuffled / a playlist starts quietly and gets louder over 3 minutes. It's a real alarm clock alarm (`WakeAlarm.kt`, `AlarmHandler.js`); after a phone restart, open VibeRoom once to set it again.
+- **Sleep detection** (Android) – Settings → Night & morning: from 10 PM to 6 AM, when the phone lies still for 15 minutes while music plays, the music fades out and stops (`Stillness.kt`, `SleepDetector.js`).
+- **Music visualizer** (Android) – Settings → Playback: bars that move with the music over the cover. Android files this under the microphone permission; nothing is recorded (`Spectrum.kt`, `Visualizer.js`).
+- **Voice in the car** (Android) – "Hey Google, play Believer / Arijit Singh / my liked songs / Workout playlist on VibeRoom" while VibeRoom is running (`CarLibrary.kt` in the expo-audio patch, `voiceSearch.js`).
 
 ### Premium-style features
 - **Offline downloads** – download a song (••• menu) or a whole playlist (↓ button); downloaded songs play from the phone with no internet. Library → Downloaded shows them and the storage used.

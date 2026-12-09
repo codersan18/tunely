@@ -15,6 +15,11 @@ import { createBackup, pickBackup, getAutoBackup, setAutoBackup, shareBackup, SH
 import { FOLDERS_SUPPORTED, folderName } from '../utils/textFile';
 import { LOCK_SUPPORTED, canLock, unlock } from '../utils/appLock';
 import { toast, confirmAction } from '../utils/platform';
+import { VISUALIZER_SUPPORTED, allowVisualizer } from '../components/Visualizer';
+import { STILLNESS_SUPPORTED } from '../../modules/audio-editor';
+import { STILL_MINUTES } from '../components/SleepDetector';
+import { ALARM_SUPPORTED, scheduleAlarm, openAlarmSettings, alarmLabel } from '../utils/wakeAlarm';
+import { useLibrary } from '../context/LibraryContext';
 
 function Section({ title, children }) {
   return (
@@ -47,6 +52,59 @@ function Link({ icon, title, sub, onPress }) {
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
     </Pressable>
+  );
+}
+
+function SwitchRow({ title, sub, value, onChange, style }) {
+  return (
+    <View style={[styles.switchRow, style]}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        {!!sub && <Text style={styles.rowSub}>{sub}</Text>}
+      </View>
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.accentDark, false: colors.surfaceHigh }}
+        thumbColor={value ? colors.accent : colors.textMuted} />
+    </View>
+  );
+}
+
+// Wake up to music: time, what to play, on/off. The alarm itself: utils/wakeAlarm.js.
+function WakeUp() {
+  const { alarm, set } = useSettings();
+  const { playlists } = useLibrary();
+  const a = alarm || { on: false, h: 7, m: 0, source: 'liked' };
+  const change = (patch) => {
+    const next = { ...a, ...patch };
+    set({ alarm: next });
+    if (!next.on) return;
+    const r = scheduleAlarm(next);
+    if (r === 'not-allowed') {
+      toast('Allow VibeRoom to set alarms, then switch it on again.');
+      set({ alarm: { ...next, on: false } });
+      openAlarmSettings();
+    } else if (r === 'set' && patch.on) toast(`Alarm set for ${alarmLabel(next.h, next.m)}`);
+  };
+  const step = (mins) => {
+    const total = (((a.h * 60 + a.m + mins) % 1440) + 1440) % 1440;
+    change({ h: Math.floor(total / 60), m: total % 60 });
+  };
+  const sources = [['liked', 'Liked songs'], ['shuffle', 'Shuffle all'], ...playlists.slice(0, 8).map((p) => [p.id, p.title])];
+  return (
+    <>
+      <SwitchRow title="Wake up to music" sub="Every day at this time, your music starts quietly and gets louder over 3 minutes."
+        value={!!a.on} onChange={(v) => change({ on: v })} />
+      <View style={styles.timeRow}>
+        {[[-60, '−1 h'], [-5, '−5 m']].map(([d, l]) => (
+          <Pressable key={l} onPress={() => step(d)} style={styles.chip}><Text style={styles.chipText}>{l}</Text></Pressable>
+        ))}
+        <Text style={styles.time}>{alarmLabel(a.h, a.m)}</Text>
+        {[[5, '+5 m'], [60, '+1 h']].map(([d, l]) => (
+          <Pressable key={l} onPress={() => step(d)} style={styles.chip}><Text style={styles.chipText}>{l}</Text></Pressable>
+        ))}
+      </View>
+      <Chips options={sources.map((x) => x[0])} value={a.source} label={(k) => sources.find((x) => x[0] === k)?.[1] || k}
+        onChange={(k) => change({ source: k })} />
+    </>
   );
 }
 
@@ -274,7 +332,7 @@ function ThemePicker() {
 }
 
 export default function SettingsScreen({ navigation }) {
-  const { transitions, dataSaver, speed, eqOn, eqBands, crossfade, resumeLong, levelOn, resumeOnConnect, set } = useSettings();
+  const { transitions, dataSaver, speed, eqOn, eqBands, crossfade, resumeLong, levelOn, resumeOnConnect, visualizer, sleepDetect, set } = useSettings();
   const [eqMenu, setEqMenu] = useState(false);
 
   return (
@@ -342,6 +400,16 @@ export default function SettingsScreen({ navigation }) {
             />
           </View>
 
+          {VISUALIZER_SUPPORTED && (
+            <SwitchRow style={{ marginTop: 18 }} title="Music visualizer"
+              sub="Bars that move with the music over the cover. Android asks for the microphone, but nothing is recorded."
+              value={!!visualizer}
+              onChange={async (v) => {
+                if (v && !(await allowVisualizer())) { toast('The visualizer needs that permission.'); return; }
+                set({ visualizer: v });
+              }} />
+          )}
+
           <Text style={[styles.rowTitle, { marginTop: 18 }]}>Playback speed</Text>
           <Text style={styles.rowSub}>Also in the player (the speed button).</Text>
           <Chips options={SPEED_OPTIONS} value={speed} label={(s) => `${s}×`} onChange={(s) => set({ speed: s })} />
@@ -352,6 +420,17 @@ export default function SettingsScreen({ navigation }) {
             </View>
           )}
         </Section>
+
+        {(ALARM_SUPPORTED || STILLNESS_SUPPORTED) && (
+          <Section title="Night & morning">
+            {STILLNESS_SUPPORTED && (
+              <SwitchRow title="Sleep detection"
+                sub={`From 10 PM to 6 AM, if your phone lies still for ${STILL_MINUTES} minutes while music plays, it fades out and stops.`}
+                value={!!sleepDetect} onChange={(v) => set({ sleepDetect: v })} style={{ marginBottom: 18 }} />
+            )}
+            {ALARM_SUPPORTED && <WakeUp />}
+          </Section>
+        )}
 
         {DATA_SAVER_AVAILABLE && (
           <Section title="Data">
@@ -421,6 +500,8 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 12 },
   rowTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
   rowSub: { color: colors.textMuted, fontSize: 13, marginTop: 4, lineHeight: 18 },
+  timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10 },
+  time: { color: colors.text, fontSize: 22, fontWeight: '900', minWidth: 110, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   chip: { borderRadius: 16, borderWidth: 1, borderColor: colors.textDim, paddingHorizontal: 14, paddingVertical: 6 },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
