@@ -83,6 +83,7 @@ export function PlayerProvider({ children }) {
   const native = useRef([]);           // queue entries in the same order as the native playlist
   const lastNativeIndex = useRef(-1);  // native position we last synced to
   const lockScreenOn = useRef(false);
+  const lockArt = useRef({ qid: null, url: null }); // the phone song's cover as a file, for the lock screen
 
   const [queue, setQueue] = useState([]);
   const [index, setIndex] = useState(-1);
@@ -343,6 +344,7 @@ export function PlayerProvider({ children }) {
       lockScreenCover(currentTrack.artwork).then((artworkUrl) => {
         if (!alive || !artworkUrl) return;
         widgetCover.current = { qid: currentTrack.qid, uri: artworkUrl };
+        lockArt.current = { qid: currentTrack.qid, url: artworkUrl };
         updateWidget();
         try { playlist.updateLockScreenMetadata({ ...metaOf(fresh(currentTrack)), artworkUrl }); } catch (e) { /* optional */ }
       });
@@ -731,6 +733,21 @@ export function PlayerProvider({ children }) {
   });
   useEffect(() => onCarPick((qid) => carPick.current?.(qid)), []);
 
+  // Lyrics on the lock screen and in the car (components/LockScreenLyrics.js): the line being sung
+  // takes the artist's place; null puts the artist back.
+  const setLockLine = useCallback((line) => {
+    if (!currentTrack || !lockScreenOn.current) return;
+    const meta = metaOf(fresh(currentTrack));
+    const art = lockArt.current.qid === currentTrack.qid ? lockArt.current.url : null;
+    try {
+      playlist.updateLockScreenMetadata({
+        ...meta,
+        ...(art ? { artworkUrl: art } : null),
+        ...(line ? { artist: line, albumTitle: currentTrack.artist } : null),
+      });
+    } catch (e) { /* optional */ }
+  }, [currentTrack, playlist]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---- sleep timer ----
   const setSleepTimer = useCallback((minutes) => {
     // minutes: number | 'end' | null (cancel)
@@ -780,11 +797,12 @@ export function PlayerProvider({ children }) {
     setSleepTimer,
     eqStatus,
     startWakeFade,
+    setLockLine,
     // The player's audio session (the visualizer reads it), or 0.
     audioSession: () => { try { return playlist.audioSessionId || 0; } catch (e) { return 0; } },
   }), [currentTrack, queue, upNext, status.playing, status.isBuffering, status.currentTime, status.duration,
     shuffle, smart, shuffleMode, repeat, sleepAt, sleepAfterTrack, playTrack, togglePlay, pause, next, previous, seekTo,
-    playNext, addToQueue, removeFromQueue, jumpTo, clearUpNext, moveInQueue, setSleepTimer, eqStatus, playSpeed, longTrack, startWakeFade, playlist]);
+    playNext, addToQueue, removeFromQueue, jumpTo, clearUpNext, moveInQueue, setSleepTimer, eqStatus, playSpeed, longTrack, startWakeFade, playlist, setLockLine]);
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
 }

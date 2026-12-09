@@ -8,6 +8,7 @@ import { useLibrary } from '../context/LibraryContext';
 import TrackOptions from './TrackOptions';
 import { useListeners, listenersLabel } from '../utils/listeners';
 import { useSelection } from '../context/SelectionContext';
+import { tap, select } from '../utils/haptics';
 
 export default function TrackRow({ track, list, index, playlistId }) {
   const { playTrack, currentTrack, isPlaying } = usePlayer();
@@ -23,8 +24,11 @@ export default function TrackRow({ track, list, index, playlistId }) {
   return (
     <>
       <Pressable
-        onPress={() => (selecting ? toggle(track) : playTrack(track, list))}
-        onLongPress={() => toggle(track)}
+        onPress={() => { if (selecting) { select(); toggle(track); } else playTrack(track, list); }}
+        onLongPress={() => { tap(); toggle(track); }}
+        accessibilityRole="button"
+        accessibilityLabel={`${track.title} by ${track.artist}${active ? ', playing' : ''}`}
+        accessibilityHint={selecting ? 'Tap to select or unselect' : 'Plays the song. Long-press to select several'}
         style={({ pressed }) => [styles.row, picked && styles.picked, pressed && { opacity: 0.6 }]}
         accessibilityState={selecting ? { selected: picked } : undefined}
       >
@@ -49,7 +53,7 @@ export default function TrackRow({ track, list, index, playlistId }) {
             <Text numberOfLines={1} style={styles.artist}>{track.artist}{listeners ? ` · ${listeners}` : ''}</Text>
           </View>
         </View>
-        <Pressable hitSlop={10} onPress={() => toggleLike(track)} accessibilityRole="button"
+        <Pressable hitSlop={10} onPress={() => { tap(); toggleLike(track); }} accessibilityRole="button"
           accessibilityLabel={liked ? `Unlike ${track.title}` : `Like ${track.title}`}>
           <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.accent : colors.textMuted} />
         </Pressable>

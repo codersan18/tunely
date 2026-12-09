@@ -1,4 +1,5 @@
-import { loadThemeChoice } from './utils/themeStore';
+import { loadThemeChoice, saveThemeChoice } from './utils/themeStore';
+import { wallpaperColors } from '../modules/audio-editor';
 
 // App colors. Settings → Theme picks dark or light, the primary (accent) and the secondary
 // (accentDark) color; screens read them once, when the app starts (applying restarts the app).
@@ -26,7 +27,16 @@ export const mix = (a, b, t) => { const x = rgb(a); const y = rgb(b); return toH
 /** The color with see-through `alpha`, as rgba(). */
 export const alpha = (hex, a) => `rgba(${rgb(hex).join(',')},${a})`;
 
-const saved = loadThemeChoice();
+let saved = loadThemeChoice();
+// "Wallpaper" theme (Android 12+): take today's wallpaper colours, and remember them.
+if (saved?.id === 'wallpaper') {
+  const w = wallpaperColors();
+  if (w) {
+    const next = { ...saved, primary: saved.mode === 'light' ? w.light : w.primary, secondary: w.secondary };
+    if (next.primary !== saved.primary || next.secondary !== saved.secondary) saveThemeChoice(next);
+    saved = next;
+  }
+}
 const primary = isHex(saved?.primary) ? saved.primary : THEMES[0].primary;
 const secondary = isHex(saved?.secondary) ? saved.secondary : THEMES[0].secondary;
 export const isLight = saved?.mode === 'light';
@@ -34,8 +44,8 @@ export const themeChoice = { id: saved?.id || 'mint', primary, secondary, mode: 
 
 // Dark (default) or light: the backgrounds and text. The primary/secondary colors stay as picked.
 const BASES = {
-  dark: { bg: '#0E0E10', surface: '#1A1A1E', surfaceHigh: '#26262C', text: '#FFFFFF', textMuted: '#A7A7B0', textDim: '#6B6B75' },
-  light: { bg: '#F6F6F8', surface: '#FFFFFF', surfaceHigh: '#E6E6EC', text: '#111114', textMuted: '#55555F', textDim: '#8C8C96' },
+  dark: { bg: '#0E0E10', surface: '#1A1A1E', surfaceHigh: '#26262C', text: '#FFFFFF', textMuted: '#A7A7B0', textDim: '#868690' },
+  light: { bg: '#F6F6F8', surface: '#FFFFFF', surfaceHigh: '#E6E6EC', text: '#111114', textMuted: '#55555F', textDim: '#6E6E78' },
 };
 const base = isLight ? BASES.light : BASES.dark;
 export const colors = {

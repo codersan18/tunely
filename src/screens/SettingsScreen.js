@@ -16,7 +16,7 @@ import { FOLDERS_SUPPORTED, folderName } from '../utils/textFile';
 import { LOCK_SUPPORTED, canLock, unlock } from '../utils/appLock';
 import { toast, confirmAction } from '../utils/platform';
 import { VISUALIZER_SUPPORTED, allowVisualizer } from '../components/Visualizer';
-import { STILLNESS_SUPPORTED } from '../../modules/audio-editor';
+import { STILLNESS_SUPPORTED, wallpaperColors } from '../../modules/audio-editor';
 import { STILL_MINUTES } from '../components/SleepDetector';
 import { ALARM_SUPPORTED, scheduleAlarm, openAlarmSettings, alarmLabel } from '../utils/wakeAlarm';
 import { useLibrary } from '../context/LibraryContext';
@@ -270,8 +270,13 @@ function ThemePicker() {
   const [pick, setPick] = useState(themeChoice);
   const changed = pick.primary !== themeChoice.primary || pick.secondary !== themeChoice.secondary || pick.mode !== themeChoice.mode;
   const preset = THEMES.find((t) => t.primary === pick.primary && t.secondary === pick.secondary);
+  // Android 12+: the colours of the wallpaper, kept in step with it each time the app starts.
+  const [wall] = useState(() => wallpaperColors());
+  const wallOn = pick.id === 'wallpaper';
+  const changed2 = changed || (wallOn !== (themeChoice.id === 'wallpaper'));
   const apply = () => {
-    saveThemeChoice({ id: preset?.id || 'custom', primary: pick.primary, secondary: pick.secondary, mode: pick.mode });
+    const id = wallOn ? 'wallpaper' : preset?.id || 'custom';
+    saveThemeChoice({ id, primary: pick.primary, secondary: pick.secondary, mode: pick.mode });
     restartApp();
   };
   const swatchRow = (list, value, onPick, check) => (
@@ -288,11 +293,21 @@ function ThemePicker() {
     <>
       <Text style={styles.rowTitle}>Appearance</Text>
       <Chips options={['dark', 'light']} value={pick.mode} label={(m) => (m === 'dark' ? '🌙 Dark' : '☀️ Light')}
-        onChange={(m) => setPick((p) => ({ ...p, mode: m }))} />
+        onChange={(m) => setPick((p) => ({ ...p, mode: m, ...(p.id === 'wallpaper' && wall ? { primary: m === 'light' ? wall.light : wall.primary } : null) }))} />
       <Text style={[styles.rowTitle, { marginTop: 16, marginBottom: 10 }]}>Colors</Text>
       <View style={styles.themes}>
+        {!!wall && (
+          <Pressable onPress={() => setPick((p) => ({ ...p, id: 'wallpaper', primary: p.mode === 'light' ? wall.light : wall.primary, secondary: wall.secondary }))}
+            style={[styles.theme, wallOn && { borderColor: wall.primary }]} accessibilityState={{ selected: wallOn }}>
+            <View style={styles.themeDots}>
+              <View style={[styles.themeDot, { backgroundColor: wall.primary }]} />
+              <View style={[styles.themeDot, { backgroundColor: wall.secondary, marginLeft: -8 }]} />
+            </View>
+            <Text style={[styles.themeName, wallOn && { color: wall.primary }]}>Wallpaper</Text>
+          </Pressable>
+        )}
         {THEMES.map((t) => {
-          const on = preset?.id === t.id;
+          const on = !wallOn && preset?.id === t.id;
           return (
             <Pressable key={t.id} onPress={() => setPick((p) => ({ ...p, id: t.id, primary: t.primary, secondary: t.secondary }))}
               style={[styles.theme, on && { borderColor: t.primary }]} accessibilityState={{ selected: on }}>
@@ -307,10 +322,10 @@ function ThemePicker() {
       </View>
       <Text style={[styles.rowTitle, { marginTop: 16 }]}>Primary color</Text>
       <Text style={styles.rowSub}>Buttons, highlights, the play button.</Text>
-      {swatchRow(PRIMARY_SWATCHES, pick.primary, (c) => setPick((p) => ({ ...p, primary: c })), '#000')}
+      {swatchRow(PRIMARY_SWATCHES, pick.primary, (c) => setPick((p) => ({ ...p, id: 'custom', primary: c })), '#000')}
       <Text style={[styles.rowTitle, { marginTop: 14 }]}>Secondary color</Text>
       <Text style={styles.rowSub}>The mini player, switches, backgrounds.</Text>
-      {swatchRow(SECONDARY_SWATCHES, pick.secondary, (c) => setPick((p) => ({ ...p, secondary: c })), '#fff')}
+      {swatchRow(SECONDARY_SWATCHES, pick.secondary, (c) => setPick((p) => ({ ...p, id: 'custom', secondary: c })), '#fff')}
 
       <View style={[styles.preview, { backgroundColor: pick.mode === 'light' ? '#F6F6F8' : '#0E0E10', borderWidth: 2, borderColor: pick.secondary }]}>
         <View style={[styles.previewPlay, { backgroundColor: pick.primary }]}>
@@ -321,18 +336,18 @@ function ThemePicker() {
           <Text style={[styles.previewSub, { color: pick.primary }]}>{preset ? preset.name : 'Custom'}</Text>
         </View>
       </View>
-      {changed && (
+      {changed2 && (
         <Pressable onPress={apply} style={[styles.applyBtn, { backgroundColor: pick.primary }]} accessibilityRole="button">
           <Text style={styles.applyText}>Apply theme</Text>
         </Pressable>
       )}
-      {changed && <Text style={[styles.rowSub, { textAlign: 'center' }]}>The app restarts to change its colors.</Text>}
+      {changed2 && <Text style={[styles.rowSub, { textAlign: 'center' }]}>The app restarts to change its colors.</Text>}
     </>
   );
 }
 
 export default function SettingsScreen({ navigation }) {
-  const { transitions, dataSaver, speed, eqOn, eqBands, crossfade, resumeLong, levelOn, resumeOnConnect, visualizer, sleepDetect, set } = useSettings();
+  const { transitions, dataSaver, speed, eqOn, eqBands, crossfade, resumeLong, levelOn, resumeOnConnect, visualizer, sleepDetect, lockLyrics, set } = useSettings();
   const [eqMenu, setEqMenu] = useState(false);
 
   return (
@@ -399,6 +414,10 @@ export default function SettingsScreen({ navigation }) {
               thumbColor={resumeLong ? colors.accent : colors.textMuted}
             />
           </View>
+
+          <SwitchRow style={{ marginTop: 18 }} title="Lyrics on the lock screen"
+            sub="For songs with timed lyrics, the line being sung shows on the lock screen, in the notification and in the car."
+            value={!!lockLyrics} onChange={(v) => set({ lockLyrics: v })} />
 
           {VISUALIZER_SUPPORTED && (
             <SwitchRow style={{ marginTop: 18 }} title="Music visualizer"

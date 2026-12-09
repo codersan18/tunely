@@ -64,6 +64,15 @@ The web packages are kept out of `package.json` on purpose. With them listed the
 - **Sleep detection** (Android) – Settings → Night & morning: from 10 PM to 6 AM, when the phone lies still for 15 minutes while music plays, the music fades out and stops (`Stillness.kt`, `SleepDetector.js`).
 - **Music visualizer** (Android) – Settings → Playback: bars that move with the music over the cover. Android files this under the microphone permission; nothing is recorded (`Spectrum.kt`, `Visualizer.js`).
 - **Voice in the car** (Android) – "Hey Google, play Believer / Arijit Singh / my liked songs / Workout playlist on VibeRoom" while VibeRoom is running (`CarLibrary.kt` in the expo-audio patch, `voiceSearch.js`).
+- **Welcome tour** – the first time VibeRoom opens: allow music, pick colours, a few tips (`WelcomeTour.js`, shown once).
+- **Friendly empty screens** – an icon, what to do, and a button that does it (`EmptyState.js`).
+- **Swipe to skip** – swipe the cover in the player, or the mini player, left / right to skip; swipe the mini player up to open the player. The cover eases smaller when paused (off with Android's "Remove animations").
+- **Haptics** – small taps you feel on play, skip, like and selecting (`expo-haptics`, `src/utils/haptics.js`).
+- **Accessibility** – screen-reader labels on the player, mini player and song rows; swipe actions also work as accessibility actions; higher-contrast faint text.
+- **Tablets & landscape** – tablets turn freely (phones stay upright) and the player puts the cover beside the controls on wide screens (`src/utils/orientation.js`).
+- **Your DJ** – Home: one tap for a long mix of your most played and liked songs with similar ones in between (`djMix.js`). Songs already play back to back with no gap when crossfade is off.
+- **Lyrics on the lock screen** – Settings → Playback: the line being sung shows on the lock screen, in the notification and in the car (`LockScreenLyrics.js`).
+- **Wallpaper colours** (Android 12+) – Settings → Theme → Wallpaper follows your wallpaper's colours, and so does the widget. The widget can also be stretched to two rows for a big cover.
 
 ### Premium-style features
 - **Offline downloads** – download a song (••• menu) or a whole playlist (↓ button); downloaded songs play from the phone with no internet. Library → Downloaded shows them and the storage used.

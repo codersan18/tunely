@@ -9,12 +9,15 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
 import android.widget.RemoteViews
 
-// The home screen widget: the song that's playing, with Previous / Play-Pause / Next.
+// The home screen widget: the song that's playing, with Previous / Play-Pause / Next. Stretched
+// to two rows or more it shows a big cover (viberoom_widget_large.xml); on Android 12+ its
+// colours follow the wallpaper (drawable-v31).
 // The app tells it what's playing (update(), from JS). Its buttons press the same media keys as
 // headphones do, so they reach the app's player like the lock screen buttons. If the app isn't
 // running, a button opens it instead.
@@ -22,6 +25,11 @@ class PlayerWidget : AppWidgetProvider() {
 
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
     render(context, manager, ids)
+  }
+
+  // Resized on the home screen: small or big layout.
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
+    render(context, manager, intArrayOf(id))
   }
 
   override fun onReceive(context: Context, intent: Intent) {
@@ -83,14 +91,22 @@ class PlayerWidget : AppWidgetProvider() {
       val playing = appRunning && prefs.getBoolean("playing", false)
       val cover = prefs.getString("cover", "") ?: ""
 
-      val views = RemoteViews(context.packageName, R.layout.viberoom_widget)
+      val art = coverBitmap(cover)
+      ids.forEach { id ->
+        val tall = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) >= 100
+        val views = RemoteViews(context.packageName, if (tall) R.layout.viberoom_widget_large else R.layout.viberoom_widget)
+        fill(context, views, title, artist, playing, art)
+        manager.updateAppWidget(id, views)
+      }
+    }
+
+    private fun fill(context: Context, views: RemoteViews, title: String, artist: String, playing: Boolean, art: android.graphics.Bitmap?) {
       views.setTextViewText(R.id.widget_title, if (title.isEmpty()) "VibeRoom" else title)
       views.setTextViewText(R.id.widget_artist, if (title.isEmpty()) "Tap to open your music" else artist)
       views.setViewVisibility(R.id.widget_artist, View.VISIBLE)
       views.setImageViewResource(R.id.widget_play, if (playing) R.drawable.viberoom_widget_pause else R.drawable.viberoom_widget_play)
       views.setContentDescription(R.id.widget_play, if (playing) "Pause" else "Play")
 
-      val art = coverBitmap(cover)
       if (art != null) views.setImageViewBitmap(R.id.widget_cover, art)
       else views.setImageViewResource(R.id.widget_cover, context.applicationInfo.icon)
 
@@ -103,7 +119,6 @@ class PlayerWidget : AppWidgetProvider() {
       views.setOnClickPendingIntent(R.id.widget_play, button(context, ACTION_TOGGLE, 1))
       views.setOnClickPendingIntent(R.id.widget_next, button(context, ACTION_NEXT, 2))
       views.setOnClickPendingIntent(R.id.widget_previous, button(context, ACTION_PREVIOUS, 3))
-      manager.updateAppWidget(ids, views)
     }
 
     // The cover as a small picture (widgets can't hold big ones), or null.

@@ -224,6 +224,18 @@ class AudioEditorModule : Module() {
       PlaybackReverb.apply(preset)
     }
 
+    // Material You (Android 12+): the colours Android picked from the wallpaper, as "#RRGGBB",
+    // for the "Wallpaper" theme. null on older Android.
+    Function("wallpaperColors") {
+      if (android.os.Build.VERSION.SDK_INT < 31) return@Function null
+      val hex = { id: Int -> String.format("#%06X", 0xFFFFFF and context.getColor(id)) }
+      mapOf(
+        "primary" to hex(android.R.color.system_accent1_200),
+        "secondary" to hex(android.R.color.system_accent1_800),
+        "light" to hex(android.R.color.system_accent1_600),
+      )
+    }
+
     // Wake up to music (see WakeAlarm.kt): at `atMs` Android opens viberoom://alarm.
     Function("setWakeAlarm") { atMs: Double -> WakeAlarm.set(context, atMs.toLong()) }
     Function("cancelWakeAlarm") { WakeAlarm.cancel(context) }

@@ -9,6 +9,7 @@ import VideosHome from '../components/VideosHome';
 import LocalSongs from '../components/LocalSongs';
 import OnThisDay from '../components/OnThisDay';
 import WeekCard from '../components/WeekCard';
+import DjCard from '../components/DjCard';
 import ContinueListening from '../components/ContinueListening';
 import { useProfiles } from '../context/ProfilesContext';
 import { greeting } from '../utils/greeting';
@@ -52,6 +53,7 @@ export default function HomeScreen({ navigation }) {
           </LinearGradient>
         </Pressable>
       )}
+      {mode === 'audio' && <DjCard />}
       {mode === 'audio' && <WeekCard />}
       {mode === 'audio' && <ContinueListening />}
       {mode === 'audio' && <OnThisDay />}

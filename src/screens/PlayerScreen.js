@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, useWindowDimensions, Image } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, useWindowDimensions, Image, Animated, PanResponder, AccessibilityInfo } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -24,6 +24,7 @@ import { setBookSpeed } from '../utils/longAudio';
 import JamSheet from '../components/JamSheet';
 import Visualizer from '../components/Visualizer';
 import { useJam } from '../context/JamContext';
+import { press, tap } from '../utils/haptics';
 
 // Everything on the player screen except the artwork and its spacing takes roughly this much height.
 const NON_ART_HEIGHT = 300;
@@ -37,9 +38,15 @@ function useArtLayout() {
   const insets = useSafeAreaInsets();
   const compact = height < 720;
   const gap = compact ? 18 : 36;
+  // Wide windows (tablets, landscape, unfolded phones): the cover sits beside the controls.
+  const wide = width > height && width >= 640;
+  if (wide) {
+    const size = Math.max(MIN_ART, Math.min(height - insets.top - insets.bottom - 110, width * 0.42, MAX_ART));
+    return { size, gap: 12, wide };
+  }
   const usableHeight = height - insets.top - insets.bottom - NON_ART_HEIGHT - gap * 2;
   const size = Math.max(MIN_ART, Math.min(width - 48, usableHeight, MAX_ART));
-  return { size, gap };
+  return { size, gap, wide };
 }
 
 // Tap or drag anywhere on the bar to seek.
@@ -156,6 +163,35 @@ export default function PlayerScreen({ navigation }) {
 
   const listeners = listenersLabel(useListeners(currentTrack)); // library songs only
 
+  // The cover: swipe it left / right to skip (with a slide), and it shrinks a little when paused.
+  const [swipeX] = useState(() => new Animated.Value(0));
+  const [scale] = useState(() => new Animated.Value(1));
+  const [calm, setCalm] = useState(false); // "Remove animations" in Android settings: no movement
+  useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setCalm).catch(() => {}); }, []);
+  useEffect(() => {
+    if (calm) { scale.setValue(1); return; }
+    Animated.spring(scale, { toValue: isPlaying ? 1 : 0.9, useNativeDriver: true, friction: 7 }).start();
+  }, [isPlaying, calm, scale]);
+  const skipRef = useRef({});
+  useEffect(() => { skipRef.current = { next, previous, size: art.size }; });
+  const [swipe] = useState(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (e, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+    onPanResponderMove: (e, g) => swipeX.setValue(g.dx),
+    onPanResponderRelease: (e, g) => {
+      const { size } = skipRef.current;
+      const far = Math.abs(g.dx) > size * 0.25 || Math.abs(g.vx) > 0.8;
+      if (!far) { Animated.spring(swipeX, { toValue: 0, useNativeDriver: true }).start(); return; }
+      const dir = g.dx < 0 ? -1 : 1;
+      press();
+      Animated.timing(swipeX, { toValue: dir * size * 1.3, duration: 160, useNativeDriver: true }).start(() => {
+        if (dir < 0) skipRef.current.next(); else skipRef.current.previous();
+        swipeX.setValue(-dir * size * 0.6);
+        Animated.spring(swipeX, { toValue: 0, useNativeDriver: true, friction: 8 }).start();
+      });
+    },
+    onPanResponderTerminate: () => Animated.spring(swipeX, { toValue: 0, useNativeDriver: true }).start(),
+  }));
+
   if (!currentTrack) {
     return (
       <View style={[styles.screen, { alignItems: 'center', justifyContent: 'center' }]}>
@@ -174,34 +210,42 @@ export default function PlayerScreen({ navigation }) {
       <SafeAreaView style={styles.inner}>
         {/* Scrolls only if the content still doesn't fit (e.g. very large system font size). */}
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, art.wide && { maxWidth: 1100 }]}
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
         <View style={styles.top}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close player">
             <Ionicons name="chevron-down" size={28} color={colors.text} />
           </Pressable>
           <View style={{ alignItems: 'center' }}>
             <Text style={styles.topLabel}>{isDownloaded(currentTrack.id) ? 'PLAYING OFFLINE' : 'NOW PLAYING'}</Text>
             <Text style={styles.topTitle}>{currentTrack.album}</Text>
           </View>
-          <Pressable onPress={() => setMenu(true)} hitSlop={10}>
+          <Pressable onPress={() => setMenu(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="More options">
             <Ionicons name="ellipsis-vertical" size={22} color={colors.text} />
           </Pressable>
         </View>
 
+        <View style={art.wide ? styles.wideRow : undefined}>
         <View style={{ alignSelf: 'center', marginTop: art.gap }}>
           {showLyrics ? (
             <LyricsView lyrics={lyrics} size={art.size} position={position} onSeek={seekTo} onClose={() => setShowLyrics(false)} />
           ) : (
-            <Pressable onPress={() => setShowLyrics(true)} accessibilityLabel="Show lyrics">
-              <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={[styles.art, { width: art.size, height: art.size }]} />
-              <Visualizer width={art.size} />
-            </Pressable>
+            <Animated.View {...swipe.panHandlers}
+              style={{ transform: [{ translateX: swipeX }, { scale }], opacity: swipeX.interpolate({ inputRange: [-art.size, 0, art.size], outputRange: [0.3, 1, 0.3] }) }}>
+              <Pressable onPress={() => setShowLyrics(true)} accessibilityLabel="Cover. Tap to show lyrics"
+                accessibilityHint="Swipe left or right to skip songs"
+                accessibilityActions={[{ name: 'increment', label: 'Next song' }, { name: 'decrement', label: 'Previous song' }]}
+                onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'increment' ? next() : previous())}>
+                <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={[styles.art, { width: art.size, height: art.size }]} />
+                <Visualizer width={art.size} />
+              </Pressable>
+            </Animated.View>
           )}
         </View>
 
+        <View style={art.wide ? styles.wideSide : undefined}>
         <View style={[styles.infoRow, { marginTop: art.gap }]}>
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={styles.title}>{currentTrack.title}</Text>
@@ -216,7 +260,8 @@ export default function PlayerScreen({ navigation }) {
               </View>
             )}
           </View>
-          <Pressable onPress={() => toggleLike(currentTrack)} hitSlop={10}>
+          <Pressable onPress={() => { tap(); toggleLike(currentTrack); }} hitSlop={10}
+            accessibilityRole="button" accessibilityLabel={liked ? 'Unlike' : 'Like'} accessibilityState={{ selected: liked }}>
             <Ionicons name={liked ? 'heart' : 'heart-outline'} size={28} color={liked ? colors.accent : colors.text} />
           </Pressable>
         </View>
@@ -229,17 +274,17 @@ export default function PlayerScreen({ navigation }) {
               <MaterialCommunityIcons name="rewind-30" size={30} color={colors.text} />
             </Pressable>
           ) : <ShuffleButton size={26} />}
-          <Pressable onPress={previous} hitSlop={10}>
+          <Pressable onPress={() => { tap(); previous(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Previous song">
             <Ionicons name="play-skip-back" size={34} color={colors.text} />
           </Pressable>
-          <Pressable onPress={togglePlay} style={styles.playBtn}>
+          <Pressable onPress={() => { press(); togglePlay(); }} style={styles.playBtn} accessibilityRole="button" accessibilityLabel={isPlaying ? 'Pause' : 'Play'}>
             {isBuffering && !isPlaying ? (
               <ActivityIndicator color={colors.bg} />
             ) : (
               <Ionicons name={isPlaying ? 'pause' : 'play'} size={36} color={colors.bg} style={!isPlaying && { marginLeft: 4 }} />
             )}
           </Pressable>
-          <Pressable onPress={next} hitSlop={10}>
+          <Pressable onPress={() => { tap(); next(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Next song">
             <Ionicons name="play-skip-forward" size={34} color={colors.text} />
           </Pressable>
           {longTrack ? (
@@ -247,7 +292,8 @@ export default function PlayerScreen({ navigation }) {
               <MaterialCommunityIcons name="fast-forward-30" size={30} color={colors.text} />
             </Pressable>
           ) : (
-            <Pressable onPress={cycleRepeat} hitSlop={10}>
+            <Pressable onPress={() => { tap(); cycleRepeat(); }} hitSlop={10} accessibilityRole="button"
+              accessibilityLabel={repeat === 'one' ? 'Repeat one song' : repeat === 'off' ? 'Repeat off' : 'Repeat all'}>
               <MaterialCommunityIcons
                 name={repeat === 'one' ? 'repeat-once' : 'repeat'}
                 size={26}
@@ -294,9 +340,11 @@ export default function PlayerScreen({ navigation }) {
               </Text>
             </Pressable>
           )}
-          <Pressable onPress={() => navigation.navigate('Queue')} hitSlop={10} style={styles.footerBtn}>
+          <Pressable onPress={() => navigation.navigate('Queue')} hitSlop={10} style={styles.footerBtn} accessibilityRole="button" accessibilityLabel="Queue">
             <Ionicons name="list" size={24} color={colors.textMuted} />
           </Pressable>
+        </View>
+        </View>
         </View>
         </ScrollView>
       </SafeAreaView>
@@ -330,6 +378,8 @@ const styles = StyleSheet.create({
   inner: { flex: 1 },
   // flexGrow keeps the footer pinned to the bottom when everything fits.
   content: { flexGrow: 1, paddingHorizontal: 24, width: '100%', maxWidth: MAX_ART + 48, alignSelf: 'center' },
+  wideRow: { flexDirection: 'row', alignItems: 'center', gap: 32 },
+  wideSide: { flex: 1, minWidth: 280 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   topLabel: { color: colors.textMuted, fontSize: 11, letterSpacing: 1 },
   topTitle: { color: colors.text, fontWeight: '700', fontSize: 13, marginTop: 2 },

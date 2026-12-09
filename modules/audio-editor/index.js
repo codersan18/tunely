@@ -17,5 +17,9 @@ export const EFFECTS_SUPPORTED = typeof AudioEditor?.setReverb === 'function';
 export const ALARM_SUPPORTED = typeof AudioEditor?.setWakeAlarm === 'function';
 export const VISUALIZER_SUPPORTED = typeof AudioEditor?.watchSpectrum === 'function';
 export const STILLNESS_SUPPORTED = typeof AudioEditor?.watchStillness === 'function';
+// Material You colours from the wallpaper (Android 12+): { primary, secondary, light } or null.
+export function wallpaperColors() {
+  try { return typeof AudioEditor?.wallpaperColors === 'function' ? AudioEditor.wallpaperColors() : null; } catch (e) { return null; }
+}
 export const EQ_BANDS = ['60 Hz', '230 Hz', '910 Hz', '3.6 kHz', '14 kHz'];
 export default AudioEditor;

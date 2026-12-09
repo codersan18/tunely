@@ -9,6 +9,7 @@ import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import { vibeLabel } from '../utils/smartShuffle';
 import { toast } from '../utils/platform';
+import EmptyState from '../components/EmptyState';
 
 // The queue: what's playing and what comes next. Drag a song by its ≡ handle to move it, swipe a
 // song sideways to take it out, and "Save" keeps the whole queue as a playlist.
@@ -162,7 +163,11 @@ export default function QueueScreen({ navigation }) {
             )}
           </View>
         }
-        ListEmptyComponent={<Text style={styles.empty}>Use "Play next" or "Add to queue" from any song's menu.</Text>}
+        ListEmptyComponent={(
+          <EmptyState icon="list-outline" title="Nothing up next"
+            text={'Long-press songs to select them, or use "Play next" / "Add to queue" from any song’s ••• menu.'}
+            action="Find songs" onAction={() => { navigation.goBack(); navigation.navigate('Tabs', { screen: 'Search' }); }} />
+        )}
         renderItem={({ item, index }) => (
           <View>
             {drag && drag.to === index && drag.from > index && <View style={styles.dropLine} />}

@@ -15,6 +15,7 @@ import Sheet, { SheetItem } from '../components/Sheet';
 import ShuffleButton from '../components/ShuffleButton';
 import { confirmAction, toast } from '../utils/platform';
 import { exportM3u } from '../utils/m3u';
+import EmptyState from '../components/EmptyState';
 import { SMART_LISTS } from '../utils/smartLists';
 import { playInfo, monthPlays, artistTotals, onStatsChange } from '../utils/stats';
 import { weeklyListeners } from '../utils/listeners';
@@ -297,7 +298,15 @@ export default function PlaylistScreen({ route, navigation }) {
           data={list}
           keyExtractor={(t) => t.id}
           ListHeaderComponent={header}
-          ListEmptyComponent={deviceEmpty || <Text style={styles.empty}>{emptyText}</Text>}
+          ListEmptyComponent={deviceEmpty || (
+            <EmptyState
+              icon={playlistId === 'liked' ? 'heart-outline' : playlistId === 'downloads' ? 'arrow-down-circle-outline' : smartDef ? 'sparkles-outline' : 'musical-notes-outline'}
+              title={playlistId === 'liked' ? 'No liked songs yet' : smartDef ? 'Nothing here yet' : 'This playlist is empty'}
+              text={emptyText}
+              action={!smartDef && !playlistId.includes(':') && playlistId !== 'downloads' ? 'Find songs' : null}
+              onAction={() => navigation.navigate('Search')}
+            />
+          )}
           {...(isDevice && local.status === 'ready' ? { refreshing: false, onRefresh: local.rescan } : null)}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
           renderItem={({ item, index }) => <TrackRow track={item} list={list} index={index} playlistId={playlistId} />}

@@ -3,6 +3,7 @@
 // (like MX Player), and turning the screen for landscape videos.
 import * as Brightness from 'expo-brightness';
 import * as ScreenOrientation from 'expo-screen-orientation';
+import { defaultOrientation } from './orientation';
 import AudioEditor, { VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
 
 export const DIM_WITH_OVERLAY = false; // the phone changes the real brightness
@@ -29,5 +30,6 @@ export function setVolume(player, v) {
 }
 
 export function landscape() { ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {}); }
-export function portrait() { ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {}); }
+// Leaving a video: phones go back to upright, tablets turn freely (utils/orientation.js).
+export function portrait() { defaultOrientation(); }
 export const CAN_ROTATE = true;

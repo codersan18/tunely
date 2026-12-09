@@ -12,6 +12,7 @@ export const EQ_BANDS = ['60 Hz', '230 Hz', '910 Hz', '3.6 kHz', '14 kHz'];
 // Video editing is in the phone app only (it copies the video stream on the phone).
 export const VIDEO_TOOLS_SUPPORTED = false;
 export const WIDGET_SUPPORTED = false;
+export const wallpaperColors = () => null; // Material You is Android only
 export const ALARM_SUPPORTED = false; // wake up to music, the visualizer and sleep detection: phone only
 export const VISUALIZER_SUPPORTED = false;
 export const STILLNESS_SUPPORTED = false;

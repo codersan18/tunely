@@ -13,6 +13,11 @@ import { JamProvider } from './src/context/JamContext';
 import AlarmHandler from './src/components/AlarmHandler';
 import SleepDetector from './src/components/SleepDetector';
 import CarVoice from './src/components/CarVoice';
+import WelcomeTour from './src/components/WelcomeTour';
+import LockScreenLyrics from './src/components/LockScreenLyrics';
+import { defaultOrientation } from './src/utils/orientation';
+
+defaultOrientation(); // phones upright, tablets turn freely
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { ProfilesProvider, useProfiles } from './src/context/ProfilesContext';
 import ProfilePickerScreen from './src/screens/ProfilePickerScreen';
@@ -85,6 +90,8 @@ function ProfileGate() {
               <AlarmHandler />
               <SleepDetector />
               <CarVoice />
+              <WelcomeTour />
+              <LockScreenLyrics />
               </JamProvider>
               </SelectionProvider>
             </PlayerProvider>

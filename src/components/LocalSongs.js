@@ -10,6 +10,7 @@ import { useLibrary } from '../context/LibraryContext';
 import { playCounts, onStatsChange } from '../utils/stats';
 import { toast } from '../utils/platform';
 import TrackRow from './TrackRow';
+import EmptyState from './EmptyState';
 import Cover from './Cover';
 import ShuffleButton from './ShuffleButton';
 import Sheet, { SheetItem } from './Sheet';
@@ -256,6 +257,16 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
     others: 'Recordings, call recordings, Telegram audio and podcasts show up here.',
   }[tab] || (tab === 'albums' ? 'Albums show up here when songs have an album name in their details.' : 'Nothing here yet.'));
 
+  const emptyView = (
+    <EmptyState
+      icon={q ? 'search-outline' : { recent: 'time-outline', top: 'trophy-outline', whatsapp: 'logo-whatsapp', drive: 'logo-google' }[tab] || 'musical-notes-outline'}
+      title={q ? 'No matches' : null}
+      text={empty}
+      action={!q && (tab === 'songs' || tab === 'others' || tab === 'whatsapp') ? 'Look again' : null}
+      onAction={() => local.rescan()}
+    />
+  );
+
   const menus = (
     <>
       <Sheet visible={sortMenu} onClose={() => setSortMenu(false)}>
@@ -287,7 +298,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
           data={list}
           keyExtractor={(t) => t.id}
           ListHeaderComponent={top}
-          ListEmptyComponent={<Text style={styles.empty}>{empty}</Text>}
+          ListEmptyComponent={emptyView}
           contentContainerStyle={[styles.list, contentStyle]}
           keyboardShouldPersistTaps="handled"
           refreshing={false}
@@ -305,7 +316,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
         data={groups}
         keyExtractor={(g) => g.name}
         ListHeaderComponent={top}
-        ListEmptyComponent={<Text style={styles.empty}>{empty}</Text>}
+        ListEmptyComponent={emptyView}
         contentContainerStyle={[styles.list, contentStyle]}
         keyboardShouldPersistTaps="handled"
         refreshing={false}

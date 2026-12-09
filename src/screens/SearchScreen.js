@@ -3,6 +3,7 @@ import { View, Text, TextInput, Pressable, StyleSheet, FlatList } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
+import EmptyState from '../components/EmptyState';
 import { useLocalMusic, PLACE } from '../context/LocalMusicContext';
 import TrackRow from '../components/TrackRow';
 import Cover from '../components/Cover';
@@ -93,7 +94,7 @@ export default function SearchScreen({ navigation }) {
               {groups.folders.length > 0 && <Text style={styles.h2}>Folders</Text>}
             </View>
           )}
-          ListEmptyComponent={!groups.artists.length && <Text style={styles.empty}>{`Songs saved ${PLACE.where} show up here.`}</Text>}
+          ListEmptyComponent={!groups.artists.length && <EmptyState icon="search-outline" title="Search your music" text={`Songs, artists, albums and folders ${PLACE.where} show up here.`} />}
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 }}
           renderItem={({ item }) => <GroupRow item={item} icon="folder" kind="Folder" onPress={() => open('folder', item.name)} />}
         />
@@ -118,7 +119,7 @@ export default function SearchScreen({ navigation }) {
               {videoHits.length > 0 && results.length > 0 && <Text style={styles.h2}>Songs</Text>}
             </View>
           )}
-          ListEmptyComponent={!artistHits.length && !albumHits.length && !videoHits.length && <Text style={styles.empty}>Nothing matches &quot;{query.trim()}&quot;.</Text>}
+          ListEmptyComponent={!artistHits.length && !albumHits.length && !videoHits.length && <EmptyState icon="search-outline" title="No matches" text={`Nothing matches "${query.trim()}". Check the spelling or try fewer words.`} />}
           renderItem={({ item }) => <TrackRow track={item} list={results} />}
         />
       )}

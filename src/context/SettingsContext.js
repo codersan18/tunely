@@ -16,8 +16,9 @@ export const SLEEP_FADE_OPTIONS = [0, 30, 120, 300];
 //   resumeLong:  long audio files (recordings, audiobooks) carry on where they were stopped
 export const CROSSFADE_OPTIONS = [0, 2, 4, 6, 8, 12];
 const DEFAULTS = { transitions: 0, dataSaver: false, speed: 1, eqOn: false, eqBands: [0, 0, 0, 0, 0], sleepFade: 30, crossfade: 0, resumeLong: true, levelOn: false, lock: 'off', resumeOnConnect: true, effect: 'none',
-  visualizer: false, sleepDetect: false, alarm: { on: false, h: 7, m: 0, source: 'liked' } };
+  visualizer: false, sleepDetect: false, lockLyrics: false, alarm: { on: false, h: 7, m: 0, source: 'liked' } };
 //   visualizer:  moving bars over the cover in the player (needs the microphone permission)
+//   lockLyrics:  the line being sung shows on the lock screen, the notification and in the car
 //   sleepDetect: at night, fade out and pause when the phone hasn't moved for 15 minutes
 //   alarm:       wake up to music: { on, h, m, source: 'liked' | 'shuffle' | playlist id }
 //   effect:      sound effect for songs as they play (utils/soundEffects.js): 'none', 'slowed', ...

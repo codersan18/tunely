@@ -1,43 +1,64 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, Animated, PanResponder } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { colors } from '../theme';
 import Cover from './Cover';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
+import { tap, press } from '../utils/haptics';
 
+// Swipe the mini player left / right to skip, or up to open the full player.
 export default function MiniPlayer() {
   const navigation = useNavigation();
-  const { currentTrack, isPlaying, isBuffering, togglePlay, next, position, duration } = usePlayer();
+  const { currentTrack, isPlaying, isBuffering, togglePlay, next, previous, position, duration } = usePlayer();
   const { isLiked, toggleLike } = useLibrary();
+  const [x] = useState(() => new Animated.Value(0));
+  const latest = useRef({});
+  useEffect(() => { latest.current = { next, previous, open: () => navigation.navigate('Player') }; });
+  const [pan] = useState(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (e, g) => Math.abs(g.dx) > 12 || g.dy < -12,
+    onPanResponderMove: (e, g) => { if (Math.abs(g.dx) > Math.abs(g.dy)) x.setValue(g.dx); },
+    onPanResponderRelease: (e, g) => {
+      if (g.dy < -30 && Math.abs(g.dy) > Math.abs(g.dx)) { x.setValue(0); latest.current.open(); return; }
+      if (Math.abs(g.dx) > 70) {
+        press();
+        if (g.dx < 0) latest.current.next(); else latest.current.previous();
+      }
+      Animated.spring(x, { toValue: 0, useNativeDriver: true }).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(),
+  }));
   if (!currentTrack) return null;
 
   const progress = duration ? Math.min(position / duration, 1) : 0;
   const liked = isLiked(currentTrack.id);
 
   return (
-    <Pressable onPress={() => navigation.navigate('Player')} style={styles.wrap}>
-      <View style={styles.card}>
+    <Pressable onPress={() => navigation.navigate('Player')} style={styles.wrap}
+      accessibilityRole="button" accessibilityLabel={`Now playing: ${currentTrack.title} by ${currentTrack.artist}. Opens the player`}>
+      <Animated.View {...pan.panHandlers} style={[styles.card, { transform: [{ translateX: x }] }]}>
         <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={styles.art} />
         <View style={styles.meta}>
           <Text numberOfLines={1} style={styles.title}>{currentTrack.title}</Text>
           <Text numberOfLines={1} style={styles.artist}>{currentTrack.artist}</Text>
         </View>
-        <Pressable hitSlop={8} onPress={() => toggleLike(currentTrack)} style={styles.btn}>
+        <Pressable hitSlop={8} onPress={() => { tap(); toggleLike(currentTrack); }} style={styles.btn}
+          accessibilityRole="button" accessibilityLabel={liked ? 'Unlike' : 'Like'}>
           <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.accent : '#fff'} />
         </Pressable>
-        <Pressable hitSlop={8} onPress={togglePlay} style={styles.btn}>
+        <Pressable hitSlop={8} onPress={() => { press(); togglePlay(); }} style={styles.btn}
+          accessibilityRole="button" accessibilityLabel={isPlaying ? 'Pause' : 'Play'}>
           {isBuffering && !isPlaying ? (
             <ActivityIndicator color="#fff" />
           ) : (
             <Ionicons name={isPlaying ? 'pause' : 'play'} size={26} color="#fff" />
           )}
         </Pressable>
-        <Pressable hitSlop={8} onPress={next} style={styles.btn}>
+        <Pressable hitSlop={8} onPress={() => { tap(); next(); }} style={styles.btn} accessibilityRole="button" accessibilityLabel="Next song">
           <Ionicons name="play-skip-forward" size={22} color="#fff" />
         </Pressable>
-      </View>
+      </Animated.View>
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${progress * 100}%` }]} />
       </View>
