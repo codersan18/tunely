@@ -51,7 +51,7 @@ export default function VideoFolderScreen({ route, navigation }) {
   const play = (i) => navigation.navigate('VideoPlayer', { folder, ids: list.map((v) => v.id), index: i });
 
   return (
-    <SafeAreaView edges={['top']} style={styles.screen}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <View style={styles.top}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel="Back">
           <Ionicons name="chevron-back" size={28} color={colors.text} />
@@ -65,7 +65,7 @@ export default function VideoFolderScreen({ route, navigation }) {
       <FlatList
         data={list}
         keyExtractor={(v) => v.id}
-        contentContainerStyle={{ paddingBottom: 140 }}
+        contentContainerStyle={{ paddingBottom: 24 }}
         ListEmptyComponent={<Text style={styles.note}>No videos here.</Text>}
         renderItem={({ item, index }) => (
           <Pressable onPress={() => play(index)} onLongPress={() => setOpen(item)}

@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, useWindowDimensions, Image, Animated, PanResponder, AccessibilityInfo } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, useWindowDimensions, Image, Animated, PanResponder, AccessibilityInfo, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, formatTime, alpha } from '../theme';
+import { colors, formatTime, alpha, mix } from '../theme';
 import { useArtwork } from '../utils/localCover';
 import { loadLyrics, lineAt } from '../utils/lyrics';
 import Cover from '../components/Cover';
+import { WEB_FRAME_WIDTH } from '../components/WebFrame';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import TrackOptions from '../components/TrackOptions';
@@ -37,20 +38,31 @@ function useArtLayout(hasNextPreview) {
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const usableHeight = height - insets.top - insets.bottom;
-  const usableWidth = width - insets.left - insets.right;
+  const frameWidth = Platform.OS === 'web' ? Math.min(width, WEB_FRAME_WIDTH) : width;
+  const usableWidth = frameWidth - insets.left - insets.right;
   const padding = usableWidth < 360 ? 16 : 24;
   const wide = width > height && usableWidth >= 640;
   const maxWidth = wide ? WIDE_MAX : MAX_ART + padding * 2;
   const contentWidth = Math.min(usableWidth, maxWidth) - padding * 2;
-  const wrapTools = !wide && contentWidth < 320;
   const gap = usableHeight < 680 ? 16 : 24;
-  // Leave room for playback, shortcuts and larger text before sizing the artwork.
-  const reserve = 292 + gap + (wrapTools ? 46 : 0) + (hasNextPreview ? 44 : 0)
-    + Math.max(0, fontScale - 1) * 88;
+  // Size the cover around the controls, then let short windows scroll naturally.
+  const reserve = 354 + gap + (hasNextPreview ? 44 : 0) + Math.max(0, fontScale - 1) * 100;
   const coverWidth = wide ? contentWidth - SIDE_MIN - WIDE_GAP : contentWidth;
-  const coverHeight = wide ? usableHeight - 80 : Math.max(144, usableHeight - reserve);
-  const size = Math.min(MAX_ART, coverWidth, coverHeight);
-  return { size, gap, wide, wrapTools, padding, maxWidth };
+  const coverHeight = wide ? usableHeight - 88 : Math.max(144, Math.min(usableHeight - reserve, usableHeight * 0.45));
+  const size = Math.max(1, Math.min(MAX_ART, coverWidth, coverHeight));
+  return { size, gap, wide, padding, maxWidth };
+}
+
+function PlayerShortcut({ icon, label, active, onPress }) {
+  const color = active ? colors.accent : colors.text;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
+      accessibilityState={active == null ? undefined : { selected: active }}
+      style={({ pressed }) => [styles.shortcut, active && styles.shortcutActive, pressed && styles.pressed]}>
+      <Ionicons name={icon} size={20} color={color} />
+      <Text style={[styles.shortcutLabel, { color }]}>{label}</Text>
+    </Pressable>
+  );
 }
 
 // Tap or drag anywhere on the bar to seek.
@@ -134,6 +146,7 @@ export default function PlayerScreen({ navigation }) {
   const [eqMenu, setEqMenu] = useState(false);
   const [fxMenu, setFxMenu] = useState(false);
   const [jamMenu, setJamMenu] = useState(false);
+  const [toolsMenu, setToolsMenu] = useState(false);
   const { jam } = useJam();
   // Long files (audiobooks, podcasts) keep their own speed; songs share the one in Settings.
   const shownSpeed = longTrack ? playSpeed : speed;
@@ -206,13 +219,13 @@ export default function PlayerScreen({ navigation }) {
   }
 
   const liked = isLiked(currentTrack.id);
-  const toolStyle = [styles.footerBtn, art.wrapTools && styles.footerBtnWrapped];
+  const sleepMinutes = sleepAt ? Math.max(1, Math.round((sleepAt - Date.now()) / 60000)) : null;
+  const openTool = (open) => { setToolsMenu(false); open(true); };
 
   return (
-    <LinearGradient colors={[colors.tint, colors.bg, colors.bg]} style={styles.screen}>
-      {/* The song's cover, blurred, tints the whole screen with its colors. */}
-      {!!cover && <Image source={{ uri: cover }} blurRadius={60} style={StyleSheet.absoluteFill} resizeMode="cover" />}
-      {!!cover && <LinearGradient colors={[alpha(colors.bg, 0.45), alpha(colors.bg, 0.8), colors.bg]} style={StyleSheet.absoluteFill} />}
+    <LinearGradient colors={[mix(colors.accentDark, colors.bg, 0.6), colors.bg, colors.bg]} locations={[0, 0.64, 1]} style={styles.screen}>
+      {!!cover && <Image source={{ uri: cover }} blurRadius={60} style={styles.backdropArt} resizeMode="cover" />}
+      {!!cover && <LinearGradient colors={[alpha(colors.bg, 0.1), colors.bg]} locations={[0.15, 0.7]} style={StyleSheet.absoluteFill} />}
       <SafeAreaView style={styles.inner}>
         {/* Scrolls only if the content still doesn't fit (e.g. very large system font size). */}
         <ScrollView
@@ -251,10 +264,10 @@ export default function PlayerScreen({ navigation }) {
           )}
         </View>
 
-        <View style={art.wide ? styles.wideSide : undefined}>
+        <View style={[styles.playback, art.wide && styles.wideSide]}>
         <View style={styles.infoRow}>
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={styles.title}>{currentTrack.title}</Text>
+            <Text numberOfLines={2} style={styles.title} accessibilityRole="header">{currentTrack.title}</Text>
             <Pressable onPress={() => openSongPage(navigation, currentTrack, 'artist')} disabled={!songPageId(currentTrack, 'artist')}
               accessibilityRole="link" accessibilityLabel={`Go to ${currentTrack.artist}`} hitSlop={6}>
               <Text numberOfLines={1} style={styles.artist}>{currentTrack.artist}</Text>
@@ -285,9 +298,9 @@ export default function PlayerScreen({ navigation }) {
           </Pressable>
           <Pressable onPress={() => { press(); togglePlay(); }} style={styles.playBtn} accessibilityRole="button" accessibilityLabel={isPlaying ? 'Pause' : 'Play'}>
             {isBuffering && !isPlaying ? (
-              <ActivityIndicator color={colors.bg} />
+              <ActivityIndicator color={colors.onAccent} />
             ) : (
-              <Ionicons name={isPlaying ? 'pause' : 'play'} size={36} color={colors.bg} style={!isPlaying && { marginLeft: 4 }} />
+              <Ionicons name={isPlaying ? 'pause' : 'play'} size={32} color={colors.onAccent} style={!isPlaying && { marginLeft: 3 }} />
             )}
           </Pressable>
           <Pressable onPress={() => { tap(); next(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Next song">
@@ -309,38 +322,11 @@ export default function PlayerScreen({ navigation }) {
           )}
         </View>
 
-        <View style={styles.footer}>
-          <Pressable onPress={() => setSleepMenu(true)} style={toolStyle} accessibilityRole="button" accessibilityLabel="Sleep timer">
-            <Ionicons name={sleepAt || sleepAfterTrack ? 'moon' : 'moon-outline'} size={22}
-              color={sleepAt || sleepAfterTrack ? colors.accent : colors.textMuted} />
-            {!!sleepAt && (
-              <Text style={styles.sleepText}>{Math.max(1, Math.round((sleepAt - Date.now()) / 60000))}m</Text>
-            )}
-          </Pressable>
-          <Pressable onPress={() => setShowLyrics((v) => !v)} style={toolStyle} accessibilityRole="button" accessibilityLabel="Lyrics" accessibilityState={{ selected: showLyrics }}>
-            <Ionicons name={showLyrics ? 'document-text' : 'document-text-outline'} size={22}
-              color={showLyrics ? colors.accent : lyrics ? colors.text : colors.textMuted} />
-          </Pressable>
-          <Pressable onPress={nextSpeed} style={toolStyle} accessibilityRole="button" accessibilityLabel={`Playback speed, ${shownSpeed} times`}>
-            <Text style={[styles.speedText, shownSpeed !== 1 && { color: colors.accent }]}>{`${shownSpeed}×`}</Text>
-          </Pressable>
-          {EQ_AVAILABLE && (
-            <Pressable onPress={() => setEqMenu(true)} style={toolStyle} accessibilityRole="button" accessibilityLabel="Equalizer">
-              <MaterialCommunityIcons name="equalizer" size={22} color={eqOn ? colors.accent : colors.textMuted} />
-            </Pressable>
-          )}
-          {EFFECTS_AVAILABLE && (
-            <Pressable onPress={() => setFxMenu(true)} style={toolStyle} accessibilityRole="button" accessibilityLabel="Sound effects">
-              <Ionicons name={effect && effect !== 'none' ? 'sparkles' : 'sparkles-outline'} size={21}
-                color={effect && effect !== 'none' ? colors.accent : colors.textMuted} />
-            </Pressable>
-          )}
-          <Pressable onPress={() => setJamMenu(true)} style={toolStyle} accessibilityRole="button" accessibilityLabel="Listen together">
-            <Ionicons name={jam ? 'people' : 'people-outline'} size={22} color={jam ? colors.accent : colors.textMuted} />
-          </Pressable>
-          <Pressable onPress={() => navigation.navigate('Queue')} style={toolStyle} accessibilityRole="button" accessibilityLabel="Queue">
-            <Ionicons name="list" size={24} color={colors.textMuted} />
-          </Pressable>
+        <View style={styles.shortcuts}>
+          <PlayerShortcut icon={showLyrics ? 'document-text' : 'document-text-outline'} label="Lyrics"
+            active={showLyrics} onPress={() => setShowLyrics((value) => !value)} />
+          <PlayerShortcut icon="list-outline" label="Queue" onPress={() => navigation.navigate('Queue')} />
+          <PlayerShortcut icon="options-outline" label="Tools" onPress={() => setToolsMenu(true)} />
         </View>
         {!!nextPick && (
           <Pressable onPress={() => navigation.navigate('Queue')} style={styles.smartPill} accessibilityRole="button">
@@ -355,6 +341,17 @@ export default function PlayerScreen({ navigation }) {
         </ScrollView>
       </SafeAreaView>
       {menu && <TrackOptions track={currentTrack} visible={menu} onClose={() => setMenu(false)} />}
+      <Sheet visible={toolsMenu} onClose={() => setToolsMenu(false)}>
+        <Text style={styles.fxTitle}>Playback tools</Text>
+        <ScrollView>
+          <SheetItem icon="moon-outline" label={sleepMinutes ? `Sleep timer · ${sleepMinutes} min` : sleepAfterTrack ? 'Sleep timer · End of track' : 'Sleep timer'}
+            onPress={() => openTool(setSleepMenu)} />
+          <SheetItem icon="speedometer-outline" label={`Playback speed · ${shownSpeed}×`} onPress={nextSpeed} />
+          {EQ_AVAILABLE && <SheetItem icon="stats-chart-outline" label={eqOn ? 'Equalizer · On' : 'Equalizer'} onPress={() => openTool(setEqMenu)} />}
+          {EFFECTS_AVAILABLE && <SheetItem icon="sparkles-outline" label="Sound effects" onPress={() => openTool(setFxMenu)} />}
+          <SheetItem icon="people-outline" label={jam ? 'Listen together · Active' : 'Listen together'} onPress={() => openTool(setJamMenu)} />
+        </ScrollView>
+      </Sheet>
       <SleepTimerSheet visible={sleepMenu} onClose={() => setSleepMenu(false)} />
       <JamSheet visible={jamMenu} onClose={() => setJamMenu(false)} />
       {EQ_AVAILABLE && <EqualizerSheet visible={eqMenu} onClose={() => setEqMenu(false)} />}
@@ -383,18 +380,20 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1 },
   content: { flexGrow: 1, paddingBottom: 16, width: '100%', alignSelf: 'center' },
-  playerBody: { flexGrow: 1, justifyContent: 'center', paddingTop: 12 },
+  playerBody: { paddingTop: 20 },
   wideRow: { flexDirection: 'row', alignItems: 'center', gap: WIDE_GAP },
-  wideSide: { flex: 1, minWidth: SIDE_MIN },
+  playback: { width: '100%', minWidth: 0 },
+  wideSide: { width: 'auto', flex: 1, minWidth: SIDE_MIN },
+  backdropArt: { ...StyleSheet.absoluteFillObject, opacity: 0.22 },
   artwork: { alignSelf: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   topMeta: { flex: 1, minWidth: 0, alignItems: 'center' },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   topLabel: { color: colors.textMuted, fontSize: 11, letterSpacing: 1 },
   topTitle: { color: colors.text, fontWeight: '700', fontSize: 13, marginTop: 2 },
-  art: { borderRadius: 8, backgroundColor: colors.surfaceHigh },
-  infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 18, gap: 12 },
-  title: { color: colors.text, fontSize: 22, fontWeight: '800' },
+  art: { borderRadius: 20, backgroundColor: colors.surfaceHigh },
+  infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 10, gap: 12 },
+  title: { color: colors.text, fontSize: 26, fontWeight: '800' },
   artist: { color: colors.textMuted, fontSize: 16, marginTop: 4 },
   listeners: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
   listenersText: { color: colors.textMuted, fontSize: 13 },
@@ -405,13 +404,13 @@ const styles = StyleSheet.create({
   times: { flexDirection: 'row', justifyContent: 'space-between' },
   time: { color: colors.textMuted, fontSize: 12 },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 },
-  playBtn: { width: 68, height: 68, borderRadius: 34, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
-  footerBtn: { flexGrow: 1, flexBasis: 44, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  footerBtnWrapped: { flexBasis: '25%', flexGrow: 0 },
-  sleepText: { position: 'absolute', bottom: 0, color: colors.accent, fontSize: 11, fontWeight: '700' },
-  speedText: { color: colors.textMuted, fontSize: 14, fontWeight: '800' },
-  footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 16, paddingTop: 6,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: alpha(colors.text, 0.22) },
+  playBtn: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  shortcuts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },
+  shortcut: { flexBasis: 76, flexGrow: 1, minHeight: 56, padding: 8, alignItems: 'center', justifyContent: 'center',
+    gap: 4, borderRadius: 14, backgroundColor: colors.surface },
+  shortcutActive: { backgroundColor: colors.accentSoft },
+  shortcutLabel: { fontSize: 12, fontWeight: '700', textAlign: 'center' },
+  pressed: { opacity: 0.72 },
   smartPill: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, paddingHorizontal: 12, minHeight: 40,
     borderRadius: 14, backgroundColor: colors.accentSoft },
   lyricsBox: { borderRadius: 8, backgroundColor: alpha(colors.surfaceHigh, 0.6), overflow: 'hidden', paddingHorizontal: 18 },

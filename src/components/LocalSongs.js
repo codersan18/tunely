@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
   chip: { borderRadius: 16, borderWidth: 1, borderColor: colors.textDim, paddingHorizontal: 14, paddingVertical: 6 },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.text, fontWeight: '600', fontSize: 13 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 8 },
   searchRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 10, backgroundColor: colors.surfaceHigh, paddingHorizontal: 12, marginTop: 4 },
   pillBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, borderRadius: 18, backgroundColor: colors.surfaceHigh, paddingHorizontal: 12, paddingVertical: 8 },

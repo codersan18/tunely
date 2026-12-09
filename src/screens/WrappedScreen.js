@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, Share, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, Share, useWindowDimensions, Platform } from 'react-native';
 import { shareViewAsImage } from '../utils/shareImage';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import Cover from '../components/Cover';
+import { WEB_FRAME_WIDTH } from '../components/WebFrame';
 import { getWrapped, wrappedYears } from '../utils/stats';
 import { usePlayer } from '../context/PlayerContext';
 import { useLocalMusic } from '../context/LocalMusicContext';
@@ -26,7 +27,11 @@ const CARDS = [
 const num = (n) => n.toLocaleString('en-US');
 
 export default function WrappedScreen({ route, navigation }) {
-  const { width } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
+  const { left, right } = useSafeAreaInsets();
+  const frameWidth = Platform.OS === 'web' ? Math.min(windowWidth, WEB_FRAME_WIDTH) : windowWidth;
+  const width = Math.max(1, frameWidth - left - right);
+  const pageLeft = left + (windowWidth - frameWidth) / 2;
   const [year, setYear] = useState(route.params?.year || new Date().getFullYear());
   const [years, setYears] = useState([]);
   const [result, setResult] = useState(null); // { year, w }
@@ -228,7 +233,7 @@ export default function WrappedScreen({ route, navigation }) {
             {cards.map((c, i) => (
               <Pressable key={c.key} style={{ width }} onPress={(e) => {
                 // Tap the right side for the next card, the left side for the previous one.
-                if (e.nativeEvent.pageX > width / 3) { if (i < cards.length - 1) go(i + 1); } else if (i > 0) go(i - 1);
+                if (e.nativeEvent.pageX - pageLeft > width / 3) { if (i < cards.length - 1) go(i + 1); } else if (i > 0) go(i - 1);
               }}>
                 <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{c}</ScrollView>
               </Pressable>

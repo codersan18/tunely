@@ -90,9 +90,10 @@ function Tabs({ navigation }) {
       )}
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.text,
+        tabBarAccessibilityLabel: route.name === 'Library' ? 'Your Library' : route.name,
+        tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: alpha(colors.bg, 0.97), borderTopWidth: 0 },
+        tabBarStyle: { backgroundColor: alpha(colors.bg, 0.97), borderTopColor: colors.surfaceHigh },
         tabBarIcon: ({ focused, color, size }) => (
           <Ionicons name={focused ? icons[route.name] : `${icons[route.name]}-outline`} size={size} color={color} />
         ),

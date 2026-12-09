@@ -121,11 +121,11 @@ export default function QueueScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
+        <Pressable onPress={() => navigation.goBack()} style={styles.topAction} accessibilityRole="button" accessibilityLabel="Close queue">
           <Ionicons name="chevron-down" size={28} color={colors.text} />
         </Pressable>
         <Text style={styles.heading}>Queue</Text>
-        <Pressable onPress={() => setNaming(true)} hitSlop={10} disabled={!currentTrack} accessibilityLabel="Save the queue as a playlist">
+        <Pressable onPress={() => setNaming(true)} style={styles.topAction} disabled={!currentTrack} accessibilityRole="button" accessibilityLabel="Save the queue as a playlist">
           <Text style={[styles.save, !currentTrack && { opacity: 0.4 }]}>Save</Text>
         </Pressable>
       </View>
@@ -140,8 +140,8 @@ export default function QueueScreen({ navigation }) {
             <Text style={styles.section}>Now playing</Text>
             {currentTrack ? <Row track={currentTrack} active /> : <Text style={styles.empty}>Nothing playing</Text>}
             <View style={styles.nextHead}>
-              <Text style={styles.section}>Next up{smartShuffle ? ' (smart shuffle)' : shuffle ? ' (shuffle on)' : ''}</Text>
-              <View style={{ flexDirection: 'row', gap: 18 }}>
+              <Text style={styles.nextTitle}>Next up</Text>
+              <View style={styles.nextActions}>
                 {repeats.length > 0 && (
                   <Pressable onPress={removeRepeats} hitSlop={8} accessibilityLabel="Remove songs that are in the queue twice">
                     <Text style={styles.clear}>Remove repeats ({repeats.length})</Text>
@@ -202,10 +202,13 @@ export default function QueueScreen({ navigation }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 },
+  topAction: { minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   heading: { color: colors.text, fontSize: 16, fontWeight: '800' },
   save: { color: colors.accent, fontSize: 15, fontWeight: '800' },
   section: { color: colors.text, fontSize: 17, fontWeight: '800', marginTop: 16, marginBottom: 8 },
-  nextHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  nextHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 12, marginTop: 12 },
+  nextTitle: { color: colors.text, fontSize: 18, fontWeight: '800', paddingVertical: 8 },
+  nextActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, alignItems: 'center' },
   clear: { color: colors.textMuted, fontWeight: '700', marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, backgroundColor: colors.bg },
   rowTools: { flexDirection: 'row', alignItems: 'center', gap: 14 },

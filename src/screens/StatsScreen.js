@@ -74,7 +74,7 @@ export default function StatsScreen({ navigation }) {
   const year = new Date().getFullYear();
 
   return (
-    <SafeAreaView edges={['top']} style={styles.screen}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <View style={styles.top}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
           <Ionicons name="chevron-back" size={28} color={colors.text} />
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 },
   h1: { color: colors.text, fontSize: 22, fontWeight: '800' },
   body: { paddingHorizontal: 16, paddingBottom: 40 },
-  chips: { flexDirection: 'row', gap: 8, paddingVertical: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 12 },
   chip: { borderRadius: 16, borderWidth: 1, borderColor: colors.textDim, paddingHorizontal: 14, paddingVertical: 6 },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.text, fontWeight: '600', fontSize: 13 },
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   hero: { borderRadius: 16, padding: 20 },
   heroBig: { color: '#fff', fontSize: 44, fontWeight: '900' },
   heroUnit: { color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: '600' },
-  heroRow: { flexDirection: 'row', gap: 40, marginTop: 20 },
+  heroRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, rowGap: 12, marginTop: 20 },
   heroNum: { color: '#fff', fontSize: 22, fontWeight: '800' },
   heroLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 12 },
   h2: { color: colors.text, fontSize: 19, fontWeight: '800', marginTop: 28, marginBottom: 8 },

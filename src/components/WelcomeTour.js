@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -60,13 +61,16 @@ export default function WelcomeTour({ ready = true }) {
   const needsAccess = LOCAL_SUPPORTED && (local.status === 'needs-permission' || local.status === 'denied');
 
   const pageView = (i, children) => (
-    <View key={i} style={[styles.page, { width }]}>{children}</View>
+    <ScrollView key={i} style={{ width }} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
+      {children}
+    </ScrollView>
   );
 
   return (
     <Modal visible animationType="fade" onRequestClose={() => finish(false)} statusBarTranslucent>
       <LinearGradient colors={[colors.accentDark, colors.bg]} locations={[0, 0.6]} style={{ flex: 1 }}>
-        <Pressable onPress={() => finish(false)} style={styles.skip} hitSlop={12} accessibilityRole="button">
+        <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1 }}>
+        <Pressable onPress={() => finish(false)} style={styles.skip} accessibilityRole="button">
           <Text style={styles.skipText}>Skip</Text>
         </Pressable>
         <ScrollView ref={scroller} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
@@ -141,15 +145,16 @@ export default function WelcomeTour({ ready = true }) {
             </Pressable>
           )}
         </View>
+        </SafeAreaView>
       </LinearGradient>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  skip: { position: 'absolute', top: 48, right: 20, zIndex: 2 },
+  skip: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 20 },
   skipText: { color: colors.textMuted, fontWeight: '700', fontSize: 15 },
-  page: { flex: 1, justifyContent: 'center', paddingHorizontal: 28, gap: 14 },
+  page: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', padding: 24, gap: 14 },
   big: { fontSize: 64, textAlign: 'center' },
   h1: { color: colors.text, fontSize: 28, fontWeight: '900', textAlign: 'center' },
   p: { color: colors.textMuted, fontSize: 16, textAlign: 'center', lineHeight: 23 },
@@ -165,7 +170,7 @@ const styles = StyleSheet.create({
   tip: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderRadius: 14, padding: 14 },
   tipText: { flex: 1, color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   tipTitle: { color: colors.text, fontWeight: '800' },
-  bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 28, paddingBottom: 40, minHeight: 100 },
+  bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 28, paddingVertical: 12, minHeight: 80 },
   dots: { flexDirection: 'row', gap: 8 },
   pageDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.surfaceHigh },
   pageDotOn: { width: 24, backgroundColor: colors.accent },

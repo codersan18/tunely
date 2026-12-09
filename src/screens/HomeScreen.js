@@ -40,6 +40,15 @@ export default function HomeScreen({ navigation }) {
       <Text style={styles.h1} numberOfLines={2}>
         {greeting()}{name ? ' ' : ''}{!!name && <Text style={styles.name}>{name}</Text>}
       </Text>
+      <View style={styles.toggle} accessibilityRole="tablist">
+        {MODES.map(([m, label, icon]) => (
+          <Pressable key={m} onPress={() => switchTo(m)} style={[styles.toggleItem, mode === m && styles.toggleOn]}
+            accessibilityRole="tab" accessibilityState={{ selected: mode === m }}>
+            <Ionicons name={icon} size={16} color={mode === m ? colors.onAccent : colors.textMuted} />
+            <Text style={[styles.toggleText, mode === m && { color: colors.onAccent }]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
       {wrapped && (
         <Pressable onPress={() => navigation.navigate('Wrapped', { year })} accessibilityRole="button" accessibilityLabel={`Your ${year} Wrapped`}
           style={({ pressed }) => [{ marginTop: 12 }, pressed && { opacity: 0.8 }]}>
@@ -57,28 +66,19 @@ export default function HomeScreen({ navigation }) {
       {mode === 'audio' && <WeekCard />}
       {mode === 'audio' && <ContinueListening />}
       {mode === 'audio' && <OnThisDay />}
-      <View style={styles.toggle} accessibilityRole="tablist">
-        {MODES.map(([m, label, icon]) => (
-          <Pressable key={m} onPress={() => switchTo(m)} style={[styles.toggleItem, mode === m && styles.toggleOn]}
-            accessibilityRole="tab" accessibilityState={{ selected: mode === m }}>
-            <Ionicons name={icon} size={15} color={mode === m ? colors.onAccent : colors.text} />
-            <Text style={[styles.toggleText, mode === m && { color: colors.onAccent }]}>{label}</Text>
-          </Pressable>
-        ))}
-      </View>
     </View>
   );
 
   return (
     <LinearGradient colors={[colors.tint, colors.bg]} locations={[0, 0.35]} style={{ flex: 1 }}>
-      <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
         {mode === 'videos' ? (
-          <ScrollView contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
             {header}
             <VideosHome navigation={navigation} />
           </ScrollView>
         ) : (
-          <LocalSongs navigation={navigation} header={header} contentStyle={{ paddingBottom: 140 }} />
+          <LocalSongs navigation={navigation} header={header} />
         )}
       </SafeAreaView>
     </LinearGradient>
@@ -87,10 +87,11 @@ export default function HomeScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
-  h1: { color: colors.text, fontSize: 24, fontWeight: '800' },
+  h1: { color: colors.text, fontSize: 26, fontWeight: '800' },
   name: { color: colors.accent },
-  toggle: { flexDirection: 'row', alignSelf: 'flex-start', marginTop: 12, backgroundColor: colors.surfaceHigh, borderRadius: 20, padding: 3 },
-  toggleItem: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 7, borderRadius: 17 },
+  toggle: { flexDirection: 'row', marginTop: 14, backgroundColor: colors.surfaceHigh, borderRadius: 16, padding: 4, gap: 4 },
+  toggleItem: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6,
+    minHeight: 44, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12 },
   toggleOn: { backgroundColor: colors.accent },
   wrapped: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14 },
   wrappedTitle: { color: '#fff', fontSize: 17, fontWeight: '900' },

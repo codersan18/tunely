@@ -169,17 +169,17 @@ export default function LibraryScreen({ navigation }) {
   );
 
   return (
-    <SafeAreaView edges={['top']} style={styles.screen}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <View style={styles.top}>
-        <Text style={styles.h1}>Your Library</Text>
+        <Text style={styles.h1} accessibilityRole="header">Your Library</Text>
         <View style={styles.topIcons}>
-          <Pressable onPress={() => navigation.navigate('Stats')} hitSlop={10} accessibilityLabel="Your VibeRoom">
+          <Pressable onPress={() => navigation.navigate('Stats')} style={styles.topButton} accessibilityRole="button" accessibilityLabel="Your VibeRoom">
             <Ionicons name="stats-chart-outline" size={21} color={colors.textMuted} />
           </Pressable>
-          <Pressable onPress={() => navigation.navigate('Settings')} hitSlop={10} accessibilityLabel="Settings">
+          <Pressable onPress={() => navigation.navigate('Settings')} style={styles.topButton} accessibilityRole="button" accessibilityLabel="Settings">
             <Ionicons name="settings-outline" size={22} color={colors.textMuted} />
           </Pressable>
-          <Pressable onPress={() => setNaming(true)} hitSlop={10} accessibilityLabel="Create playlist">
+          <Pressable onPress={() => setNaming(true)} style={styles.topButton} accessibilityRole="button" accessibilityLabel="Create playlist">
             <Ionicons name="add" size={30} color={colors.text} />
           </Pressable>
         </View>
@@ -202,13 +202,14 @@ export default function LibraryScreen({ navigation }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12 },
-  topIcons: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  h1: { color: colors.text, fontSize: 24, fontWeight: '800' },
+  topIcons: { flexDirection: 'row', alignItems: 'center' },
+  topButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  h1: { flex: 1, minWidth: 0, color: colors.text, fontSize: 26, fontWeight: '800' },
   list: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 },
   group: { color: colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', marginTop: 14, marginBottom: 4 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   createRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  art: { width: 64, height: 64, borderRadius: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceHigh },
+  art: { width: 56, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceHigh },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
   meta: { flex: 1 },
   title: { color: colors.text, fontSize: 15, fontWeight: '600' },

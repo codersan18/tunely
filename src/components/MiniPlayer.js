@@ -35,19 +35,21 @@ export default function MiniPlayer() {
   const liked = isLiked(currentTrack.id);
 
   return (
-    <Pressable onPress={() => navigation.navigate('Player')} style={styles.wrap}
-      accessibilityRole="button" accessibilityLabel={`Now playing: ${currentTrack.title} by ${currentTrack.artist}. Opens the player`}>
+    <View style={styles.wrap}>
       <Animated.View {...pan.panHandlers} style={[styles.card, { transform: [{ translateX: x }] }]}>
-        <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={styles.art} />
-        <View style={styles.meta}>
-          <Text numberOfLines={1} style={styles.title}>{currentTrack.title}</Text>
-          <Text numberOfLines={1} style={styles.artist}>{currentTrack.artist}</Text>
-        </View>
-        <Pressable hitSlop={8} onPress={() => { tap(); toggleLike(currentTrack); }} style={styles.btn}
+        <Pressable onPress={() => navigation.navigate('Player')} style={styles.open}
+          accessibilityRole="button" accessibilityLabel={`Open player: ${currentTrack.title} by ${currentTrack.artist}`}>
+          <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={styles.art} />
+          <View style={styles.meta}>
+            <Text numberOfLines={1} style={styles.title}>{currentTrack.title}</Text>
+            <Text numberOfLines={1} style={styles.artist}>{currentTrack.artist}</Text>
+          </View>
+        </Pressable>
+        <Pressable onPress={() => { tap(); toggleLike(currentTrack); }} style={styles.btn}
           accessibilityRole="button" accessibilityLabel={liked ? 'Unlike' : 'Like'}>
           <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.accent : '#fff'} />
         </Pressable>
-        <Pressable hitSlop={8} onPress={() => { press(); togglePlay(); }} style={styles.btn}
+        <Pressable onPress={() => { press(); togglePlay(); }} style={styles.btn}
           accessibilityRole="button" accessibilityLabel={isPlaying ? 'Pause' : 'Play'}>
           {isBuffering && !isPlaying ? (
             <ActivityIndicator color="#fff" />
@@ -55,25 +57,26 @@ export default function MiniPlayer() {
             <Ionicons name={isPlaying ? 'pause' : 'play'} size={26} color="#fff" />
           )}
         </Pressable>
-        <Pressable hitSlop={8} onPress={() => { tap(); next(); }} style={styles.btn} accessibilityRole="button" accessibilityLabel="Next song">
+        <Pressable onPress={() => { tap(); next(); }} style={styles.btn} accessibilityRole="button" accessibilityLabel="Next song">
           <Ionicons name="play-skip-forward" size={22} color="#fff" />
         </Pressable>
       </Animated.View>
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${progress * 100}%` }]} />
       </View>
-    </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginHorizontal: 8, marginBottom: 6, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.accentDark },
-  card: { flexDirection: 'row', alignItems: 'center', padding: 8, gap: 10 },
-  art: { width: 42, height: 42, borderRadius: 4 },
-  meta: { flex: 1 },
+  wrap: { marginHorizontal: 12, marginBottom: 4, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.accentDark },
+  card: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 4 },
+  open: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: 2, gap: 10 },
+  art: { width: 40, height: 40, borderRadius: 8 },
+  meta: { flex: 1, minWidth: 0 },
   title: { color: '#fff', fontWeight: '700', fontSize: 14 },
   artist: { color: 'rgba(255,255,255,0.75)', fontSize: 12, marginTop: 2 },
-  btn: { paddingHorizontal: 6 },
+  btn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   track: { height: 2, backgroundColor: 'rgba(255,255,255,0.25)', marginHorizontal: 8 },
   fill: { height: 2, backgroundColor: '#fff' },
 });

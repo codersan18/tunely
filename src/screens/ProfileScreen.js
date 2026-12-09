@@ -58,9 +58,9 @@ export default function ProfileScreen({ navigation }) {
 
   return (
     <LinearGradient colors={[colors.tint, colors.bg]} locations={[0, 0.45]} style={{ flex: 1 }}>
-      <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.body}>
-          <Text style={styles.h1}>Profile</Text>
+          <Text style={styles.h1} accessibilityRole="header">Profile</Text>
 
           <View style={styles.card}>
             <ProfileAvatar avatar={profile?.avatar} size={96} photo={user?.image} name={profile?.name || ''} />
@@ -125,8 +125,8 @@ export default function ProfileScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  body: { padding: 16, paddingBottom: 140, gap: 16 },
-  h1: { color: colors.text, fontSize: 26, fontWeight: '800', marginTop: 8 },
+  body: { padding: 16, paddingBottom: 24, gap: 16 },
+  h1: { color: colors.text, fontSize: 26, fontWeight: '800', marginTop: -4 },
   card: { backgroundColor: colors.surface, borderRadius: 16, padding: 20, alignItems: 'center' },
   name: { color: colors.text, fontSize: 22, fontWeight: '800', marginTop: 12, maxWidth: '100%' },
   actions: { flexDirection: 'row', gap: 10, marginTop: 14, flexWrap: 'wrap', justifyContent: 'center' },

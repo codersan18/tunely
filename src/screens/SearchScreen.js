@@ -60,22 +60,22 @@ export default function SearchScreen({ navigation }) {
   const open = (kind, name) => navigation.navigate('Playlist', { playlistId: `device:${kind}:${name}` });
 
   return (
-    <SafeAreaView edges={['top']} style={styles.screen}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <Text style={styles.h1}>Search</Text>
       <View style={styles.inputWrap}>
-        <Ionicons name="search" size={20} color="#222" />
+        <Ionicons name="search" size={20} color={colors.textMuted} />
         <TextInput
           value={query}
           onChangeText={setQuery}
           placeholder="Songs, artists, albums, folders or videos"
-          placeholderTextColor="#555"
+          placeholderTextColor={colors.textDim}
           style={styles.input}
           returnKeyType="search"
           autoCorrect={false}
         />
         {!!query && (
           <Pressable onPress={() => setQuery('')} hitSlop={10}>
-            <Ionicons name="close" size={20} color="#222" />
+            <Ionicons name="close" size={20} color={colors.textMuted} />
           </Pressable>
         )}
       </View>
@@ -131,8 +131,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   h1: { color: colors.text, fontSize: 26, fontWeight: '800', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 },
   h2: { color: colors.text, fontSize: 17, fontWeight: '700', marginTop: 8, marginBottom: 8 },
-  inputWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', marginHorizontal: 16, borderRadius: 6, paddingHorizontal: 12, gap: 8, height: 46 },
-  input: { flex: 1, fontSize: 15, color: '#111' },
+  inputWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceHigh, marginHorizontal: 16, borderRadius: 12, paddingHorizontal: 12, gap: 8, minHeight: 48 },
+  input: { flex: 1, minWidth: 0, minHeight: 48, fontSize: 15, color: colors.text },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   itemTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
   itemSub: { color: colors.textMuted, fontSize: 13, marginTop: 3 },

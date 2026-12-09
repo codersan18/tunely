@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 48, gap: 12 },
   preview: { aspectRatio: 16 / 9, backgroundColor: '#000', borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   playBadge: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
-  modes: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
+  modes: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
   mode: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: colors.surfaceHigh },
   modeOn: { backgroundColor: colors.accent },
   modeText: { color: colors.text, fontWeight: '700', fontSize: 14 },

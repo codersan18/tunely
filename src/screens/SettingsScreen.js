@@ -93,13 +93,12 @@ function WakeUp() {
     <>
       <SwitchRow title="Wake up to music" sub="Every day at this time, your music starts quietly and gets louder over 3 minutes."
         value={!!a.on} onChange={(v) => change({ on: v })} />
+      <Text style={styles.time}>{alarmLabel(a.h, a.m)}</Text>
       <View style={styles.timeRow}>
-        {[[-60, '−1 h'], [-5, '−5 m']].map(([d, l]) => (
-          <Pressable key={l} onPress={() => step(d)} style={styles.chip}><Text style={styles.chipText}>{l}</Text></Pressable>
-        ))}
-        <Text style={styles.time}>{alarmLabel(a.h, a.m)}</Text>
-        {[[5, '+5 m'], [60, '+1 h']].map(([d, l]) => (
-          <Pressable key={l} onPress={() => step(d)} style={styles.chip}><Text style={styles.chipText}>{l}</Text></Pressable>
+        {[[-60, '−1 h'], [-5, '−5 m'], [5, '+5 m'], [60, '+1 h']].map(([d, l]) => (
+          <Pressable key={l} onPress={() => step(d)} style={[styles.chip, styles.timeStep]} accessibilityRole="button">
+            <Text style={styles.chipText}>{l}</Text>
+          </Pressable>
         ))}
       </View>
       <Chips options={sources.map((x) => x[0])} value={a.source} label={(k) => sources.find((x) => x[0] === k)?.[1] || k}
@@ -521,8 +520,9 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 12 },
   rowTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
   rowSub: { color: colors.textMuted, fontSize: 13, marginTop: 4, lineHeight: 18 },
-  timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10 },
-  time: { color: colors.text, fontSize: 22, fontWeight: '900', minWidth: 110, textAlign: 'center' },
+  timeRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 8 },
+  timeStep: { minWidth: 52, minHeight: 44, paddingHorizontal: 10, justifyContent: 'center', alignItems: 'center' },
+  time: { color: colors.text, fontSize: 26, fontWeight: '800', textAlign: 'center', marginTop: 12, fontVariant: ['tabular-nums'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   chip: { borderRadius: 16, borderWidth: 1, borderColor: colors.textDim, paddingHorizontal: 14, paddingVertical: 6 },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
