@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, Switch } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, Switch, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
@@ -415,9 +415,11 @@ export default function SettingsScreen({ navigation }) {
             />
           </View>
 
-          <SwitchRow style={{ marginTop: 18 }} title="Lyrics on the lock screen"
-            sub="For songs with timed lyrics, the line being sung shows on the lock screen, in the notification and in the car."
-            value={!!lockLyrics} onChange={(v) => set({ lockLyrics: v })} />
+          {Platform.OS !== 'web' && (
+            <SwitchRow style={{ marginTop: 18 }} title="Lyrics on the lock screen"
+              sub="For songs with timed lyrics, the line being sung shows on the lock screen, in the notification and in the car."
+              value={!!lockLyrics} onChange={(v) => set({ lockLyrics: v })} />
+          )}
 
           {VISUALIZER_SUPPORTED && (
             <SwitchRow style={{ marginTop: 18 }} title="Music visualizer"

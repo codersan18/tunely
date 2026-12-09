@@ -40,7 +40,7 @@ registerServiceWorker(); // web only; does nothing on the phone
 
 // Signing in is optional. Everything below is keyed by the account (or 'guest'), so signing in
 // or switching accounts starts everything fresh.
-function Gate() {
+function Gate({ openingDone }) {
   const { status, user, googleBusy } = useAuth();
   if (status === 'forwarding') {
     return (
@@ -59,14 +59,14 @@ function Gate() {
   if (status !== 'signed-in' && googleBusy) return <SignInScreen />;
   return (
     <ProfilesProvider key={user?.id || 'guest'}>
-      <ProfileGate />
+      <ProfileGate openingDone={openingDone} />
     </ProfilesProvider>
   );
 }
 
 // Like Netflix: "Who's listening?" first when the account has more than one profile. Everything
 // below is keyed by the profile, so switching profiles starts its own library, stats and queue.
-function ProfileGate() {
+function ProfileGate({ openingDone }) {
   const { user, justSignedIn } = useAuth();
   const { profile, autoPicking } = useProfiles();
   if (!profile && autoPicking) return <LoadingScreen message={justSignedIn ? 'Signing you in…' : ''} />; // one profile: going straight in
@@ -90,7 +90,7 @@ function ProfileGate() {
               <AlarmHandler />
               <SleepDetector />
               <CarVoice />
-              <WelcomeTour />
+              <WelcomeTour ready={openingDone} />
               <LockScreenLyrics />
               </JamProvider>
               </SelectionProvider>
@@ -127,7 +127,7 @@ export default function App() {
     <SafeAreaProvider>
       <WebFrame>
         <AuthProvider>
-          <Gate />
+          <Gate openingDone={opening === false} />
         </AuthProvider>
         <StatusBar style={isLight ? 'dark' : 'light'} />
         {/* The app loads underneath while the opening screen plays. */}

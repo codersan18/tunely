@@ -19,7 +19,8 @@ const TIPS = [
 ];
 
 // The first time VibeRoom opens: allow music, pick colours, a few tips. Shown once.
-export default function WelcomeTour() {
+// `ready`: the opening screen has gone, so the two never show on top of each other.
+export default function WelcomeTour({ ready = true }) {
   const { width } = useWindowDimensions();
   const [show, setShow] = useState(false);
   const [page, setPage] = useState(0);
@@ -30,12 +31,13 @@ export default function WelcomeTour() {
   const [wall] = useState(() => wallpaperColors());
 
   useEffect(() => {
+    if (!ready) return undefined;
     let alive = true;
     const t = setTimeout(() => {
       AsyncStorage.getItem(KEY).then((v) => { if (alive && !v) setShow(true); }).catch(() => {});
-    }, 1500);
+    }, 400);
     return () => { alive = false; clearTimeout(t); };
-  }, []);
+  }, [ready]);
 
   const pages = 4;
   const go = (i) => { setPage(i); scroller.current?.scrollTo({ x: i * width, animated: true }); };

@@ -31,11 +31,15 @@ export default function UpdatesSheet({ visible, onClose }) {
     <Sheet visible={visible} onClose={onClose}>
       <ScrollView contentContainerStyle={styles.box}>
         <Text style={styles.title}>App updates</Text>
-        <Text style={styles.small}>
-          {`This version: ${day(me.builtAt)}${me.fromUpdate ? ' (with the latest small update)' : ''}`}
-        </Text>
+        {!android ? (
+          <Text style={styles.text}>This is the website: it&apos;s always the newest version. Reload the page to get the latest changes.</Text>
+        ) : (
+          <Text style={styles.small}>
+            {`This version: ${day(me.builtAt)}${me.fromUpdate ? ' (with the latest small update)' : ''}`}
+          </Text>
+        )}
 
-        <View style={styles.card}>
+        {android && (<View style={styles.card}>
           <Text style={styles.h2}>Small updates</Text>
           <Text style={styles.text}>New features and fixes arrive by themselves when VibeRoom opens. Get one right now:</Text>
           <Pressable onPress={checkOta} disabled={ota === 'checking' || ota === 'restarting'} style={[styles.btn, styles.ghost]} accessibilityRole="button">
@@ -45,7 +49,7 @@ export default function UpdatesSheet({ visible, onClose }) {
           {ota === 'restarting' && <Text style={styles.ok}>Installing… VibeRoom restarts in a moment.</Text>}
           {ota === 'unsupported' && <Text style={styles.text}>Updates aren&apos;t available in this version (website or development).</Text>}
           {ota === 'error' && <Text style={styles.warn}>Couldn&apos;t check. Check your internet and try again.</Text>}
-        </View>
+        </View>)}
 
         {android && (
           <View style={styles.card}>
