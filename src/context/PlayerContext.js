@@ -12,7 +12,8 @@ import { isLocalCover, lockScreenCover } from '../utils/localCover';
 import { addListen } from '../utils/stats';
 import { scoped } from '../utils/profileScope';
 import { getDeviceId } from '../utils/device';
-import { reportPlay } from '../api/catalog';
+import { reportPlay, reportKeyPlay } from '../api/catalog';
+import { songKey } from '../utils/songKey';
 import { PLAYLIST_OPTIONS, applyEq, applyLevel, applyDataSaver, onPlayerStatus } from '../utils/playerExtras';
 import { savedPosition, savePosition } from '../utils/longAudio';
 import { toast } from '../utils/platform';
@@ -460,7 +461,10 @@ export function PlayerProvider({ children }) {
     if (!l.counted && l.total >= needed) {
       l.counted = true;
       addListen(l.track, 0, true);
+      // Listener counts: library songs by their ID, phone songs by a scrambled title + artist code.
+      const key = songKey(l.track);
       if (l.track.songId) getDeviceId().then((d) => reportPlay(l.track.songId, d)).catch(() => {});
+      else if (key) getDeviceId().then((d) => reportKeyPlay(key, d)).catch(() => {});
     }
     if (l.seconds >= 60) flushListen();
     if (Date.now() - l.saved > 15000) { l.saved = Date.now(); saveResume(); savePosition(l.track, time, status.duration); }

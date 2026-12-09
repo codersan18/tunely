@@ -15,6 +15,8 @@ in the Neon project **tunely** (`round-pond-23269926`, branch `main` = `br-polis
 | POST | `/plays` | anyone | count a play `{ songId, device }` (once per device + song per 10 min) |
 | GET | `/popular?days=7&limit=20` | anyone | most played songs lately `[{ id, plays }]` |
 | GET | `/listeners` | anyone | listeners per song (different devices that ever played it) `[{ id, listeners }]` |
+| POST | `/plays` (phone song) | anyone | `{ songKey, device }`: songKey = first 32 hex of SHA-256 of `vr1\|title\|artist` (lower-cased, trimmed, spaces collapsed), made on the phone |
+| POST | `/listeners` | anyone | `{ keys: [songKey] }` (up to 500) → `{ keys: { [songKey]: listeners } }` |
 | POST | `/requests` | anyone | ask for a song `{ device, title, artist?, note? }` (5 a day per device) |
 | GET | `/drive/folder?id=&rk=` | anyone | list a Google Drive folder shared as "Anyone with the link" (subfolders + audio files) |
 | POST | `/admin/verify` | admin | check the password |
@@ -103,6 +105,16 @@ CREATE TABLE plays (
 CREATE INDEX plays_recent ON plays (played_at, song_id);
 CREATE INDEX plays_device_song ON plays (device, song_id, played_at DESC);
 CREATE INDEX plays_song_device ON plays (song_id, device);
+
+-- Plays of songs saved on phones, by a hash of title + artist (the name never reaches the server)
+CREATE TABLE key_plays (
+  id bigserial PRIMARY KEY,
+  song_key text NOT NULL,                     -- 32 hex characters, see POST /plays
+  device text NOT NULL,
+  played_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX key_plays_key_device ON key_plays (song_key, device);
+CREATE INDEX key_plays_device_key ON key_plays (device, song_key, played_at DESC);
 
 CREATE TABLE song_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

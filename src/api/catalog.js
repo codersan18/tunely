@@ -53,6 +53,18 @@ export function reportPlay(songId, device) {
   return request('/plays', { method: 'POST', body: { songId, device } });
 }
 
+// Count one play of a song saved on the phone, by its scrambled title + artist code
+// (utils/songKey.js): the name itself never leaves the phone. Same 10-minute rule.
+export function reportKeyPlay(songKey, device) {
+  return request('/plays', { method: 'POST', body: { songKey, device } });
+}
+
+// Listeners of phone songs, by code (up to 500 at a time): { [songKey]: listeners }.
+export async function fetchKeyListeners(keys, signal) {
+  const { keys: counts } = await request('/listeners', { method: 'POST', body: { keys }, signal });
+  return counts || {};
+}
+
 // Most played library songs lately: [{ id: '<server song id>', plays }].
 export async function fetchPopular(signal) {
   const { songs } = await request('/popular?days=7&limit=20', { signal });

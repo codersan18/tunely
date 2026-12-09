@@ -3,8 +3,11 @@
 // Public:
 //   GET    /songs                 -> every song, newest first
 //   POST   /plays                 -> count a play { songId, device } (once per device + song per 10 min)
+//                                    or of a phone song { songKey, device }: songKey is 32 hex characters,
+//                                    a hash of its title + artist made on the phone (the name never arrives)
 //   GET    /popular?days=&limit=  -> most played songs lately [{ id, plays }]
 //   GET    /listeners             -> how many people (devices) ever played each song [{ id, listeners }]
+//   POST   /listeners             -> { keys: [songKey, ...] } (up to 500) -> { keys: { [songKey]: listeners } }
 //   POST   /requests              -> a listener asks for a song { device, title, artist?, note? }
 //   GET    /drive/folder?id=&rk=  -> a Google Drive folder shared as "Anyone with the link":
 //                                    { id, name, folders: [{ id, name, rk }], files: [{ id, name, size, rk }] }
@@ -412,7 +415,21 @@ async function deleteSong(id) {
 
 const deviceOk = (d) => typeof d === 'string' && /^[a-z0-9]{6,40}$/i.test(d);
 
+const keyOk = (k) => typeof k === 'string' && /^[0-9a-f]{32}$/.test(k);
+
 async function addPlay(body) {
+  if (body.songKey !== undefined) {
+    // A phone song: counted by its hashed key, with the same 10-minute rule.
+    if (!keyOk(body.songKey) || !deviceOk(body.device)) return json(400, { error: 'bad_request' });
+    await sql(
+      `INSERT INTO key_plays (song_key, device)
+         SELECT $1, $2
+          WHERE NOT EXISTS (SELECT 1 FROM key_plays WHERE device = $2 AND song_key = $1
+                                                   AND played_at > now() - interval '10 minutes')`,
+      [body.songKey, body.device],
+    );
+    return json(200, { ok: true });
+  }
   const songId = clean(body.songId, 40);
   if (!idOk(songId) || !deviceOk(body.device)) return json(400, { error: 'bad_request' });
   // Once per device + song per 10 minutes, and only for songs that exist.
@@ -437,6 +454,18 @@ async function popular(url) {
     [days, limit],
   );
   return json(200, { songs: rows.map((r) => ({ id: r.id, plays: Number(r.plays) })) });
+}
+
+// Listeners per phone song (by hashed key): only the keys asked for, and only those with listeners.
+async function keyListeners(body) {
+  const keys = [...new Set(Array.isArray(body?.keys) ? body.keys.filter(keyOk) : [])].slice(0, 500);
+  if (!keys.length) return json(200, { keys: {} });
+  const rows = await sql(
+    `SELECT song_key, count(DISTINCT device)::int AS listeners FROM key_plays
+      WHERE song_key = ANY($1::text[]) GROUP BY song_key`,
+    [`{${keys.join(',')}}`], // a Postgres array literal (keys are hex only)
+  );
+  return json(200, { keys: Object.fromEntries(rows.map((r) => [r.song_key, Number(r.listeners)])) });
 }
 
 // Listeners per song: the number of different devices that played it, all time.
@@ -1022,6 +1051,7 @@ async function route(request) {
       if (request.method === 'POST' && path === '/plays') return await addPlay(await request.json());
       if (request.method === 'GET' && path === '/popular') return await popular(url);
       if (request.method === 'GET' && path === '/listeners') return await listeners();
+      if (request.method === 'POST' && path === '/listeners') return await keyListeners(await request.json().catch(() => ({})));
       if (request.method === 'GET' && path === '/drive/folder') return await driveFolder(url);
       if (request.method === 'POST' && path === '/requests') return await addRequest(await request.json());
 
