@@ -1,6 +1,7 @@
 // Playlists that fill themselves from the songs on the phone (Library → Made for you).
 // pick(songs, ctx) → the songs in it. ctx.info is Map(song id → { plays, last: 'YYYY-MM' }) for the
-// lists marked needsCounts; ctx.recent is the recently played songs, newest first.
+// lists marked needsCounts; ctx.recent is the recently played songs, newest first; ctx.month is
+// Map(id → plays this month) (needsMonth); ctx.popular is Map(id → listeners this week) (needsPopular).
 
 const DAY = 24 * 60 * 60 * 1000;
 const ms = (t) => (t > 0 && t < 1e12 ? t * 1000 : t || 0); // some phones give seconds
@@ -28,6 +29,22 @@ export const SMART_LISTS = [
     key: 'most', title: 'Most played', icon: 'trophy', color: '#6B5410', needsCounts: true,
     description: 'Your 50 most played songs',
     pick: (songs, ctx) => songs.filter((t) => plays(ctx, t) >= 2).sort((a, b) => plays(ctx, b) - plays(ctx, a)).slice(0, 50),
+  },
+  {
+    key: 'repeat', title: 'On repeat', icon: 'repeat', color: '#4B2B6B', needsMonth: true,
+    description: 'What you keep coming back to this month',
+    pick: (songs, ctx) => {
+      const n = (t) => ctx?.month?.get(t.id) || 0;
+      return songs.filter((t) => n(t) >= 2).sort((a, b) => n(b) - n(a)).slice(0, 30);
+    },
+  },
+  {
+    key: 'popular', title: 'Popular on VibeRoom', icon: 'flame', color: '#7A2E3B', needsPopular: true,
+    description: 'Your songs that the most people played this week',
+    pick: (songs, ctx) => {
+      const n = (t) => ctx?.popular?.get(t.id) || 0;
+      return songs.filter((t) => n(t) > 0).sort((a, b) => n(b) - n(a)).slice(0, 50);
+    },
   },
   {
     key: 'recent', title: 'Recently played', icon: 'time', color: '#1F3F6B',

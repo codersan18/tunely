@@ -17,6 +17,7 @@ import ShuffleButton from '../components/ShuffleButton';
 import { vibeLabel } from '../utils/smartShuffle';
 import { useSettings, SPEED_OPTIONS } from '../context/SettingsContext';
 import { useListeners, listenersLabel } from '../utils/listeners';
+import { songPageId, openSongPage } from '../utils/songPages';
 
 // Everything on the player screen except the artwork and its spacing takes roughly this much height.
 const NON_ART_HEIGHT = 300;
@@ -186,7 +187,10 @@ export default function PlayerScreen({ navigation }) {
         <View style={[styles.infoRow, { marginTop: art.gap }]}>
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={styles.title}>{currentTrack.title}</Text>
-            <Text numberOfLines={1} style={styles.artist}>{currentTrack.artist}</Text>
+            <Pressable onPress={() => openSongPage(navigation, currentTrack, 'artist')} disabled={!songPageId(currentTrack, 'artist')}
+              accessibilityRole="link" accessibilityLabel={`Go to ${currentTrack.artist}`} hitSlop={6}>
+              <Text numberOfLines={1} style={styles.artist}>{currentTrack.artist}</Text>
+            </Pressable>
             {!!listeners && (
               <View style={styles.listeners}>
                 <Ionicons name="headset-outline" size={13} color={colors.textMuted} />

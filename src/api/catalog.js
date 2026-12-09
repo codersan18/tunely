@@ -60,8 +60,9 @@ export function reportKeyPlay(songKey, device) {
 }
 
 // Listeners of phone songs, by code (up to 500 at a time): { [songKey]: listeners }.
-export async function fetchKeyListeners(keys, signal) {
-  const { keys: counts } = await request('/listeners', { method: 'POST', body: { keys }, signal });
+// days (1-90): count only plays from the last that many days.
+export async function fetchKeyListeners(keys, signal, days) {
+  const { keys: counts } = await request('/listeners', { method: 'POST', body: days ? { keys, days } : { keys }, signal });
   return counts || {};
 }
 

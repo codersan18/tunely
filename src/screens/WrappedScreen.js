@@ -19,6 +19,7 @@ const CARDS = [
   ['#7A1F3D', '#FF7A59'],
   ['#1A3A8B', '#6BC6FF'],
   ['#5C3A10', '#FFC857'],
+  ['#1F4D5C', '#5BD6D6'],
   ['#2B1F5C', '#D65BFF'],
 ];
 const num = (n) => n.toLocaleString('en-US');
@@ -136,7 +137,22 @@ export default function WrappedScreen({ route, navigation }) {
         })}
       </View>
     </View>,
-    // 6: summary
+    // 6: the song of each month
+    ...(w.monthTops?.some(Boolean) ? [
+      <View key="monthTops" style={styles.cardBody}>
+        <Text style={styles.kicker}>Your song of each month</Text>
+        <View style={styles.list}>
+          {w.monthTops.map((r, i) => r && (
+            <View key={MONTHS[i]} style={styles.monthRow}>
+              <Text style={styles.monthName}>{MONTHS[i].slice(0, 3)}</Text>
+              <Text style={styles.listTitle} numberOfLines={1}>{r.track.title}</Text>
+              <Text style={styles.listSub} numberOfLines={1}>{num(r.plays)}×</Text>
+            </View>
+          ))}
+        </View>
+      </View>,
+    ] : []),
+    // 7: summary
     <View key="summary" style={styles.cardBody}>
       <Text style={styles.kicker}>{year} in VibeRoom</Text>
       <View style={styles.summary}>
@@ -207,6 +223,8 @@ export default function WrappedScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
+  monthRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
+  monthName: { color: 'rgba(255,255,255,0.75)', fontSize: 13, fontWeight: '800', width: 34 },
   dots: { flexDirection: 'row', gap: 4, paddingHorizontal: 12, paddingTop: 8 },
   dot: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)' },
   dotOn: { backgroundColor: '#fff' },

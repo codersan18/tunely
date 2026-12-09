@@ -24,7 +24,7 @@ const SORT_KEY = 'viberoom:video-sort:v1';
 // edit (trim / cut / mute / rotate), or turn its sound into a song (the audio editor).
 export default function VideoFolderScreen({ route, navigation }) {
   const { folder } = route.params;
-  const { folders, positionOf, deleteVideo } = useVideos();
+  const { folders, positionOf, deleteVideo, isLater, toggleLater } = useVideos();
   const [sort, setSort] = useState('newest');
   const [sortMenu, setSortMenu] = useState(false);
   useEffect(() => { AsyncStorage.getItem(SORT_KEY).then((v) => { if (SORTS.some((x) => x.key === v)) setSort(v); }).catch(() => {}); }, []);
@@ -95,6 +95,9 @@ export default function VideoFolderScreen({ route, navigation }) {
           <>
             <Text numberOfLines={1} style={styles.sheetTitle}>{open.filename}</Text>
             <SheetItem icon="play" label="Play" onPress={() => { const i = list.indexOf(open); setOpen(null); play(i); }} />
+            <SheetItem icon={isLater(open.id) ? 'bookmark' : 'bookmark-outline'}
+              label={isLater(open.id) ? 'Remove from Watch later' : 'Watch later'}
+              onPress={() => { const v = open; setOpen(null); toast(isLater(v.id) ? 'Removed from Watch later' : 'Saved to Watch later'); toggleLater(v.id); }} />
             {VIDEO_TOOLS_SUPPORTED && (
               <SheetItem icon="cut-outline" label="Edit video" onPress={() => { const v = open; setOpen(null); navigation.navigate('VideoEditor', { id: v.id }); }} />
             )}

@@ -11,7 +11,7 @@ import { VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
 // Home → Videos: a search box, "Continue watching" (videos stopped part-way), then the video
 // folders (a folder icon each). Tapping a folder opens VideoFolder.
 export default function VideosHome({ navigation }) {
-  const { supported, access, videos, folders, loading, error, start, allow, refresh, pickFolder, continueWatching } = useVideos();
+  const { supported, access, videos, folders, loading, error, start, allow, refresh, pickFolder, continueWatching, watchLater } = useVideos();
   useEffect(() => { start(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [query, setQuery] = useState('');
   const [resume, setResume] = useState([]);
@@ -105,9 +105,24 @@ export default function VideosHome({ navigation }) {
               </Pressable>
             ))}
           </ScrollView>
-          <Text style={styles.h2}>Folders</Text>
         </>
       )}
+      {!q && watchLater.length > 0 && (
+        <>
+          <Text style={styles.h2}>Watch later</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.resumeRow}>
+            {watchLater.map((video, i) => (
+              <Pressable key={video.id} onPress={() => playList(watchLater, i)} style={styles.resumeCard}
+                accessibilityLabel={`Play ${video.filename}`}>
+                <VideoThumb video={video} width={160} height={90} />
+                <Text numberOfLines={1} style={styles.resumeName}>{video.filename}</Text>
+                <Text style={styles.folderSub}>{video.duration ? videoTime(video.duration) : video.folder}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </>
+      )}
+      {!q && (resume.length > 0 || watchLater.length > 0) && <Text style={styles.h2}>Folders</Text>}
       {!q && folders.map((f) => (
         <Pressable key={f.name} onPress={() => navigation.navigate('VideoFolder', { folder: f.name })}
           style={({ pressed }) => [styles.folder, pressed && { opacity: 0.6 }]} accessibilityRole="button">

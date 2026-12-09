@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import VideosHome from '../components/VideosHome';
 import LocalSongs from '../components/LocalSongs';
+import OnThisDay from '../components/OnThisDay';
 import { useProfiles } from '../context/ProfilesContext';
 import { greeting } from '../utils/greeting';
 import { isWrappedSeason, wrappedYears, onStatsChange } from '../utils/stats';
@@ -49,6 +50,7 @@ export default function HomeScreen({ navigation }) {
           </LinearGradient>
         </Pressable>
       )}
+      {mode === 'audio' && <OnThisDay />}
       <View style={styles.toggle} accessibilityRole="tablist">
         {MODES.map(([m, label, icon]) => (
           <Pressable key={m} onPress={() => switchTo(m)} style={[styles.toggleItem, mode === m && styles.toggleOn]}

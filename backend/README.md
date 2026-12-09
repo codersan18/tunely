@@ -16,7 +16,7 @@ in the Neon project **tunely** (`round-pond-23269926`, branch `main` = `br-polis
 | GET | `/popular?days=7&limit=20` | anyone | most played songs lately `[{ id, plays }]` |
 | GET | `/listeners` | anyone | listeners per song (different devices that ever played it) `[{ id, listeners }]` |
 | POST | `/plays` (phone song) | anyone | `{ songKey, device }`: songKey = first 32 hex of SHA-256 of `vr1\|title\|artist` (lower-cased, trimmed, spaces collapsed), made on the phone |
-| POST | `/listeners` | anyone | `{ keys: [songKey] }` (up to 500) → `{ keys: { [songKey]: listeners } }` |
+| POST | `/listeners` | anyone | `{ keys: [songKey], days? }` (up to 500 keys; `days` 1–90 counts only that many recent days) → `{ keys: { [songKey]: listeners } }` |
 | POST | `/requests` | anyone | ask for a song `{ device, title, artist?, note? }` (5 a day per device) |
 | GET | `/drive/folder?id=&rk=` | anyone | list a Google Drive folder shared as "Anyone with the link" (subfolders + audio files) |
 | POST | `/admin/verify` | admin | check the password |

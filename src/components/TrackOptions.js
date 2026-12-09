@@ -15,6 +15,7 @@ import SongDetailsEditor from './SongDetailsEditor';
 import { SOUND_KINDS, setPhoneSound } from '../utils/phoneSounds';
 
 import { toast, confirmAction } from '../utils/platform';
+import { songPageId, openSongPage } from '../utils/songPages';
 
 // "..." menu for a song: like, add to playlist, play next, add to queue, cut / ringtone.
 export default function TrackOptions({ track, visible, onClose, playlistId }) {
@@ -71,6 +72,12 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
             )}
             <SheetItem icon="play-forward-outline" label="Play next" onPress={() => { playNext(track); toast('Playing next'); close(); }} />
             <SheetItem icon="list-outline" label="Add to queue" onPress={() => { addToQueue(track); toast('Added to queue'); close(); }} />
+            {!!songPageId(track, 'artist') && (
+              <SheetItem icon="person-outline" label="Go to artist" onPress={() => { const t = track; close(); openSongPage(navigation, t, 'artist'); }} />
+            )}
+            {!!songPageId(track, 'album') && (
+              <SheetItem icon="disc-outline" label="Go to album" onPress={() => { const t = track; close(); openSongPage(navigation, t, 'album'); }} />
+            )}
             {EDITOR_SUPPORTED && (
               <SheetItem icon="cut-outline" label="Cut / make ringtone" onPress={onEdit} />
             )}

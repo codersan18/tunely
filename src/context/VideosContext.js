@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   VIDEOS_SUPPORTED, checkAccess, requestAccess, changeFolder, listVideos, deleteFile,
@@ -10,6 +10,7 @@ import {
 
 const POSITIONS_KEY = 'viberoom:video-positions:v1'; // { [videoId]: seconds }
 const MAX_POSITIONS = 300;
+const LATER_KEY = 'viberoom:video-later:v1'; // [videoId, ...] "Watch later", newest first
 const VideosContext = createContext(null);
 
 export function VideosProvider({ children }) {
@@ -97,11 +98,31 @@ export function VideosProvider({ children }) {
       .slice(0, 15);
   }, [videos, loadPositions]);
 
+  // Watch later: ids of videos saved for later, newest first.
+  const [later, setLater] = useState([]);
+  useEffect(() => {
+    AsyncStorage.getItem(LATER_KEY).then((raw) => { if (raw) setLater(JSON.parse(raw)); }).catch(() => {});
+  }, []);
+  const toggleLater = useCallback((id) => {
+    setLater((list) => {
+      const next = list.includes(id) ? list.filter((x) => x !== id) : [id, ...list].slice(0, 200);
+      AsyncStorage.setItem(LATER_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+  const isLater = useCallback((id) => later.includes(id), [later]);
+  // The saved videos that are still on the phone.
+  const watchLater = useMemo(() => {
+    const byId = new Map((videos || []).map((v) => [v.id, v]));
+    return later.map((id) => byId.get(id)).filter(Boolean);
+  }, [later, videos]);
+
   const value = useMemo(() => ({
     supported: VIDEOS_SUPPORTED, access, videos, folders, loading, error,
     start, allow, refresh: load, pickFolder: changeFolder ? pickFolder : null,
-    positionOf, savePosition, continueWatching, deleteVideo,
-  }), [access, videos, folders, loading, error, start, allow, load, pickFolder, positionOf, savePosition, continueWatching, deleteVideo]);
+    positionOf, savePosition, continueWatching, deleteVideo, watchLater, isLater, toggleLater,
+  }), [access, videos, folders, loading, error, start, allow, load, pickFolder, positionOf, savePosition, continueWatching, deleteVideo,
+    watchLater, isLater, toggleLater]);
 
   return <VideosContext.Provider value={value}>{children}</VideosContext.Provider>;
 }

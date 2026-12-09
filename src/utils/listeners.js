@@ -90,3 +90,22 @@ export function useListeners(track) {
   if (songId) return counts.get(songId) || 0;
   return key ? keyCounts.get(key)?.n || 0 : 0;
 }
+
+// ---- Popular on VibeRoom: the phone's songs ranked by how many people played them this week ----
+let weekly = { at: 0, sig: '', map: null };
+
+/** Map(track id → listeners in the last 7 days) for these songs (cached for 10 minutes). */
+export async function weeklyListeners(tracks) {
+  const byKey = new Map();
+  for (const t of tracks || []) { const k = songKey(t); if (k && !byKey.has(k)) byKey.set(k, []); if (k) byKey.get(k).push(t.id); }
+  const keys = [...byKey.keys()];
+  const sig = `${keys.length}:${keys[0] || ''}:${keys[keys.length - 1] || ''}`;
+  if (weekly.map && weekly.sig === sig && Date.now() - weekly.at < 10 * 60 * 1000) return weekly.map;
+  const map = new Map();
+  for (let i = 0; i < keys.length; i += 500) {
+    const counts = await fetchKeyListeners(keys.slice(i, i + 500), undefined, 7);
+    for (const [k, n] of Object.entries(counts)) (byKey.get(k) || []).forEach((id) => map.set(id, n));
+  }
+  weekly = { at: Date.now(), sig, map };
+  return map;
+}

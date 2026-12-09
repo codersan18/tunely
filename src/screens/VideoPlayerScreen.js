@@ -42,7 +42,7 @@ const REPEATS = [['off', 'Off'], ['one', 'This video'], ['folder', 'Folder']];
 const DOUBLE_TAP_SECONDS = [5, 10, 15, 30];
 const PREF_DEFAULTS = {
   swipeLevels: true, swipeSeek: true, doubleTapSeconds: 10, repeat: 'folder',
-  capSize: 'M', capColor: '#FFFFFF', capBg: 'shadow',
+  capSize: 'M', capColor: '#FFFFFF', capBg: 'shadow', speed: 1,
 };
 const BG_KEY = 'viberoom:video-background:v1';
 const PREFS_KEY = 'viberoom:video-prefs:v1';
@@ -122,7 +122,6 @@ export default function VideoPlayerScreen({ route, navigation }) {
   const [ready, setReady] = useState(false);
   const [controls, setControls] = useState(true);
   const [locked, setLocked] = useState(false);
-  const [speed, setSpeed] = useState(1);
   const [fitIndex, setFitIndex] = useState(0);
   const [rotated, setRotated] = useState(false); // landscape
   const [background, setBackground] = useState(false);
@@ -161,6 +160,9 @@ export default function VideoPlayerScreen({ route, navigation }) {
     AsyncStorage.setItem(PREFS_KEY, JSON.stringify(next)).catch(() => {});
     return next;
   });
+  // The speed is remembered too, so the next video plays at the same speed.
+  const speed = SPEEDS.includes(prefs.speed) ? prefs.speed : 1;
+  const setSpeed = (v) => setPref({ speed: v });
   useEffect(() => {
     if (!player) return;
     try { player.staysActiveInBackground = background; player.showNowPlayingNotification = background; } catch (e) { /* web */ }

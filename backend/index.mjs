@@ -7,7 +7,8 @@
 //                                    a hash of its title + artist made on the phone (the name never arrives)
 //   GET    /popular?days=&limit=  -> most played songs lately [{ id, plays }]
 //   GET    /listeners             -> how many people (devices) ever played each song [{ id, listeners }]
-//   POST   /listeners             -> { keys: [songKey, ...] } (up to 500) -> { keys: { [songKey]: listeners } }
+//   POST   /listeners             -> { keys: [songKey, ...] (up to 500), days? } -> { keys: { [songKey]: listeners } }
+//                                     (days 1-90: only plays from the last that many days)
 //   POST   /requests              -> a listener asks for a song { device, title, artist?, note? }
 //   GET    /drive/folder?id=&rk=  -> a Google Drive folder shared as "Anyone with the link":
 //                                    { id, name, folders: [{ id, name, rk }], files: [{ id, name, size, rk }] }
@@ -460,10 +461,12 @@ async function popular(url) {
 async function keyListeners(body) {
   const keys = [...new Set(Array.isArray(body?.keys) ? body.keys.filter(keyOk) : [])].slice(0, 500);
   if (!keys.length) return json(200, { keys: {} });
+  // days (1-90): only count plays from the last that many days ("Popular on VibeRoom": 7).
+  const days = Number.isInteger(body?.days) && body.days >= 1 && body.days <= 90 ? body.days : 0;
   const rows = await sql(
     `SELECT song_key, count(DISTINCT device)::int AS listeners FROM key_plays
-      WHERE song_key = ANY($1::text[]) GROUP BY song_key`,
-    [`{${keys.join(',')}}`], // a Postgres array literal (keys are hex only)
+      WHERE song_key = ANY($1::text[])${days ? ' AND played_at > now() - make_interval(days => $2)' : ''} GROUP BY song_key`,
+    days ? [`{${keys.join(',')}}`, days] : [`{${keys.join(',')}}`], // a Postgres array literal (keys are hex only)
   );
   return json(200, { keys: Object.fromEntries(rows.map((r) => [r.song_key, Number(r.listeners)])) });
 }

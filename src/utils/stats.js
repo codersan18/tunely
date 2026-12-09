@@ -4,6 +4,8 @@
 // Grouped by month so it stays small however long the app is used:
 //   months: { 'YYYY-MM': { s: seconds, n: plays, songs: { [id]: [plays, seconds] } } }
 //   meta:   { [id]: { t: title, a: artist, w: artwork, l: local } }   (latest details of each song)
+//   days:   { 'YYYY-MM-DD': { s: seconds, songs: { [id]: plays } } }  (the last ~400 days, this
+//           device only: for streaks and "On this day")
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { scoped, getProfileScope, removeAllScopes } from './profileScope';
@@ -19,6 +21,8 @@ let saveTimer = null;
 const listeners = new Set();
 
 const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+const dayKey = (d = new Date()) => `${monthKey(d)}-${String(d.getDate()).padStart(2, '0')}`;
+const MAX_DAYS = 400;
 
 function load() {
   if (loadedFor !== getProfileScope()) { // another profile: start over
@@ -58,6 +62,16 @@ export async function addListen(track, seconds, play = false) {
   row[1] += Math.round(seconds);
   m.s += Math.round(seconds);
   if (play) { row[0] += 1; m.n += 1; }
+  // The day log (streaks, "On this day"); the oldest days drop off.
+  const days = (data.days ||= {});
+  const today = dayKey();
+  if (!days[today]) {
+    const keys = Object.keys(days).sort();
+    keys.slice(0, Math.max(0, keys.length - MAX_DAYS + 1)).forEach((k) => delete days[k]);
+  }
+  const day = (days[today] ||= { s: 0, songs: {} });
+  day.s += Math.round(seconds);
+  if (play) day.songs[track.id] = (day.songs[track.id] || 0) + 1;
   data.meta[track.id] = { t: track.title, a: track.artist, w: track.artwork || null, l: !!track.local };
   save();
 }
@@ -234,12 +248,141 @@ export async function getWrapped(year) {
   const seconds = months.reduce((t, m) => t + m.s, 0);
   const plays = months.reduce((t, m) => t + m.n, 0);
   const busiest = months.reduce((best, m, i) => (m.s > months[best].s ? i : best), 0);
+  // The most played song of each month (null for months with nothing played).
+  const monthTops = Array(12).fill(null);
+  for (let mi = 0; mi < 12; mi += 1) {
+    const k = `${year}-${String(mi + 1).padStart(2, '0')}`;
+    const counts = {};
+    for (const source of [data, remote]) {
+      for (const [id, [p]] of Object.entries(source.months?.[k]?.songs || {})) counts[id] = (counts[id] || 0) + (p || 0);
+    }
+    const best = Object.entries(counts).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1])[0];
+    if (best) monthTops[mi] = { track: toTrack(best[0]), plays: best[1] };
+  }
   return {
-    year, seconds, plays, months,
+    year, seconds, plays, months, monthTops,
     minutes: Math.round(seconds / 60),
     songCount: played.length,
     artistCount: allArtists.length,
     busiestMonth: months[busiest].s > 0 ? busiest : -1,
     topSongs, topArtists,
   };
+}
+
+// ---- Streaks, badges, "On this day", artists ----
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const metaOf = () => ({ ...remote.meta, ...data.meta });
+const trackOf = (meta, id) => {
+  const m = meta[id] || {};
+  return { id, title: m.t || 'Unknown song', artist: m.a || 'Unknown artist', artwork: m.w || null, local: !!m.l };
+};
+
+/** Days in a row with some listening: { current, best, today } (counted since the day log began). */
+export async function getStreak() {
+  await load();
+  const days = data.days || {};
+  const on = (d) => (days[dayKey(d)]?.s || 0) > 0 || Object.keys(days[dayKey(d)]?.songs || {}).length > 0;
+  const now = new Date();
+  // Today doesn't break the streak yet: count back from yesterday if nothing's played today.
+  let d = new Date(now);
+  const today = on(d);
+  if (!today) d = new Date(now.getTime() - DAY_MS);
+  let current = 0;
+  while (on(d)) { current += 1; d = new Date(d.getTime() - DAY_MS); }
+  let best = 0;
+  let run = 0;
+  let prev = null;
+  for (const k of Object.keys(days).sort()) {
+    if (!((days[k].s || 0) > 0 || Object.keys(days[k].songs || {}).length)) continue;
+    const t = new Date(`${k}T12:00:00`).getTime();
+    run = prev != null && Math.round((t - prev) / DAY_MS) === 1 ? run + 1 : 1;
+    prev = t;
+    best = Math.max(best, run);
+  }
+  return { current, best: Math.max(best, current), today };
+}
+
+// Badges: earned from all-time totals and the best streak.
+const BADGES = [
+  { key: 'h1', icon: 'headset', title: 'First hour', need: 'Listen for 1 hour', test: (t) => t.hours >= 1 },
+  { key: 'h10', icon: 'musical-notes', title: '10 hours', need: 'Listen for 10 hours', test: (t) => t.hours >= 10 },
+  { key: 'h100', icon: 'flame', title: '100 hours', need: 'Listen for 100 hours', test: (t) => t.hours >= 100 },
+  { key: 'h500', icon: 'planet', title: '500 hours', need: 'Listen for 500 hours', test: (t) => t.hours >= 500 },
+  { key: 'p100', icon: 'play-circle', title: '100 plays', need: 'Play 100 songs', test: (t) => t.plays >= 100 },
+  { key: 'p1000', icon: 'albums', title: '1,000 plays', need: 'Play 1,000 songs', test: (t) => t.plays >= 1000 },
+  { key: 's50', icon: 'compass', title: 'Explorer', need: 'Play 50 different songs', test: (t) => t.songs >= 50 },
+  { key: 's250', icon: 'earth', title: 'Collector', need: 'Play 250 different songs', test: (t) => t.songs >= 250 },
+  { key: 'a20', icon: 'people', title: 'Wide taste', need: 'Play 20 different artists', test: (t) => t.artists >= 20 },
+  { key: 'st3', icon: 'calendar', title: '3 days in a row', need: 'Listen 3 days in a row', test: (t) => t.streak >= 3 },
+  { key: 'st7', icon: 'calendar-number', title: 'A week in a row', need: 'Listen 7 days in a row', test: (t) => t.streak >= 7 },
+  { key: 'st30', icon: 'trophy', title: 'A month in a row', need: 'Listen 30 days in a row', test: (t) => t.streak >= 30 },
+];
+
+/** Every badge with `earned` true or false, earned ones first. */
+export async function getBadges() {
+  const [all, streak] = await Promise.all([getStats('all'), getStreak()]);
+  const meta = metaOf();
+  const artists = new Set();
+  for (const source of [data, remote]) {
+    for (const m of Object.values(source.months || {})) {
+      for (const [id, [p]] of Object.entries(m.songs || {})) {
+        if (p > 0) (meta[id]?.a || '').split(/\s*,\s*/).filter(Boolean).forEach((a) => artists.add(a));
+      }
+    }
+  }
+  const totals = { hours: all.seconds / 3600, plays: all.plays, songs: all.songCount, artists: artists.size, streak: streak.best };
+  const list = BADGES.map(({ test, ...b }) => ({ ...b, earned: test(totals) }));
+  return [...list.filter((b) => b.earned), ...list.filter((b) => !b.earned)];
+}
+
+/**
+ * "On this day": what was played on this date a year ago, else a month ago (from the day log),
+ * else this month last year (from the monthly counts). → { label, songs: [track] } or null.
+ */
+export async function onThisDay(d = new Date()) {
+  await load();
+  const meta = metaOf();
+  const top = (counts) => Object.entries(counts || {}).filter(([, p]) => p > 0)
+    .sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => trackOf(meta, id));
+  const yearAgo = new Date(d); yearAgo.setFullYear(d.getFullYear() - 1);
+  const monthAgo = new Date(d); monthAgo.setMonth(d.getMonth() - 1);
+  for (const [when, label] of [[yearAgo, 'On this day last year'], [monthAgo, 'On this day last month']]) {
+    if (when.getDate() !== d.getDate()) continue; // e.g. 31 March → there's no 31 February
+    const songs = top(data.days?.[dayKey(when)]?.songs);
+    if (songs.length) return { label, songs };
+  }
+  const counts = {};
+  for (const source of [data, remote]) {
+    for (const [id, [p]] of Object.entries(source.months?.[monthKey(yearAgo)]?.songs || {})) counts[id] = (counts[id] || 0) + (p || 0);
+  }
+  const songs = top(counts);
+  return songs.length ? { label: 'This month last year', songs } : null;
+}
+
+/** One artist's all-time listening: { plays, seconds }. */
+export async function artistTotals(name) {
+  await load();
+  const meta = metaOf();
+  const key = String(name || '').toLowerCase();
+  let plays = 0;
+  let seconds = 0;
+  for (const source of [data, remote]) {
+    for (const m of Object.values(source.months || {})) {
+      for (const [id, [p, s]] of Object.entries(m.songs || {})) {
+        if ((meta[id]?.a || '').split(/\s*,\s*/).some((a) => a.toLowerCase() === key)) { plays += p || 0; seconds += s || 0; }
+      }
+    }
+  }
+  return { plays, seconds };
+}
+
+/** Plays per song id for this month only (for "On repeat"). */
+export async function monthPlays() {
+  await load();
+  const out = new Map();
+  for (const source of [data, remote]) {
+    for (const [id, [p]] of Object.entries(source.months?.[monthKey()]?.songs || {})) out.set(id, (out.get(id) || 0) + (p || 0));
+  }
+  return out;
 }

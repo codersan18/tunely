@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import Cover from '../components/Cover';
-import { getStats, onStatsChange, wrappedYears, isWrappedSeason } from '../utils/stats';
+import { getStats, onStatsChange, wrappedYears, isWrappedSeason, getStreak, getBadges } from '../utils/stats';
 import { usePlayer } from '../context/PlayerContext';
 import { useCatalog } from '../context/CatalogContext';
 import { useLocalMusic } from '../context/LocalMusicContext';
@@ -39,6 +39,21 @@ export default function StatsScreen({ navigation }) {
     const off = onStatsChange(load);
     return () => { alive = false; off(); };
   }, [period]);
+
+  // Days in a row, and badges (all time, so they don't change with the period chips).
+  const [streak, setStreak] = useState(null);
+  const [badges, setBadges] = useState([]);
+  const [allBadges, setAllBadges] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const load = () => Promise.all([getStreak(), getBadges()])
+      .then(([st, b]) => { if (alive) { setStreak(st); setBadges(b); } }).catch(() => {});
+    load();
+    const off = onStatsChange(load);
+    return () => { alive = false; off(); };
+  }, []);
+  const earned = badges.filter((b) => b.earned).length;
+  const shownBadges = allBadges ? badges : badges.slice(0, 6);
 
   // Wrapped: this year's in December, last year's (if there is one) the rest of the year.
   const [wrapYear, setWrapYear] = useState(null);
@@ -99,6 +114,46 @@ export default function StatsScreen({ navigation }) {
           </View>
         </LinearGradient>
 
+        {!!streak && (
+          <View style={styles.streak}>
+            <Ionicons name="flame" size={28} color={streak.current ? '#FF8A3D' : colors.textDim} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.streakBig}>
+                {streak.current} {streak.current === 1 ? 'day' : 'days'} in a row
+              </Text>
+              <Text style={styles.sub}>
+                {streak.current && !streak.today ? 'Play a song today to keep it going · ' : ''}Best: {streak.best} {streak.best === 1 ? 'day' : 'days'}
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {!!badges.length && (
+          <>
+            <View style={styles.badgeHead}>
+              <Text style={[styles.h2, { marginTop: 0, marginBottom: 0 }]}>Badges</Text>
+              <Text style={styles.sub}>{earned} of {badges.length}</Text>
+            </View>
+            <View style={styles.badges}>
+              {shownBadges.map((b) => (
+                <View key={b.key} style={[styles.badge, !b.earned && { opacity: 0.45 }]}
+                  accessibilityLabel={`${b.title}: ${b.earned ? 'earned' : b.need}`}>
+                  <View style={[styles.badgeIcon, b.earned && { backgroundColor: colors.accent }]}>
+                    <Ionicons name={b.earned ? b.icon : 'lock-closed'} size={22} color={b.earned ? colors.onAccent : colors.textMuted} />
+                  </View>
+                  <Text numberOfLines={1} style={styles.badgeTitle}>{b.title}</Text>
+                  <Text numberOfLines={2} style={styles.badgeNeed}>{b.earned ? 'Earned' : b.need}</Text>
+                </View>
+              ))}
+            </View>
+            {badges.length > 6 && (
+              <Pressable onPress={() => setAllBadges((v) => !v)} hitSlop={8} style={{ alignSelf: 'center', marginTop: 4 }}>
+                <Text style={styles.more}>{allBadges ? 'Show fewer' : 'Show all badges'}</Text>
+              </Pressable>
+            )}
+          </>
+        )}
+
         {stats && !stats.plays ? (
           <Text style={styles.empty}>Play some songs and your top songs and artists will show up here.</Text>
         ) : (
@@ -145,6 +200,15 @@ export default function StatsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surfaceHigh, borderRadius: 12, padding: 14, marginTop: 14 },
+  streakBig: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  badgeHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 22, marginBottom: 10 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  badge: { width: '31%', alignItems: 'center', backgroundColor: colors.surfaceHigh, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 6 },
+  badgeIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  badgeTitle: { color: colors.text, fontSize: 13, fontWeight: '800', marginTop: 8 },
+  badgeNeed: { color: colors.textMuted, fontSize: 11, textAlign: 'center', marginTop: 2 },
+  more: { color: colors.accent, fontWeight: '800', fontSize: 14 },
   screen: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 },
   h1: { color: colors.text, fontSize: 22, fontWeight: '800' },

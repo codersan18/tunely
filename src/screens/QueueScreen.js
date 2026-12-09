@@ -93,6 +93,21 @@ export default function QueueScreen({ navigation }) {
   const [drag, setDrag] = useState(null); // { from, to } while a song is being moved
   const [naming, setNaming] = useState(false);
 
+  // Songs that are already playing or come earlier in Next up (smart shuffle picks are left alone).
+  const repeats = useMemo(() => {
+    const seen = new Set(currentTrack ? [currentTrack.id] : []);
+    const out = [];
+    for (const t of upNext) {
+      if (t.smart) continue;
+      if (seen.has(t.id)) out.push(t.qid); else seen.add(t.id);
+    }
+    return out;
+  }, [currentTrack, upNext]);
+  const removeRepeats = () => {
+    repeats.forEach((qid) => removeFromQueue(qid));
+    toast(`Took out ${repeats.length} ${repeats.length === 1 ? 'repeat' : 'repeats'}`);
+  };
+
   const saveAsPlaylist = (name) => {
     setNaming(false);
     const songs = [currentTrack, ...upNext].filter(Boolean).map(({ qid, manual, smart, ...t }) => t);
@@ -125,11 +140,18 @@ export default function QueueScreen({ navigation }) {
             {currentTrack ? <Row track={currentTrack} active /> : <Text style={styles.empty}>Nothing playing</Text>}
             <View style={styles.nextHead}>
               <Text style={styles.section}>Next up{smartShuffle ? ' (smart shuffle)' : shuffle ? ' (shuffle on)' : ''}</Text>
-              {!!upNext.length && (
-                <Pressable onPress={clearUpNext} hitSlop={8}>
-                  <Text style={styles.clear}>Clear</Text>
-                </Pressable>
-              )}
+              <View style={{ flexDirection: 'row', gap: 18 }}>
+                {repeats.length > 0 && (
+                  <Pressable onPress={removeRepeats} hitSlop={8} accessibilityLabel="Remove songs that are in the queue twice">
+                    <Text style={styles.clear}>Remove repeats ({repeats.length})</Text>
+                  </Pressable>
+                )}
+                {!!upNext.length && (
+                  <Pressable onPress={clearUpNext} hitSlop={8}>
+                    <Text style={styles.clear}>Clear</Text>
+                  </Pressable>
+                )}
+              </View>
             </View>
             {smartShuffle ? (
               <Text style={styles.hint}>Smart shuffle picks songs like the one playing. Tap ✕ on a pick to get a different one.</Text>

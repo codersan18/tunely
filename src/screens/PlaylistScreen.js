@@ -16,7 +16,8 @@ import ShuffleButton from '../components/ShuffleButton';
 import { confirmAction, toast } from '../utils/platform';
 import { exportM3u } from '../utils/m3u';
 import { SMART_LISTS } from '../utils/smartLists';
-import { playInfo, onStatsChange } from '../utils/stats';
+import { playInfo, monthPlays, artistTotals, onStatsChange } from '../utils/stats';
+import { weeklyListeners } from '../utils/listeners';
 
 const formatMB = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
@@ -41,6 +42,36 @@ export default function PlaylistScreen({ route, navigation }) {
     const off = onStatsChange(load);
     return () => { alive = false; off(); };
   }, [smartDef?.needsCounts]);
+  // "On repeat": this month's plays.
+  const [month, setMonth] = useState(null);
+  useEffect(() => {
+    if (!smartDef?.needsMonth) return undefined;
+    let alive = true;
+    const load = () => monthPlays().then((m) => { if (alive) setMonth(m); }).catch(() => {});
+    load();
+    const off = onStatsChange(load);
+    return () => { alive = false; off(); };
+  }, [smartDef?.needsMonth]);
+  // "Popular on VibeRoom": listeners this week for the phone's songs (needs internet).
+  const [popularNow, setPopularNow] = useState(null); // null loading | Map | 'offline'
+  const phoneSongs = local.groups.byCategory.songs;
+  useEffect(() => {
+    if (!smartDef?.needsPopular || !phoneSongs.length) return undefined;
+    let alive = true;
+    weeklyListeners(phoneSongs).then((m) => { if (alive) setPopularNow(m); }).catch(() => { if (alive) setPopularNow('offline'); });
+    return () => { alive = false; };
+  }, [smartDef?.needsPopular, phoneSongs]);
+  // An artist on the phone: how long you've listened to them.
+  const artistName = playlistId.startsWith('device:artist:') ? playlistId.slice('device:artist:'.length) : null;
+  const [artistTime, setArtistTime] = useState(null);
+  useEffect(() => {
+    if (!artistName) return undefined;
+    let alive = true;
+    const load = () => artistTotals(artistName).then((t) => { if (alive) setArtistTime(t); }).catch(() => {});
+    load();
+    const off = onStatsChange(load);
+    return () => { alive = false; off(); };
+  }, [artistName]);
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState(false);
 
@@ -64,7 +95,8 @@ export default function PlaylistScreen({ route, navigation }) {
     }
     // A playlist that fills itself (utils/smartLists.js): device:smart:<key>
     if (smartDef) {
-      const tracks = smartDef.needsCounts && !counts ? [] : smartDef.pick(local.groups.byCategory.songs, { info: counts, recent });
+      const waiting = (smartDef.needsCounts && !counts) || (smartDef.needsMonth && !month) || (smartDef.needsPopular && !(popularNow instanceof Map));
+      const tracks = waiting ? [] : smartDef.pick(local.groups.byCategory.songs, { info: counts, recent, month, popular: popularNow });
       return {
         id: playlistId, title: smartDef.title, description: `${smartDef.description} · ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`,
         color: smartDef.color, icon: smartDef.icon, tracks,
@@ -82,8 +114,10 @@ export default function PlaylistScreen({ route, navigation }) {
           ? songsOnly.filter((t) => t.album.toLowerCase() === key)
           : songsOnly.filter((t) => t.artist.split(/\s*,\s*/).some((a) => a.toLowerCase() === key));
       const look = { artist: ['Artist', 'person', '#4A2A5C'], album: ['Album', 'disc', '#5C3A1F'], folder: ['Folder', 'folder', '#1F4D5C'] }[kind];
+      const mins = kind === 'artist' && artistTime?.seconds >= 60 ? Math.round(artistTime.seconds / 60) : 0;
+      const listened = mins ? ` · you've listened ${mins >= 120 ? `${Math.round(mins / 60)} hours` : `${mins} min`}` : '';
       return {
-        id: playlistId, title: name, description: `${look[0]} · on this phone`, color: look[2], icon: look[1],
+        id: playlistId, title: name, description: `${look[0]} · on this phone${listened}`, color: look[2], icon: look[1],
         round: kind === 'artist', artwork: tracks[0]?.artwork, tracks,
       };
     }
@@ -128,7 +162,7 @@ export default function PlaylistScreen({ route, navigation }) {
       };
     }
     return null;
-  }, [playlistId, isUser, songs, artists, albums, popular, liked, playlists, downloadedTracks, downloadedBytes, local.tracks, local.groups, smartDef, counts, recent]);
+  }, [playlistId, isUser, songs, artists, albums, popular, liked, playlists, downloadedTracks, downloadedBytes, local.tracks, local.groups, smartDef, counts, recent, month, popularNow, artistTime]);
 
   if (!playlist) {
     // e.g. the playlist was just deleted
@@ -211,13 +245,19 @@ export default function PlaylistScreen({ route, navigation }) {
     </View>
   );
 
-  const emptyText = {
-    liked: 'Tap the heart on any song to add it here.',
-    downloads: 'Download songs or playlists to listen without internet.',
-    all: status === 'loading' ? 'Loading songs...' : 'No songs in the library yet.',
-  }[playlistId] || (playlistId.includes(':')
-    ? 'No songs here yet.'
-    : 'Add songs from any song\'s ••• menu → "Add to playlist".');
+  const emptyText = smartDef?.needsPopular && popularNow === 'offline'
+    ? "Couldn't reach VibeRoom. Check your internet and open this again."
+    : smartDef?.needsPopular && !(popularNow instanceof Map)
+      ? 'Asking VibeRoom what people are playing…'
+      : smartDef?.key === 'popular'
+        ? 'None of your songs were played by others this week yet.'
+        : ({
+          liked: 'Tap the heart on any song to add it here.',
+          downloads: 'Download songs or playlists to listen without internet.',
+          all: status === 'loading' ? 'Loading songs...' : 'No songs in the library yet.',
+        }[playlistId] || (playlistId.includes(':')
+          ? 'No songs here yet.'
+          : 'Add songs from any song\'s ••• menu → "Add to playlist".'));
 
   // "On this phone" before the list is ready: ask for access, or say what's happening.
   const deviceEmpty = (() => {
@@ -243,6 +283,7 @@ export default function PlaylistScreen({ route, navigation }) {
         </View>
       );
     }
+    if (local.tracks.length) return null; // there are songs, just none in this list
     return <Text style={styles.empty}>No songs found {PLACE.where}. Pull down to look again.</Text>;
   })();
 
