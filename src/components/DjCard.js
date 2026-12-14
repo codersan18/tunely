@@ -11,7 +11,8 @@ import { press } from '../utils/haptics';
 import { toast } from '../utils/platform';
 
 // Home: "Your DJ", one tap for a long mix of your favourites and songs like them (utils/djMix.js).
-export default function DjCard() {
+// `compact`: a half-width tile beside the Wrapped tile.
+export default function DjCard({ compact = false }) {
   const { playTrack } = usePlayer();
   const { tracks, status } = useLocalMusic();
   const { liked } = useLibrary();
@@ -27,9 +28,23 @@ export default function DjCard() {
     } finally { setBusy(false); }
   };
 
+  const label = 'Your DJ. Plays a long mix of your favourites and songs like them';
+  if (compact) {
+    return (
+      <Pressable onPress={start} disabled={busy} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.85 }]}
+        accessibilityRole="button" accessibilityLabel={label}>
+        <LinearGradient colors={[colors.accentDark, '#3A1F5C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
+          {busy ? <ActivityIndicator color="#fff" style={{ alignSelf: 'flex-start' }} /> : <Ionicons name="radio" size={22} color="#fff" />}
+          <Text style={styles.title} numberOfLines={1}>Your DJ</Text>
+          <Text style={styles.sub} numberOfLines={2}>A mix of what you love</Text>
+        </LinearGradient>
+      </Pressable>
+    );
+  }
+
   return (
-    <Pressable onPress={start} disabled={busy} style={({ pressed }) => [{ marginTop: 12 }, pressed && { opacity: 0.85 }]}
-      accessibilityRole="button" accessibilityLabel="Your DJ. Plays a long mix of your favourites and songs like them">
+    <Pressable onPress={start} disabled={busy} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.85 }]}
+      accessibilityRole="button" accessibilityLabel={label}>
       <LinearGradient colors={[colors.accentDark, '#3A1F5C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
         <View style={styles.icon}>
           {busy ? <ActivityIndicator color={colors.onAccent} /> : <Ionicons name="radio" size={26} color={colors.onAccent} />}
@@ -45,8 +60,9 @@ export default function DjCard() {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 14, padding: 14 },
-  icon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 },
+  tile: { flex: 1, borderRadius: 14, padding: 14, gap: 4, minHeight: 104 },
+  icon: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   title: { color: '#fff', fontSize: 17, fontWeight: '900' },
   sub: { color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 2 },
 });

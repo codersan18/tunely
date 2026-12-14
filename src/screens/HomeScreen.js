@@ -49,20 +49,20 @@ export default function HomeScreen({ navigation }) {
           </Pressable>
         ))}
       </View>
-      {wrapped && (
-        <Pressable onPress={() => navigation.navigate('Wrapped', { year })} accessibilityRole="button" accessibilityLabel={`Your ${year} Wrapped`}
-          style={({ pressed }) => [{ marginTop: 12 }, pressed && { opacity: 0.8 }]}>
-          <LinearGradient colors={['#4B2BD6', '#B23A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.wrapped}>
-            <Ionicons name="sparkles" size={26} color="#fff" />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.wrappedTitle}>Your {year} Wrapped</Text>
-              <Text style={styles.wrappedSub}>Top songs, artists and minutes of your year</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#fff" />
-          </LinearGradient>
-        </Pressable>
-      )}
-      {mode === 'audio' && <DjCard />}
+      {/* Wrapped (in December) and Your DJ sit side by side as two tiles, so Home doesn't stack up. */}
+      <View style={styles.tiles}>
+        {wrapped && (
+          <Pressable onPress={() => navigation.navigate('Wrapped', { year })} accessibilityRole="button" accessibilityLabel={`Your ${year} Wrapped`}
+            style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.8 }]}>
+            <LinearGradient colors={['#4B2BD6', '#B23A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
+              <Ionicons name="sparkles" size={22} color="#fff" />
+              <Text style={styles.wrappedTitle} numberOfLines={1}>{year} Wrapped</Text>
+              <Text style={styles.wrappedSub} numberOfLines={2}>Your year in music</Text>
+            </LinearGradient>
+          </Pressable>
+        )}
+        {mode === 'audio' && <DjCard compact={!!wrapped} />}
+      </View>
       {mode === 'audio' && <WeekCard />}
       {mode === 'audio' && <ContinueListening />}
       {mode === 'audio' && <OnThisDay />}
@@ -93,7 +93,8 @@ const styles = StyleSheet.create({
   toggleItem: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6,
     minHeight: 44, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12 },
   toggleOn: { backgroundColor: colors.accent },
-  wrapped: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14 },
+  tiles: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  tile: { flex: 1, borderRadius: 14, padding: 14, gap: 4, minHeight: 104 },
   wrappedTitle: { color: '#fff', fontSize: 17, fontWeight: '900' },
   wrappedSub: { color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 2 },
   toggleText: { color: colors.text, fontWeight: '800', fontSize: 14 },

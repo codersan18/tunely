@@ -246,7 +246,8 @@ export default function PlayerScreen({ navigation }) {
           </Pressable>
         </View>
 
-        <View style={[styles.playerBody, art.wide ? styles.wideRow : { gap: art.gap }]}>
+        {/* Phones: cover and controls share the screen's height evenly, instead of bunching at the top. */}
+        <View style={[styles.playerBody, art.wide ? styles.wideRow : [styles.tallBody, { gap: art.gap }]]}>
         <View style={styles.artwork}>
           {showLyrics ? (
             <LyricsView lyrics={lyrics} size={art.size} position={position} onSeek={seekTo} onClose={() => setShowLyrics(false)} />
@@ -381,6 +382,7 @@ const styles = StyleSheet.create({
   inner: { flex: 1 },
   content: { flexGrow: 1, paddingBottom: 16, width: '100%', alignSelf: 'center' },
   playerBody: { paddingTop: 20 },
+  tallBody: { flexGrow: 1, justifyContent: 'space-evenly', paddingBottom: 8 },
   wideRow: { flexDirection: 'row', alignItems: 'center', gap: WIDE_GAP },
   playback: { width: '100%', minWidth: 0 },
   wideSide: { width: 'auto', flex: 1, minWidth: SIDE_MIN },

@@ -12,7 +12,6 @@ import { toast } from '../utils/platform';
 import TrackRow from './TrackRow';
 import EmptyState from './EmptyState';
 import Cover from './Cover';
-import ShuffleButton from './ShuffleButton';
 import Sheet, { SheetItem } from './Sheet';
 
 // Songs saved on the phone: Songs, Recently played, Most played, WhatsApp audio, Others, and
@@ -237,7 +236,6 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
               <Text style={styles.count}>{`${list.length} ${list.length === 1 ? 'song' : 'songs'}`}</Text>
             )}
             <View style={{ flex: 1 }} />
-            <ShuffleButton size={24} idleColor={colors.textMuted} />
             <Pressable onPress={onPlay} style={styles.playBtn} accessibilityRole="button" accessibilityLabel={playingThis ? 'Pause' : 'Play all'}>
               <Ionicons name={playingThis ? 'pause' : 'play'} size={26} color={colors.onAccent} style={!playingThis && { marginLeft: 3 }} />
             </Pressable>
@@ -352,17 +350,17 @@ const styles = StyleSheet.create({
   allowText: { color: colors.onAccent, fontWeight: '700', fontSize: 15 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surfaceHigh, borderRadius: 10, paddingHorizontal: 12, marginTop: 4 },
   searchInput: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 10 },
-  chips: { gap: 8, paddingVertical: 12 },
+  chips: { gap: 8, paddingVertical: 10 },
   chip: { borderRadius: 16, borderWidth: 1, borderColor: colors.textDim, paddingHorizontal: 14, paddingVertical: 6 },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.text, fontWeight: '600', fontSize: 13 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 8 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   searchRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 10, backgroundColor: colors.surfaceHigh, paddingHorizontal: 12, marginTop: 4 },
   pillBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, borderRadius: 18, backgroundColor: colors.surfaceHigh, paddingHorizontal: 12, paddingVertical: 8 },
   pillText: { color: colors.text, fontWeight: '700', fontSize: 13, flexShrink: 1 },
   count: { color: colors.textMuted, fontSize: 13 },
-  playBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  playBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   tip: { color: colors.textDim, fontSize: 12, marginBottom: 4 },
   list: { paddingBottom: 32 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
