@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, useWindowDimensions, Image, Animated, PanResponder, AccessibilityInfo, Platform } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, useWindowDimensions, Animated, PanResponder, AccessibilityInfo, Platform } from 'react-native';
 import { LikeHeart, ChangeIn } from '../components/Motion';
+import SongBackdrop from '../components/SongBackdrop';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, formatTime, alpha, mix } from '../theme';
+import { colors, formatTime, alpha } from '../theme';
 import { useArtwork } from '../utils/localCover';
 import { loadLyrics, lineAt } from '../utils/lyrics';
 import Cover from '../components/Cover';
@@ -225,9 +225,8 @@ export default function PlayerScreen({ navigation }) {
   const openTool = (open) => { setToolsMenu(false); open(true); };
 
   return (
-    <LinearGradient colors={[mix(colors.accentDark, colors.bg, 0.6), colors.bg, colors.bg]} locations={[0, 0.64, 1]} style={styles.screen}>
-      {!!cover && <Image source={{ uri: cover }} blurRadius={60} style={styles.backdropArt} resizeMode="cover" />}
-      {!!cover && <LinearGradient colors={[alpha(colors.bg, 0.1), colors.bg]} locations={[0.15, 0.7]} style={StyleSheet.absoluteFill} />}
+    <View style={[styles.screen, { backgroundColor: colors.bg }]}>
+      <SongBackdrop songKey={currentTrack.qid || currentTrack.id} cover={cover} seed={currentTrack.title} />
       <SafeAreaView style={styles.inner}>
         {/* Scrolls only if the content still doesn't fit (e.g. very large system font size). */}
         <ScrollView
@@ -376,7 +375,7 @@ export default function PlayerScreen({ navigation }) {
           </ScrollView>
         </Sheet>
       )}
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -390,7 +389,6 @@ const styles = StyleSheet.create({
   wideRow: { flexDirection: 'row', alignItems: 'center', gap: WIDE_GAP },
   playback: { width: '100%', minWidth: 0 },
   wideSide: { width: 'auto', flex: 1, minWidth: SIDE_MIN },
-  backdropArt: { ...StyleSheet.absoluteFillObject, opacity: 0.22 },
   artwork: { alignSelf: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   topMeta: { flex: 1, minWidth: 0, alignItems: 'center' },

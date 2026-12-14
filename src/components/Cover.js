@@ -9,7 +9,8 @@ import { colors } from '../theme';
 // The gradient colour is picked from the title so each song looks a bit different.
 const PALETTE = [['#3B2A6B', '#9B7BE8'], ['#1F4D5C', '#5FC6D9'], ['#6B3A2A', '#E8A07B'], ['#2A5C3B', '#7BE8A4'], ['#5C2A4D', '#E87BC4'], ['#1E2A5C', '#7B95E8']];
 
-const pick = (seed = '') => {
+/** The two colours of the gradient a song without a cover gets (the player's background uses them too). */
+export const coverColors = (seed = '') => {
   let h = 0;
   for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) % 997;
   return PALETTE[h % PALETTE.length];
@@ -23,7 +24,7 @@ export default function Cover({ uri: artwork, seed, size, style, round, icon = '
     style,
   ];
   if (uri) return <Image source={{ uri }} style={[styles.base, ...shape]} />;
-  const [from, to] = pick(seed);
+  const [from, to] = coverColors(seed);
   const flat = StyleSheet.flatten(shape) || {};
   const iconSize = Math.max(16, Math.round((flat.width || size || 48) * 0.4));
   return (
