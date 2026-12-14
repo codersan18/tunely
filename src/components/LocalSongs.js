@@ -14,6 +14,7 @@ import EmptyState from './EmptyState';
 import Cover from './Cover';
 import Sheet, { SheetItem } from './Sheet';
 import { tr } from '../i18n';
+import { SkeletonRows } from './Motion';
 
 // Songs saved on the phone: Songs, Recently played, Most played, WhatsApp audio, Others, and
 // grouped by artist, album or folder. A search box, sorting, one-tap Play / Shuffle, and each
@@ -144,8 +145,8 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
             </>
           ) : (
             <>
-              <ActivityIndicator color={colors.accent} />
               <Text style={styles.msg}>{tr('Looking for songs {where}…', { where: tr(PLACE.where) })}</Text>
+              <SkeletonRows rows={6} />
             </>
           )}
         </View>

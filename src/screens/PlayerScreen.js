@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, ScrollView, useWindowDimensions, Image, Animated, PanResponder, AccessibilityInfo, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { LikeHeart, ChangeIn } from '../components/Motion';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, formatTime, alpha, mix } from '../theme';
@@ -259,7 +260,9 @@ export default function PlayerScreen({ navigation }) {
                 accessibilityHint={tr('Swipe left or right to skip songs')}
                 accessibilityActions={[{ name: 'increment', label: tr("Next song") }, { name: 'decrement', label: tr("Previous song") }]}
                 onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'increment' ? next() : previous())}>
-                <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={[styles.art, { width: art.size, height: art.size }]} />
+                <ChangeIn changeKey={currentTrack.qid || currentTrack.id} from="grow" duration={420}>
+                  <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={[styles.art, { width: art.size, height: art.size }]} />
+                </ChangeIn>
                 <Visualizer width={art.size} />
               </Pressable>
             </Animated.View>
@@ -268,7 +271,7 @@ export default function PlayerScreen({ navigation }) {
 
         <View style={[styles.playback, art.wide && styles.wideSide]}>
         <View style={styles.infoRow}>
-          <View style={{ flex: 1 }}>
+          <ChangeIn changeKey={currentTrack.qid || currentTrack.id} style={{ flex: 1 }}>
             <Text numberOfLines={2} style={styles.title} accessibilityRole="header">{currentTrack.title}</Text>
             <Pressable onPress={() => openSongPage(navigation, currentTrack, 'artist')} disabled={!songPageId(currentTrack, 'artist')}
               accessibilityRole="link" accessibilityLabel={tr('Go to {artist}', { artist: currentTrack.artist })} hitSlop={6}>
@@ -280,10 +283,10 @@ export default function PlayerScreen({ navigation }) {
                 <Text style={styles.listenersText}>{listeners}</Text>
               </View>
             )}
-          </View>
+          </ChangeIn>
           <Pressable onPress={() => { tap(); toggleLike(currentTrack); }} style={styles.iconBtn}
             accessibilityRole="button" accessibilityLabel={liked ? tr('Unlike') : tr('Like')} accessibilityState={{ selected: liked }}>
-            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={28} color={liked ? colors.accent : colors.text} />
+            <LikeHeart liked={liked} size={28} />
           </Pressable>
         </View>
 

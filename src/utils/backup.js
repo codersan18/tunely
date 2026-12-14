@@ -9,6 +9,8 @@ import { File, Paths } from 'expo-file-system';
 import { readTextFile, saveTextFile, pickFolder, writeToFolder } from './textFile';
 import { loadThemeChoice, saveThemeChoice, restartApp } from './themeStore';
 import { tr } from '../i18n';
+import { saveAccountBackup, accountBackupInfo, getAccountBackup } from '../api/auth';
+import { getDeviceId } from './device';
 
 const KIND = 'viberoom-backup';
 // Caches the app can build again: left out to keep the file small.
@@ -17,11 +19,15 @@ const AUTO_KEY = 'viberoom:autoBackup:v1'; // { uri, last } : the folder for wee
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const AUTO_NAME = 'viberoom-weekly-backup.json';
 
-async function backupText() {
-  const keys = (await AsyncStorage.getAllKeys()).filter((k) => !SKIP.test(k));
+async function backupData(skip = SKIP) {
+  const keys = (await AsyncStorage.getAllKeys()).filter((k) => !skip.test(k));
   const pairs = await AsyncStorage.multiGet(keys);
   const storage = Object.fromEntries(pairs.filter(([, v]) => v != null));
-  return { text: JSON.stringify({ kind: KIND, version: 1, createdAt: new Date().toISOString(), storage, theme: loadThemeChoice() }), items: keys.length };
+  return { data: { kind: KIND, version: 1, createdAt: new Date().toISOString(), storage, theme: loadThemeChoice() }, items: keys.length };
+}
+async function backupText() {
+  const { data, items } = await backupData();
+  return { text: JSON.stringify(data), items };
 }
 
 export async function createBackup() {
@@ -94,4 +100,54 @@ export async function pickBackup() {
       await restartApp();
     },
   };
+}
+
+// ---- a backup in your account (signed in): made every day by itself, offered on a new phone ----
+// Not in it: sign-in, this phone's own ids and file links, caches (components/AccountBackup.js).
+const ACCOUNT_SKIP = /localTags|catalog|popular|lockscreen|autoBackup|accountBackup|session|google|viberoom:user|tunely:device|adminKey|downloads|tunely:player|tunely:cache|loudness|onlineCovers|newVersion/i;
+const ACCOUNT_KEY = 'viberoom:accountBackup:v1'; // { auto, last, asked }
+const DAY = 24 * 60 * 60 * 1000;
+const DEVICE_KIND = Platform.OS; // 'android' | 'web' | 'ios'
+
+/** { auto (default true), last: when this device last backed up, asked: offered a restore already } */
+export async function accountBackupState() {
+  try { return { auto: true, ...JSON.parse((await AsyncStorage.getItem(ACCOUNT_KEY)) || '{}') }; } catch (e) { return { auto: true }; }
+}
+export async function setAccountBackupState(changes) {
+  const next = { ...(await accountBackupState()), ...changes };
+  await AsyncStorage.setItem(ACCOUNT_KEY, JSON.stringify(next));
+  return next;
+}
+
+/** Back up to the account now. Resolves { at, items }. */
+export async function backupToAccount(session) {
+  const { data, items } = await backupData(ACCOUNT_SKIP);
+  const res = await saveAccountBackup(session, { ...data, device: await getDeviceId(), deviceLabel: DEVICE_KIND });
+  await setAccountBackupState({ last: Date.now() });
+  return { at: res.at, items };
+}
+
+/** Once a day (when it's on). Quietly does nothing when offline. */
+export async function accountBackupIfDue(session) {
+  const st = await accountBackupState();
+  if (st.auto === false || Date.now() - (st.last || 0) < DAY) return;
+  try { await backupToAccount(session); } catch (e) { /* try again next time */ }
+}
+
+/** { backup: { at, device, label }, previous: { at, label } } (either may be null). */
+export const accountBackups = (session) => accountBackupInfo(session);
+
+/** Put the account's backup (or the one before) on this device, then restart the app. */
+export async function restoreFromAccount(session, which) {
+  const { backup } = await getAccountBackup(session, which);
+  if (backup?.kind !== KIND || !backup.storage) throw new Error(tr('That backup couldn\'t be read.'));
+  await setAccountBackupState({ asked: true });
+  await AsyncStorage.multiSet(Object.entries(backup.storage).filter(([k, v]) => typeof v === 'string' && !ACCOUNT_SKIP.test(k)));
+  if (backup.theme) saveThemeChoice(backup.theme);
+  await restartApp();
+}
+
+/** "Android phone", "a browser", ... for where a backup came from. */
+export function deviceKindLabel(kind) {
+  return { android: tr('Android phone'), web: tr('a browser'), ios: tr('iPhone') }[kind] || tr('another device');
 }

@@ -49,7 +49,7 @@ const theme = {
 // Each tab gets its own stack so the Playlist screen keeps the tab bar + mini player visible.
 const makeStack = (name, Component) => function TabStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name={name} component={Component} />
       <Stack.Screen name="Playlist" component={PlaylistScreen} />
       <Stack.Screen name="LocalMusic" component={LocalMusicScreen} />
@@ -91,6 +91,7 @@ function Tabs({ navigation }) {
       )}
       screenOptions={({ route }) => ({
         headerShown: false,
+        animation: 'shift', // the new tab slides in a little
         tabBarAccessibilityLabel: route.name === 'Library' ? tr('Your Library') : route.name,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,

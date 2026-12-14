@@ -50,3 +50,7 @@ export const syncLibrary = (session, body) => post('/me/library', body, { 'x-ses
 export const listProfiles = (session) => post('/me/profiles', {}, { 'x-session': session });
 export const saveProfile = (session, profile) => post('/me/profiles/save', profile, { 'x-session': session });
 export const deleteProfile = (session, id) => post('/me/profiles/delete', { id }, { 'x-session': session });
+// A backup of the whole app kept in the account (utils/backup.js): the latest, and the one before.
+export const saveAccountBackup = (session, backup) => post('/me/backup', backup, { 'x-session': session });
+export const accountBackupInfo = (session) => post('/me/backup/info', {}, { 'x-session': session });
+export const getAccountBackup = (session, which) => post('/me/backup/get', { which }, { 'x-session': session });

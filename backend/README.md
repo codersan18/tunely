@@ -24,6 +24,9 @@ in the Neon project **tunely** (`round-pond-23269926`, branch `main` = `br-polis
 | DELETE | `/jams/:code?token=` | host | end the session |
 | POST | `/crashes` | anyone | the app reports an error `{ device, message, stack?, version?, platform?, os?, model?, fatal? }` (no names, accounts or songs; 30 a day per device; kept 60 days) |
 | GET | `/drive/folder?id=&rk=` | anyone | list a Google Drive folder shared as "Anyone with the link" (subfolders + audio files) |
+| POST | `/me/backup` | signed in | save the app's backup (`{ kind: 'viberoom-backup', storage, theme, device, deviceLabel }`, up to 5 MB); the one before is kept when another device or a later day replaces it |
+| POST | `/me/backup/info` | signed in | `{ backup: { at, size, device, label } \| null, previous: { at, size, label } \| null }` |
+| POST | `/me/backup/get` | signed in | `{ which?: 'previous' }` → `{ at, backup }` |
 | POST | `/admin/verify` | admin | check the password |
 | POST | `/admin/prepare` | admin | duplicate check, returns 15-minute upload URLs |
 | POST | `/admin/songs` | admin | save the song once the file is uploaded |
@@ -167,6 +170,20 @@ CREATE TABLE user_library (
   doc jsonb NOT NULL DEFAULT '{}',   -- { liked, playlists, recent, removed, stats: { devices } }
   version integer NOT NULL DEFAULT 1,
   updated_at timestamptz NOT NULL DEFAULT now()
+);
+```
+
+`POST /me/backup` keeps a whole-app backup per account (the app makes one a day, `src/utils/backup.js`):
+
+```sql
+CREATE TABLE user_backups (
+  user_id text PRIMARY KEY,          -- neon_auth.user.id
+  doc text NOT NULL,                 -- the backup JSON, as the app sent it
+  size integer NOT NULL,
+  device text,                       -- the app's random install id (to tell phones apart)
+  label text,                        -- e.g. "Android phone"
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  prev_doc text, prev_size integer, prev_label text, prev_at timestamptz  -- the one before
 );
 ```
 

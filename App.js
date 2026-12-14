@@ -25,6 +25,7 @@ import ProfilePickerScreen from './src/screens/ProfilePickerScreen';
 import AppNavigator from './src/navigation/AppNavigator';
 import SignInScreen from './src/screens/SignInScreen';
 import LibrarySync from './src/components/LibrarySync';
+import AccountBackup from './src/components/AccountBackup';
 import OpeningScreen from './src/components/OpeningScreen';
 import WebFrame from './src/components/WebFrame';
 import registerServiceWorker from './src/utils/serviceWorker';
@@ -78,6 +79,7 @@ function ProfileGate({ openingDone }) {
     // player asks the library whether a song is saved offline.
     <LibraryProvider key={`${user?.id || 'me'}:${profile.id}`}>
       <LibrarySync />
+      <AccountBackup />
       <CatalogProvider>
         <LocalMusicProvider>
           <VideosProvider>

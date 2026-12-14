@@ -11,6 +11,8 @@ import OnThisDay from '../components/OnThisDay';
 import WeekCard from '../components/WeekCard';
 import DjCard from '../components/DjCard';
 import ContinueListening from '../components/ContinueListening';
+import MadeForYou from '../components/MadeForYou';
+import PressScale from '../components/PressScale';
 import { useProfiles } from '../context/ProfilesContext';
 import { greeting } from '../utils/greeting';
 import { isWrappedSeason, wrappedYears, onStatsChange } from '../utils/stats';
@@ -53,17 +55,18 @@ export default function HomeScreen({ navigation }) {
       {/* Wrapped (in December) and Your DJ sit side by side as two tiles, so Home doesn't stack up. */}
       <View style={styles.tiles}>
         {wrapped && (
-          <Pressable onPress={() => navigation.navigate('Wrapped', { year })} accessibilityRole="button" accessibilityLabel={tr('Your {year} Wrapped', { year })}
-            style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.8 }]}>
+          <PressScale onPress={() => navigation.navigate('Wrapped', { year })} accessibilityRole="button" accessibilityLabel={tr('Your {year} Wrapped', { year })}
+            outerStyle={{ flex: 1 }} style={{ flex: 1 }}>
             <LinearGradient colors={['#4B2BD6', '#B23A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
               <Ionicons name="sparkles" size={22} color="#fff" />
               <Text style={styles.wrappedTitle} numberOfLines={1}>{tr('{year} Wrapped', { year })}</Text>
               <Text style={styles.wrappedSub} numberOfLines={2}>{tr("Your year in music")}</Text>
             </LinearGradient>
-          </Pressable>
+          </PressScale>
         )}
         {mode === 'audio' && <DjCard compact={!!wrapped} />}
       </View>
+      {mode === 'audio' && <MadeForYou navigation={navigation} />}
       {mode === 'audio' && <WeekCard />}
       {mode === 'audio' && <ContinueListening />}
       {mode === 'audio' && <OnThisDay />}

@@ -1134,6 +1134,55 @@ async function syncLibrary(request, user) {
   return json(409, { error: 'busy', message: 'Sync is busy. It will try again.' });
 }
 
+// ---------- backups of the whole app (settings, hidden songs, fixed song details, ...) ----------
+// One per account: the latest, plus the one before it as a safety net (a new phone that skipped the
+// restore can't wipe the only copy). The app makes one a day and offers it on a new phone.
+
+const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+const backupWhich = (b) => (b?.which === 'previous' ? 'prev_' : '');
+
+async function saveBackup(request, user) {
+  const text = await request.text();
+  if (text.length > MAX_BACKUP_BYTES) return json(413, { error: 'too_big', message: 'This backup is too big to keep online.' });
+  let body;
+  try { body = JSON.parse(text); } catch (e) { return json(400, { error: 'bad_json' }); }
+  if (body?.kind !== 'viberoom-backup' || !body.storage || typeof body.storage !== 'object') return json(400, { error: 'bad_backup' });
+  const device = clean(body.device, 60);
+  const label = clean(body.deviceLabel, 60);
+  // The current backup becomes "the one before" only when another device (or a day later) replaces it,
+  // so a phone backing itself up every day doesn't push out a different phone's backup at once.
+  const [row] = await sql(`INSERT INTO user_backups (user_id, doc, size, device, label, updated_at)
+      VALUES ($1, $2, $3, $4, $5, now())
+    ON CONFLICT (user_id) DO UPDATE SET
+      prev_doc = CASE WHEN user_backups.device IS DISTINCT FROM EXCLUDED.device OR user_backups.updated_at < now() - interval '1 day'
+        THEN user_backups.doc ELSE user_backups.prev_doc END,
+      prev_size = CASE WHEN user_backups.device IS DISTINCT FROM EXCLUDED.device OR user_backups.updated_at < now() - interval '1 day'
+        THEN user_backups.size ELSE user_backups.prev_size END,
+      prev_label = CASE WHEN user_backups.device IS DISTINCT FROM EXCLUDED.device OR user_backups.updated_at < now() - interval '1 day'
+        THEN user_backups.label ELSE user_backups.prev_label END,
+      prev_at = CASE WHEN user_backups.device IS DISTINCT FROM EXCLUDED.device OR user_backups.updated_at < now() - interval '1 day'
+        THEN user_backups.updated_at ELSE user_backups.prev_at END,
+      doc = EXCLUDED.doc, size = EXCLUDED.size, device = EXCLUDED.device, label = EXCLUDED.label, updated_at = now()
+    RETURNING updated_at`, [user.id, text, text.length, device, label]);
+  return json(200, { ok: true, at: row.updated_at, size: text.length });
+}
+
+async function backupInfo(user) {
+  const [row] = await sql('SELECT size, device, label, updated_at, prev_size, prev_label, prev_at FROM user_backups WHERE user_id = $1', [user.id]);
+  if (!row) return json(200, { backup: null });
+  return json(200, {
+    backup: { at: row.updated_at, size: row.size, device: row.device, label: row.label },
+    previous: row.prev_at ? { at: row.prev_at, size: row.prev_size, label: row.prev_label } : null,
+  });
+}
+
+async function getBackup(body, user) {
+  const w = backupWhich(body);
+  const [row] = await sql(`SELECT ${w}doc AS doc, ${w ? 'prev_at' : 'updated_at'} AS at FROM user_backups WHERE user_id = $1`, [user.id]);
+  if (!row?.doc) return json(404, { error: 'no_backup', message: 'There is no backup in your account yet.' });
+  return json(200, { at: row.at, backup: JSON.parse(row.doc) });
+}
+
 // ---------- routing ----------
 
 const CORS = {
@@ -1190,6 +1239,15 @@ async function route(request) {
         if (path === '/me/profiles') return await profilesReply(user);
         if (path === '/me/profiles/save') return await saveProfile(b, user);
         if (path === '/me/profiles/delete') return await deleteProfile(b, user);
+      }
+
+      if (path.startsWith('/me/backup') && request.method === 'POST') {
+        const user = await userForSession(request.headers.get('x-session'), clientIp(request));
+        if (!user) return json(401, { error: 'signed_out', message: 'Please sign in again.' });
+        if (path === '/me/backup') return await saveBackup(request, user);
+        const b = obj(await request.json().catch(() => ({})));
+        if (path === '/me/backup/info') return await backupInfo(user);
+        if (path === '/me/backup/get') return await getBackup(b, user);
       }
 
       if (path === '/me/profile' && request.method === 'POST') {

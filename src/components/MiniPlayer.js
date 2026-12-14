@@ -7,6 +7,7 @@ import Cover from './Cover';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import { tap, press } from '../utils/haptics';
+import { LikeHeart, ChangeIn, useCalm } from './Motion';
 import { tr } from '../i18n';
 
 // Swipe the mini player left / right to skip, or up to open the full player.
@@ -15,6 +16,15 @@ export default function MiniPlayer() {
   const { currentTrack, isPlaying, isBuffering, togglePlay, next, previous, position, duration } = usePlayer();
   const { isLiked, toggleLike } = useLibrary();
   const [x] = useState(() => new Animated.Value(0));
+  // Rises into place the first time a song starts.
+  const calm = useCalm();
+  const [rise] = useState(() => new Animated.Value(0));
+  const shown = !!currentTrack;
+  useEffect(() => {
+    if (!shown) { rise.setValue(0); return; }
+    if (calm) { rise.setValue(1); return; }
+    Animated.spring(rise, { toValue: 1, useNativeDriver: true, speed: 12, bounciness: 6 }).start();
+  }, [shown, calm, rise]);
   const latest = useRef({});
   useEffect(() => { latest.current = { next, previous, open: () => navigation.navigate('Player') }; });
   const [pan] = useState(() => PanResponder.create({
@@ -36,19 +46,21 @@ export default function MiniPlayer() {
   const liked = isLiked(currentTrack.id);
 
   return (
-    <View style={styles.wrap}>
+    <Animated.View style={[styles.wrap, { opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }]}>
       <Animated.View {...pan.panHandlers} style={[styles.card, { transform: [{ translateX: x }] }]}>
         <Pressable onPress={() => navigation.navigate('Player')} style={styles.open}
           accessibilityRole="button" accessibilityLabel={tr('Open player: {currentTrack} by {artist}', { currentTrack: currentTrack.title, artist: currentTrack.artist })}>
-          <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={styles.art} />
-          <View style={styles.meta}>
+          <ChangeIn changeKey={currentTrack.qid || currentTrack.id} from="grow">
+            <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={styles.art} />
+          </ChangeIn>
+          <ChangeIn changeKey={currentTrack.qid || currentTrack.id} from="right" style={styles.meta}>
             <Text numberOfLines={1} style={styles.title}>{currentTrack.title}</Text>
             <Text numberOfLines={1} style={styles.artist}>{currentTrack.artist}</Text>
-          </View>
+          </ChangeIn>
         </Pressable>
         <Pressable onPress={() => { tap(); toggleLike(currentTrack); }} style={styles.btn}
           accessibilityRole="button" accessibilityLabel={liked ? tr('Unlike') : tr('Like')}>
-          <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.accent : '#fff'} />
+          <LikeHeart liked={liked} size={22} color="#fff" />
         </Pressable>
         <Pressable onPress={() => { press(); togglePlay(); }} style={styles.btn}
           accessibilityRole="button" accessibilityLabel={isPlaying ? tr('Pause') : tr('Play')}>
@@ -65,7 +77,7 @@ export default function MiniPlayer() {
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${progress * 100}%` }]} />
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

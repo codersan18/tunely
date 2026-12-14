@@ -18,6 +18,7 @@ import { exportM3u } from '../utils/m3u';
 import EmptyState from '../components/EmptyState';
 import { SMART_LISTS } from '../utils/smartLists';
 import { playInfo, monthPlays, artistTotals, onStatsChange } from '../utils/stats';
+import { dailyMixes } from '../utils/dailyMixes';
 import { weeklyListeners } from '../utils/listeners';
 import { tr } from '../i18n';
 
@@ -63,6 +64,15 @@ export default function PlaylistScreen({ route, navigation }) {
     weeklyListeners(phoneSongs).then((m) => { if (alive) setPopularNow(m); }).catch(() => { if (alive) setPopularNow('offline'); });
     return () => { alive = false; };
   }, [smartDef?.needsPopular, phoneSongs]);
+  // Today's mixes (Home → Made for you): device:mix:<key>
+  const mixKey = playlistId.startsWith('device:mix:') ? playlistId.slice('device:mix:'.length) : null;
+  const [mixes, setMixes] = useState(null);
+  useEffect(() => {
+    if (!mixKey || !phoneSongs.length) return undefined;
+    let alive = true;
+    dailyMixes(phoneSongs, liked).then((m) => { if (alive) setMixes(m); }).catch(() => { if (alive) setMixes([]); });
+    return () => { alive = false; };
+  }, [mixKey, phoneSongs, liked]);
   // An artist on the phone: how long you've listened to them.
   const artistName = playlistId.startsWith('device:artist:') ? playlistId.slice('device:artist:'.length) : null;
   const [artistTime, setArtistTime] = useState(null);
@@ -93,6 +103,13 @@ export default function PlaylistScreen({ route, navigation }) {
       return {
         id: 'device', title: PLACE.title, color: '#5C3A1F', icon: PLACE.icon, tracks: local.tracks,
         description: tr('Songs saved {where} · play without internet', { where: tr(PLACE.where) }),
+      };
+    }
+    if (mixKey) {
+      const m = mixes?.find((x) => x.key === mixKey);
+      return {
+        id: playlistId, title: m?.title || tr('Mix of the day'), color: m?.colors[0] || '#5B2BD6', icon: 'shuffle', artwork: m?.artwork?.[0],
+        description: m ? `${m.description} · ${tr('A new mix every day')}` : '', tracks: m?.tracks || [],
       };
     }
     // A playlist that fills itself (utils/smartLists.js): device:smart:<key>
@@ -164,7 +181,7 @@ export default function PlaylistScreen({ route, navigation }) {
       };
     }
     return null;
-  }, [playlistId, isUser, songs, artists, albums, popular, liked, playlists, downloadedTracks, downloadedBytes, local.tracks, local.groups, smartDef, counts, recent, month, popularNow, artistTime]);
+  }, [playlistId, isUser, songs, artists, albums, popular, liked, playlists, downloadedTracks, downloadedBytes, local.tracks, local.groups, smartDef, counts, recent, month, popularNow, artistTime, mixKey, mixes]);
 
   if (!playlist) {
     // e.g. the playlist was just deleted

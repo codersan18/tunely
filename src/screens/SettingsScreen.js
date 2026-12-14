@@ -11,7 +11,9 @@ import { EQ_AVAILABLE, DATA_SAVER_AVAILABLE, LEVEL_AVAILABLE } from '../utils/pl
 import { DEVICES_SUPPORTED } from '../../modules/audio-editor';
 import { presetName } from '../utils/eqPresets';
 import { useLocalMusic, LOCAL_SUPPORTED, MIN_LENGTH_OPTIONS } from '../context/LocalMusicContext';
-import { createBackup, pickBackup, getAutoBackup, setAutoBackup, shareBackup, SHARE_BACKUP_SUPPORTED } from '../utils/backup';
+import { createBackup, pickBackup, getAutoBackup, setAutoBackup, shareBackup, SHARE_BACKUP_SUPPORTED,
+  accountBackupState, setAccountBackupState, backupToAccount, accountBackups, restoreFromAccount, deviceKindLabel } from '../utils/backup';
+import { useAuth } from '../context/AuthContext';
 import { FOLDERS_SUPPORTED, folderName } from '../utils/textFile';
 import { LOCK_SUPPORTED, canLock, unlock } from '../utils/appLock';
 import { toast, confirmAction } from '../utils/platform';
@@ -120,6 +122,67 @@ function WakeUp() {
   );
 }
 
+// Your account: a backup kept online, made every day by itself (components/AccountBackup.js).
+function AccountBackupRow() {
+  const { session } = useAuth();
+  const [info, setInfo] = useState(null); // { backup, previous }
+  const [state, setState] = useState(null); // { auto, last }
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!session) return;
+    accountBackupState().then(setState);
+    accountBackups(session).then(setInfo).catch(() => setInfo({ offline: true }));
+  }, [session]);
+  if (!session) {
+    return <Text style={[styles.rowSub, { marginBottom: 14 }]}>{tr('Sign in to keep a backup in your account and get everything back on a new phone.')}</Text>;
+  }
+  const when = (x) => new Date(x).toLocaleDateString();
+  const backUp = async () => {
+    setBusy(true);
+    try {
+      await backupToAccount(session);
+      setInfo(await accountBackups(session));
+      setState(await accountBackupState());
+      toast(tr('Backed up to your account'));
+    } catch (e) {
+      toast(e.message || tr('Couldn\'t make the backup. Try again.'));
+    } finally { setBusy(false); }
+  };
+  const restore = (which) => {
+    const b = which === 'previous' ? info?.previous : info?.backup;
+    if (!b) return;
+    confirmAction(tr('Restore this backup?'), tr('It was made on {when}. Your likes, playlists, stats and settings on this phone are replaced by the ones in it, and the app restarts.', { when: when(b.at) }), 'Restore', () => {
+      restoreFromAccount(session, which).catch((e) => toast(e.message || tr('Couldn\'t restore the backup.')));
+    });
+  };
+  const b = info?.backup;
+  return (
+    <View style={{ marginBottom: 18 }}>
+      <SwitchRow title={tr('Back up to your account every day')}
+        sub={info?.offline ? tr('No connection right now.')
+          : b ? tr('Last backup {date} from {device}.', { date: when(b.at), device: deviceKindLabel(b.label) })
+            : tr('Nothing backed up yet. On a new phone, sign in and VibeRoom offers to bring it all back.')}
+        value={state?.auto !== false} onChange={async (v) => setState(await setAccountBackupState({ auto: v }))} />
+      <View style={styles.backupRow}>
+        <Pressable onPress={backUp} disabled={busy} style={[styles.backupBtn, busy && { opacity: 0.5 }]} accessibilityRole="button">
+          <Ionicons name="cloud-upload-outline" size={18} color={colors.onAccent} />
+          <Text style={styles.backupText}>{tr('Back up now')}</Text>
+        </Pressable>
+        <Pressable onPress={() => restore()} disabled={!b} style={[styles.backupBtn, styles.backupGhost, !b && { opacity: 0.4 }]} accessibilityRole="button">
+          <Ionicons name="cloud-download-outline" size={18} color={colors.text} />
+          <Text style={[styles.backupText, { color: colors.text }]}>{tr('Restore')}</Text>
+        </Pressable>
+      </View>
+      {!!info?.previous && (
+        <Pressable onPress={() => restore('previous')} hitSlop={8} accessibilityRole="button" style={{ marginTop: 10 }}>
+          <Text style={[styles.rowSub, { color: colors.accent }]}>{tr('Restore the one before ({date}, {device})', { date: when(info.previous.at), device: deviceKindLabel(info.previous.label) })}</Text>
+        </Pressable>
+      )}
+      <Text style={[styles.rowTitle, { marginTop: 18 }]}>{tr('Backup file')}</Text>
+    </View>
+  );
+}
+
 // Backup: save likes, playlists, stats, hidden songs and settings to a file; restore from one.
 function BackupButtons() {
   const [busy, setBusy] = useState(false);
@@ -165,6 +228,7 @@ function BackupButtons() {
   };
   return (
     <>
+      <AccountBackupRow />
       <Text style={styles.rowSub}>{tr('Likes, playlists, recently played, stats, hidden songs, fixed song details and settings, in one file. Keep it safe to move to a new phone. Songs and videos aren\'t in it.')}</Text>
       <View style={styles.backupRow}>
         <Pressable onPress={backUp} disabled={busy} style={[styles.backupBtn, busy && { opacity: 0.5 }]} accessibilityRole="button">
