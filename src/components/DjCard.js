@@ -25,11 +25,11 @@ export default function DjCard({ compact = false }) {
     setBusy(true);
     try {
       const mix = await buildDjMix(tracks.filter((t) => t.category === 'songs' || !t.category), liked);
-      if (mix.length) { playTrack(mix[0], mix); toast(`Your DJ: ${mix.length} songs, mixed for you`); }
+      if (mix.length) { playTrack(mix[0], mix); toast(tr('Your DJ: {n} songs, mixed for you', { n: mix.length })); }
     } finally { setBusy(false); }
   };
 
-  const label = 'Your DJ. Plays a long mix of your favourites and songs like them';
+  const label = tr('Your DJ. Plays a long mix of your favourites and songs like them');
   if (compact) {
     return (
       <Pressable onPress={start} disabled={busy} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.85 }]}

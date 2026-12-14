@@ -8,6 +8,7 @@ import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 import { readTextFile, saveTextFile, pickFolder, writeToFolder } from './textFile';
 import { loadThemeChoice, saveThemeChoice, restartApp } from './themeStore';
+import { tr } from '../i18n';
 
 const KIND = 'viberoom-backup';
 // Caches the app can build again: left out to keep the file small.
@@ -41,7 +42,7 @@ export async function shareBackup() {
   if (file.exists) file.delete();
   file.create();
   file.write(text);
-  await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save the backup to Google Drive' });
+  await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: tr('Save the backup to Google Drive') });
   return { items };
 }
 
@@ -84,7 +85,7 @@ export async function pickBackup() {
   if (res.canceled || !res.assets?.[0]) return null;
   let data;
   try { data = JSON.parse(await readTextFile(res.assets[0])); } catch (e) { data = null; }
-  if (data?.kind !== KIND || !data.storage) throw new Error("That file isn't a VibeRoom backup.");
+  if (data?.kind !== KIND || !data.storage) throw new Error(tr('That file isn\'t a VibeRoom backup.'));
   return {
     createdAt: data.createdAt,
     apply: async () => {

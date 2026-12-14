@@ -7,6 +7,7 @@ import { useLocalMusic, CATEGORIES, PLACE } from '../context/LocalMusicContext';
 import { useCatalog } from '../context/CatalogContext';
 import { useLibrary } from '../context/LibraryContext';
 import Cover from '../components/Cover';
+import { tr } from '../i18n';
 
 // "New edit": choose the song to cut, from the songs on the phone.
 // Only the phone's songs now (the online library is gone); the tab bar shows with more than one.
@@ -42,21 +43,21 @@ export default function PickSongScreen({ navigation }) {
       <View style={styles.center}>
         <Text style={styles.emptyText}>{PLACE.intro}</Text>
         <Pressable onPress={local.requestAccess} style={styles.allow}>
-          <Text style={styles.allowText}>{local.status === 'denied' ? 'Open settings' : PLACE.allow}</Text>
+          <Text style={styles.allowText}>{local.status === 'denied' ? tr('Open settings') : PLACE.allow}</Text>
         </Pressable>
       </View>
     ) : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />;
   } else {
-    empty = <Text style={styles.emptyText}>{query ? 'No songs match your search.' : 'No songs here yet.'}</Text>;
+    empty = <Text style={styles.emptyText}>{query ? tr('No songs match your search.') : tr('No songs here yet.')}</Text>;
   }
 
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel="Close">
+        <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel={tr('Close')}>
           <Ionicons name="close" size={26} color={colors.text} />
         </Pressable>
-        <Text style={styles.h1}>Pick a song to edit</Text>
+        <Text style={styles.h1}>{tr('Pick a song to edit')}</Text>
       </View>
 
       <View style={styles.search}>
@@ -64,7 +65,7 @@ export default function PickSongScreen({ navigation }) {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search songs or artists"
+          placeholder={tr('Search songs or artists')}
           placeholderTextColor={colors.textDim}
           style={styles.input}
           returnKeyType="search"

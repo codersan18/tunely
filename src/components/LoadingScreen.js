@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors } from '../theme';
+import { tr } from '../i18n';
 
 // The one "please wait" screen between signing in and the app: finishing a Google sign-in and
 // loading the profiles look the same, so the screen doesn't flicker from one to the other.
@@ -15,7 +16,7 @@ export default function LoadingScreen({ message = '', onCancel = null }) {
       <Text style={styles.msg}>{message || ' '}</Text>
       {onCancel ? (
         <Pressable onPress={onCancel} hitSlop={10} style={styles.cancel} accessibilityRole="button">
-          <Text style={styles.cancelText}>Cancel</Text>
+          <Text style={styles.cancelText}>{tr('Cancel')}</Text>
         </Pressable>
       ) : <View style={styles.cancel} />}
     </View>

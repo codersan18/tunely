@@ -81,18 +81,18 @@ export default function PlaylistScreen({ route, navigation }) {
 
   const playlist = useMemo(() => {
     if (playlistId === 'liked') {
-      return { id: 'liked', title: 'Liked Songs', description: 'Songs you have liked', color: '#4B2BD6', icon: 'heart', tracks: liked };
+      return { id: 'liked', title: tr('Liked Songs'), description: tr('Songs you have liked'), color: '#4B2BD6', icon: 'heart', tracks: liked };
     }
     if (playlistId === 'downloads') {
       return {
-        id: 'downloads', title: 'Downloaded', color: colors.accentDark, icon: 'arrow-down', tracks: downloadedTracks,
-        description: `Plays without internet · ${formatMB(downloadedBytes)} used`,
+        id: 'downloads', title: tr('Downloaded'), color: colors.accentDark, icon: 'arrow-down', tracks: downloadedTracks,
+        description: tr('Plays without internet · {x} used', { x: formatMB(downloadedBytes) }),
       };
     }
     if (playlistId === 'device') {
       return {
         id: 'device', title: PLACE.title, color: '#5C3A1F', icon: PLACE.icon, tracks: local.tracks,
-        description: `Songs saved ${PLACE.where} · play without internet`,
+        description: tr('Songs saved {where} · play without internet', { where: tr(PLACE.where) }),
       };
     }
     // A playlist that fills itself (utils/smartLists.js): device:smart:<key>
@@ -100,7 +100,7 @@ export default function PlaylistScreen({ route, navigation }) {
       const waiting = (smartDef.needsCounts && !counts) || (smartDef.needsMonth && !month) || (smartDef.needsPopular && !(popularNow instanceof Map));
       const tracks = waiting ? [] : smartDef.pick(local.groups.byCategory.songs, { info: counts, recent, month, popular: popularNow });
       return {
-        id: playlistId, title: smartDef.title, description: `${smartDef.description} · ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`,
+        id: playlistId, title: smartDef.title, description: `${smartDef.description} · ${tr(tracks.length === 1 ? '{n} song' : '{n} songs', { n: tracks.length })}`,
         color: smartDef.color, icon: smartDef.icon, tracks,
       };
     }
@@ -125,22 +125,22 @@ export default function PlaylistScreen({ route, navigation }) {
     }
     if (isUser) {
       const p = playlists.find((x) => x.id === playlistId);
-      return p && { ...p, description: 'Your playlist', color: '#3A3A46', artwork: p.tracks[0]?.artwork, icon: 'musical-notes' };
+      return p && { ...p, description: tr('Your playlist'), color: '#3A3A46', artwork: p.tracks[0]?.artwork, icon: 'musical-notes' };
     }
     if (playlistId === 'popular') {
       return {
-        id: 'popular', title: 'Popular this week', color: '#7A2E3B', icon: 'flame', tracks: popular,
-        description: 'Most played by everyone on VibeRoom in the last 7 days',
+        id: 'popular', title: tr('Popular this week'), color: '#7A2E3B', icon: 'flame', tracks: popular,
+        description: tr('Most played by everyone on VibeRoom in the last 7 days'),
       };
     }
     if (playlistId === 'all') {
-      return { id: 'all', title: 'All songs', description: 'Everything in the VibeRoom library', color: '#2A5C3B', icon: 'musical-notes', tracks: songs };
+      return { id: 'all', title: tr('All songs'), description: tr('Everything in the VibeRoom library'), color: '#2A5C3B', icon: 'musical-notes', tracks: songs };
     }
     if (playlistId.startsWith('artist:')) {
       const name = playlistId.slice('artist:'.length);
       const artist = artists.find((x) => x.name.toLowerCase() === name.toLowerCase());
       return {
-        id: playlistId, title: name, description: 'Artist', color: '#4A2A5C', icon: 'person', round: true,
+        id: playlistId, title: name, description: tr('Artist'), color: '#4A2A5C', icon: 'person', round: true,
         artwork: artist?.artwork, tracks: songs.filter((t) => hasArtist(t, name)),
       };
     }
@@ -159,7 +159,7 @@ export default function PlaylistScreen({ route, navigation }) {
     if (playlistId.startsWith('genre:')) {
       const name = playlistId.slice('genre:'.length);
       return {
-        id: playlistId, title: name, description: 'Genre', color: '#1F4D5C', icon: 'musical-notes',
+        id: playlistId, title: name, description: tr('Genre'), color: '#1F4D5C', icon: 'musical-notes',
         tracks: songs.filter((t) => t.genre && t.genre.toLowerCase() === name.toLowerCase()),
       };
     }
@@ -187,7 +187,7 @@ export default function PlaylistScreen({ route, navigation }) {
   const onDownloadAll = () => {
     if (anyDownloading || !online.length) return;
     if (allDownloaded) {
-      confirmAction('Remove downloads?', 'These songs will no longer play offline.', 'Remove',
+      confirmAction(tr('Remove downloads?'), tr('These songs will no longer play offline.'), tr('Remove'),
         () => online.forEach((t) => removeDownload(t.id)));
     } else {
       downloadMany(online.filter((t) => !isDownloaded(t.id)));
@@ -196,7 +196,7 @@ export default function PlaylistScreen({ route, navigation }) {
 
   const onDelete = () => {
     setMenu(false);
-    confirmAction('Delete playlist?', `"${playlist.title}" will be removed from your library.`, 'Delete',
+    confirmAction(tr('Delete playlist?'), tr('"{playlist}" will be removed from your library.', { playlist: playlist.title }), tr('Delete'),
       () => { navigation.goBack(); deletePlaylist(playlist.id); });
   };
 
@@ -214,7 +214,7 @@ export default function PlaylistScreen({ route, navigation }) {
       <Text style={styles.title}>{playlist.title}</Text>
       {!!playlist.description && <Text numberOfLines={2} style={styles.desc}>{playlist.description}</Text>}
       <Text style={styles.count}>
-        {`${list.length} ${list.length === 1 ? 'song' : 'songs'}`}
+        {tr(list.length === 1 ? '{n} song' : '{n} songs', { n: list.length })}
       </Text>
       <View style={styles.actions}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
@@ -248,18 +248,18 @@ export default function PlaylistScreen({ route, navigation }) {
   );
 
   const emptyText = smartDef?.needsPopular && popularNow === 'offline'
-    ? "Couldn't reach VibeRoom. Check your internet and open this again."
+    ? tr('Couldn\'t reach VibeRoom. Check your internet and open this again.')
     : smartDef?.needsPopular && !(popularNow instanceof Map)
-      ? 'Asking VibeRoom what people are playing…'
+      ? tr('Asking VibeRoom what people are playing…')
       : smartDef?.key === 'popular'
-        ? 'None of your songs were played by others this week yet.'
+        ? tr('None of your songs were played by others this week yet.')
         : ({
-          liked: 'Tap the heart on any song to add it here.',
-          downloads: 'Download songs or playlists to listen without internet.',
-          all: status === 'loading' ? 'Loading songs...' : 'No songs in the library yet.',
+          liked: tr('Tap the heart on any song to add it here.'),
+          downloads: tr('Download songs or playlists to listen without internet.'),
+          all: status === 'loading' ? tr('Loading songs...') : tr('No songs in the library yet.'),
         }[playlistId] || (playlistId.includes(':')
-          ? 'No songs here yet.'
-          : 'Add songs from any song\'s ••• menu → "Add to playlist".'));
+          ? tr('No songs here yet.')
+          : tr('Add songs from any song\'s ••• menu → "Add to playlist".')));
 
   // "On this phone" before the list is ready: ask for access, or say what's happening.
   const deviceEmpty = (() => {
@@ -268,7 +268,7 @@ export default function PlaylistScreen({ route, navigation }) {
       return (
         <View style={styles.deviceBox}>
           <ActivityIndicator color={colors.accent} />
-          <Text style={styles.empty}>Looking for songs {PLACE.where}…</Text>
+          <Text style={styles.empty}>{tr('Looking for songs {where}…', { where: tr(PLACE.where) })}</Text>
         </View>
       );
     }
@@ -280,13 +280,13 @@ export default function PlaylistScreen({ route, navigation }) {
             {denied ? PLACE.denied : PLACE.intro}
           </Text>
           <Pressable onPress={local.requestAccess} style={styles.allowBtn}>
-            <Text style={styles.allowText}>{denied ? 'Open settings' : PLACE.allow}</Text>
+            <Text style={styles.allowText}>{denied ? tr('Open settings') : PLACE.allow}</Text>
           </Pressable>
         </View>
       );
     }
     if (local.tracks.length) return null; // there are songs, just none in this list
-    return <Text style={styles.empty}>No songs found {PLACE.where}. Pull down to look again.</Text>;
+    return <Text style={styles.empty}>{tr('No songs found {where}. Pull down to look again.', { where: tr(PLACE.where) })}</Text>;
   })();
 
   return (
@@ -302,9 +302,9 @@ export default function PlaylistScreen({ route, navigation }) {
           ListEmptyComponent={deviceEmpty || (
             <EmptyState
               icon={playlistId === 'liked' ? 'heart-outline' : playlistId === 'downloads' ? 'arrow-down-circle-outline' : smartDef ? 'sparkles-outline' : 'musical-notes-outline'}
-              title={playlistId === 'liked' ? 'No liked songs yet' : smartDef ? 'Nothing here yet' : 'This playlist is empty'}
+              title={playlistId === 'liked' ? tr('No liked songs yet') : smartDef ? tr('Nothing here yet') : tr('This playlist is empty')}
               text={emptyText}
-              action={!smartDef && !playlistId.includes(':') && playlistId !== 'downloads' ? 'Find songs' : null}
+              action={!smartDef && !playlistId.includes(':') && playlistId !== 'downloads' ? tr('Find songs') : null}
               onAction={() => navigation.navigate('Search')}
             />
           )}
@@ -320,8 +320,8 @@ export default function PlaylistScreen({ route, navigation }) {
           <SheetItem icon="share-outline" label={tr("Export as .m3u file")} onPress={() => {
             setMenu(false);
             exportM3u(playlist.title, playlist.tracks)
-              .then((name) => { if (name) toast(`Saved ${name}`); })
-              .catch(() => toast("Couldn't save the playlist. Try another folder."));
+              .then((name) => { if (name) toast(tr('Saved {name}', { name })); })
+              .catch(() => toast(tr('Couldn\'t save the playlist. Try another folder.')));
           }} />
         )}
         <SheetItem icon="trash-outline" color={colors.danger} label={tr("Delete playlist")} onPress={onDelete} />
@@ -329,7 +329,7 @@ export default function PlaylistScreen({ route, navigation }) {
       <NamePrompt
         visible={renaming}
         title={tr("Rename playlist")}
-        confirmLabel="Save"
+        confirmLabel={tr('Save')}
         initialValue={playlist.title}
         onCancel={() => setRenaming(false)}
         onConfirm={(name) => { if (name.trim()) renamePlaylist(playlist.id, name.trim()); setRenaming(false); }}

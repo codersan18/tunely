@@ -8,6 +8,7 @@ import { useProfiles } from '../context/ProfilesContext';
 import ProfileAvatar from './ProfileAvatar';
 import { AVATARS, GOOGLE_AVATAR, freeAvatar } from '../utils/avatars';
 import { confirmAction } from '../utils/platform';
+import { tr } from '../i18n';
 
 const NAME_MAX = 20;
 
@@ -32,26 +33,26 @@ export default function ProfileEditor({ visible, profile, onClose }) {
 
   const save = async () => {
     if (busy) return;
-    if (!name.trim()) { setError('Give the profile a name.'); return; }
+    if (!name.trim()) { setError(tr('Give the profile a name.')); return; }
     setBusy(true);
     setError('');
     try {
       await saveProfile({ id: profile?.id, name: name.trim(), avatar });
       onClose();
     } catch (e) {
-      setError(e.message || "Couldn't save. Try again.");
+      setError(e.message || tr('Couldn\'t save. Try again.'));
     } finally {
       setBusy(false);
     }
   };
 
   const remove = () => confirmAction(
-    `Delete ${profile.name}?`,
-    "This profile's likes, playlists, history and stats will be deleted. This can't be undone.",
-    'Delete',
+    tr('Delete {profile}?', { profile: profile.name }),
+    tr('This profile\'s likes, playlists, history and stats will be deleted. This can\'t be undone.'),
+    tr('Delete'),
     async () => {
       setBusy(true);
-      try { await deleteProfile(profile.id); onClose(); } catch (e) { setError(e.message || "Couldn't delete. Try again."); setBusy(false); }
+      try { await deleteProfile(profile.id); onClose(); } catch (e) { setError(e.message || tr('Couldn\'t delete. Try again.')); setBusy(false); }
     },
   );
 
@@ -61,27 +62,27 @@ export default function ProfileEditor({ visible, profile, onClose }) {
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} presentationStyle="fullScreen">
       <SafeAreaView style={styles.screen}>
         <View style={styles.top}>
-          <Pressable onPress={onClose} hitSlop={10} disabled={busy} accessibilityLabel="Cancel">
+          <Pressable onPress={onClose} hitSlop={10} disabled={busy} accessibilityLabel={tr('Cancel')}>
             <Ionicons name="close" size={28} color={colors.text} />
           </Pressable>
-          <Text style={styles.h1}>{adding ? 'Add profile' : 'Edit profile'}</Text>
+          <Text style={styles.h1}>{adding ? tr('Add profile') : tr('Edit profile')}</Text>
           <Pressable onPress={save} disabled={busy} style={({ pressed }) => [styles.save, (pressed || busy) && { opacity: 0.7 }]}>
-            {busy ? <ActivityIndicator color={colors.onAccent} size="small" /> : <Text style={styles.saveText}>Save</Text>}
+            {busy ? <ActivityIndicator color={colors.onAccent} size="small" /> : <Text style={styles.saveText}>{tr('Save')}</Text>}
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <View style={styles.preview}>
             <ProfileAvatar avatar={avatar} size={112} photo={user?.image} name={name} />
           </View>
-          <TextInput value={name} onChangeText={(t) => setName(t.replace(/[\r\n]/g, ''))} placeholder="Name" placeholderTextColor={colors.textDim}
+          <TextInput value={name} onChangeText={(t) => setName(t.replace(/[\r\n]/g, ''))} placeholder={tr('Name')} placeholderTextColor={colors.textDim}
             style={styles.input} maxLength={NAME_MAX} autoCapitalize="words" returnKeyType="done" onSubmitEditing={save}
             editable={!busy} autoFocus={adding} />
           {!!error && <Text style={styles.error}>{error}</Text>}
 
-          <Text style={styles.h2}>Choose a picture</Text>
+          <Text style={styles.h2}>{tr('Choose a picture')}</Text>
           <View style={styles.grid}>
             {choices.map((a) => (
-              <Pressable key={a.id} onPress={() => setAvatar(a.id)} accessibilityLabel={a.id === GOOGLE_AVATAR ? 'Google photo' : a.id}
+              <Pressable key={a.id} onPress={() => setAvatar(a.id)} accessibilityLabel={a.id === GOOGLE_AVATAR ? tr('Google photo') : a.id}
                 style={[styles.choice, avatar === a.id && styles.choiceOn]}>
                 <ProfileAvatar avatar={a.id} size={64} photo={user?.image} name={name} />
               </Pressable>
@@ -91,10 +92,10 @@ export default function ProfileEditor({ visible, profile, onClose }) {
           {!adding && !profile.main && (
             <Pressable onPress={remove} disabled={busy} style={({ pressed }) => [styles.delete, pressed && { opacity: 0.6 }]}>
               <Ionicons name="trash-outline" size={18} color={colors.danger} />
-              <Text style={styles.deleteText}>Delete profile</Text>
+              <Text style={styles.deleteText}>{tr('Delete profile')}</Text>
             </Pressable>
           )}
-          {!adding && profile.main && <Text style={styles.note}>This is the account's main profile, so it can't be deleted.</Text>}
+          {!adding && profile.main && <Text style={styles.note}>{tr('This is the account\'s main profile, so it can\'t be deleted.')}</Text>}
         </ScrollView>
       </SafeAreaView>
     </Modal>

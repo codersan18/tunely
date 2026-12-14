@@ -4,6 +4,7 @@ import AudioEditor, { VISUALIZER_SUPPORTED } from '../../modules/audio-editor';
 import { colors } from '../theme';
 import { usePlayer } from '../context/PlayerContext';
 import { useSettings } from '../context/SettingsContext';
+import { tr } from '../i18n';
 
 export { VISUALIZER_SUPPORTED };
 
@@ -11,9 +12,9 @@ export { VISUALIZER_SUPPORTED };
 export async function allowVisualizer() {
   if (Platform.OS !== 'android') return false;
   const r = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO, {
-    title: 'Music visualizer',
-    message: 'Android calls this "microphone", but VibeRoom only reads the music it is playing to draw the bars. Nothing is recorded.',
-    buttonPositive: 'OK',
+    title: tr('Music visualizer'),
+    message: tr('Android calls this "microphone", but VibeRoom only reads the music it is playing to draw the bars. Nothing is recorded.'),
+    buttonPositive: tr('OK'),
   });
   return r === PermissionsAndroid.RESULTS.GRANTED;
 }

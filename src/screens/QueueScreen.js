@@ -74,11 +74,11 @@ function QueueRow({ track, index, count, onPress, onRemove, onDrag, onDrop, canM
         onPress={onPress}
         right={(
           <View style={styles.rowTools}>
-            <Pressable onPress={onRemove} hitSlop={10} accessibilityLabel={`Remove ${track.title}`}>
+            <Pressable onPress={onRemove} hitSlop={10} accessibilityLabel={tr('Remove {title}', { title: track.title })}>
               <Ionicons name="close" size={22} color={colors.textMuted} />
             </Pressable>
             {canMove && (
-              <View {...dragPan.panHandlers} hitSlop={10} style={styles.handle} accessibilityLabel={`Move ${track.title}`}>
+              <View {...dragPan.panHandlers} hitSlop={10} style={styles.handle} accessibilityLabel={tr('Move {title}', { title: track.title })}>
                 <Ionicons name="reorder-three" size={26} color={colors.textMuted} />
               </View>
             )}
@@ -107,7 +107,7 @@ export default function QueueScreen({ navigation }) {
   }, [currentTrack, upNext]);
   const removeRepeats = () => {
     repeats.forEach((qid) => removeFromQueue(qid));
-    toast(`Took out ${repeats.length} ${repeats.length === 1 ? 'repeat' : 'repeats'}`);
+    toast(tr(repeats.length === 1 ? 'Took out {n} repeat' : 'Took out {n} repeats', { n: repeats.length }));
   };
 
   const saveAsPlaylist = (name) => {
@@ -116,17 +116,17 @@ export default function QueueScreen({ navigation }) {
     if (!songs.length) return;
     const p = createPlaylist(name);
     songs.forEach((t) => addToPlaylist(p.id, t));
-    toast(`Saved ${songs.length} songs to "${p.title}"`);
+    toast(tr('Saved {n} songs to "{title}"', { n: songs.length, title: p.title }));
   };
 
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.topAction} accessibilityRole="button" accessibilityLabel="Close queue">
+        <Pressable onPress={() => navigation.goBack()} style={styles.topAction} accessibilityRole="button" accessibilityLabel={tr('Close queue')}>
           <Ionicons name="chevron-down" size={28} color={colors.text} />
         </Pressable>
         <Text style={styles.heading}>{tr("Queue")}</Text>
-        <Pressable onPress={() => setNaming(true)} style={styles.topAction} disabled={!currentTrack} accessibilityRole="button" accessibilityLabel="Save the queue as a playlist">
+        <Pressable onPress={() => setNaming(true)} style={styles.topAction} disabled={!currentTrack} accessibilityRole="button" accessibilityLabel={tr('Save the queue as a playlist')}>
           <Text style={[styles.save, !currentTrack && { opacity: 0.4 }]}>{tr("Save")}</Text>
         </Pressable>
       </View>
@@ -144,8 +144,8 @@ export default function QueueScreen({ navigation }) {
               <Text style={styles.nextTitle}>{tr("Next up")}</Text>
               <View style={styles.nextActions}>
                 {repeats.length > 0 && (
-                  <Pressable onPress={removeRepeats} hitSlop={8} accessibilityLabel="Remove songs that are in the queue twice">
-                    <Text style={styles.clear}>Remove repeats ({repeats.length})</Text>
+                  <Pressable onPress={removeRepeats} hitSlop={8} accessibilityLabel={tr('Remove songs that are in the queue twice')}>
+                    <Text style={styles.clear}>{tr('Remove repeats ({n})', { n: repeats.length })}</Text>
                   </Pressable>
                 )}
                 {!!upNext.length && (
@@ -166,8 +166,8 @@ export default function QueueScreen({ navigation }) {
         }
         ListEmptyComponent={(
           <EmptyState icon="list-outline" title={tr("Nothing up next")}
-            text={'Long-press songs to select them, or use "Play next" / "Add to queue" from any song’s ••• menu.'}
-            action="Find songs" onAction={() => { navigation.goBack(); navigation.navigate('Tabs', { screen: 'Search' }); }} />
+            text={tr('Long-press songs to select them, or use "Play next" / "Add to queue" from any song’s ••• menu.')}
+            action={tr('Find songs')} onAction={() => { navigation.goBack(); navigation.navigate('Tabs', { screen: 'Search' }); }} />
         )}
         renderItem={({ item, index }) => (
           <View>

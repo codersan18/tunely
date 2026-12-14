@@ -28,33 +28,33 @@ export default function SelectionBar() {
   }, [selecting, clear]);
 
   if (!selecting) return null;
-  const songs = (n) => `${n} ${n === 1 ? 'song' : 'songs'}`;
+  const songs = (n) => tr(n === 1 ? '{n} song' : '{n} songs', { n });
   const done = (msg) => { toast(msg); clear(); };
 
   const toPlaylist = (p) => {
     tracks.forEach((t) => addToPlaylist(p.id, t));
     setPicking(false);
-    done(`Added ${songs(count)} to ${p.title}`);
+    done(tr('Added {n} to {title}', { n: songs(count), title: p.title }));
   };
   const actions = [
     ['play', 'Play', () => { playTrack(tracks[0], tracks); clear(); }],
-    ['play-forward-outline', 'Next', () => { [...tracks].reverse().forEach((t) => playNext(t)); done(`Playing ${songs(count)} next`); }],
-    ['list-outline', 'Queue', () => { tracks.forEach((t) => addToQueue(t)); done(`Added ${songs(count)} to the queue`); }],
+    ['play-forward-outline', tr('Next'), () => { [...tracks].reverse().forEach((t) => playNext(t)); done(tr('Playing {n} next', { n: songs(count) })); }],
+    ['list-outline', 'Queue', () => { tracks.forEach((t) => addToQueue(t)); done(tr('Added {n} to the queue', { n: songs(count) })); }],
     ['add-circle-outline', 'Playlist', () => setPicking(true)],
-    ['heart-outline', 'Like', () => { tracks.filter((t) => !isLiked(t.id)).forEach((t) => toggleLike(t)); done(`Liked ${songs(count)}`); }],
+    ['heart-outline', 'Like', () => { tracks.filter((t) => !isLiked(t.id)).forEach((t) => toggleLike(t)); done(tr('Liked {n}', { n: songs(count) })); }],
   ];
   const local = tracks.filter((t) => t.local);
   if (local.length) {
-    actions.push(['eye-off-outline', 'Hide', () => { local.forEach((t) => hideSong(t.id)); done(`Hidden ${songs(local.length)}. Show them again in Settings.`); }]);
+    actions.push(['eye-off-outline', tr('Hide'), () => { local.forEach((t) => hideSong(t.id)); done(tr('Hidden {n}. Show them again in Settings.', { n: songs(local.length) })); }]);
   }
 
   return (
     <View style={styles.bar}>
       <View style={styles.head}>
-        <Pressable onPress={clear} hitSlop={10} accessibilityLabel="Stop selecting">
+        <Pressable onPress={clear} hitSlop={10} accessibilityLabel={tr('Stop selecting')}>
           <Ionicons name="close" size={22} color={colors.text} />
         </Pressable>
-        <Text style={styles.count}>{songs(count)} selected</Text>
+        <Text style={styles.count}>{tr('{n} selected', { n: songs(count) })}</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.actions}>
         {actions.map(([icon, label, onPress]) => (

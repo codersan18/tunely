@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { colors } from '../theme';
+import { tr } from '../i18n';
 
 // Small dialog asking for a name (used for new / renamed playlists).
 export default function NamePrompt({ visible, title, initialValue = '', confirmLabel = 'Create', onCancel, onConfirm }) {
@@ -16,7 +17,7 @@ export default function NamePrompt({ visible, title, initialValue = '', confirmL
             value={value}
             onChangeText={setValue}
             autoFocus
-            placeholder="My Playlist"
+            placeholder={tr('My Playlist')}
             placeholderTextColor={colors.textDim}
             style={styles.input}
             selectionColor={colors.accent}
@@ -24,7 +25,7 @@ export default function NamePrompt({ visible, title, initialValue = '', confirmL
           />
           <View style={styles.row}>
             <Pressable onPress={onCancel} style={[styles.btn, styles.ghost]}>
-              <Text style={styles.ghostText}>Cancel</Text>
+              <Text style={styles.ghostText}>{tr('Cancel')}</Text>
             </Pressable>
             <Pressable onPress={() => onConfirm(value)} style={[styles.btn, styles.primary]}>
               <Text style={styles.primaryText}>{confirmLabel}</Text>

@@ -4,6 +4,7 @@ import { useIncomingShare } from 'expo-sharing';
 import { useLocalMusic, IMPORT_FOLDER } from '../context/LocalMusicContext';
 import { usePlayer } from '../context/PlayerContext';
 import { toast } from '../utils/platform';
+import { tr } from '../i18n';
 
 // Songs other apps hand to VibeRoom (the Google Drive app, Files, WhatsApp…), two ways:
 //  - "Open with VibeRoom": a VIEW intent with the file (app.json → android.intentFilters, audio/*)
@@ -43,8 +44,8 @@ export default function OpenWithHandler({ navigation }) {
         if (!first && keep) first = { uri: item.uri, name: item.name, found: false };
       }
     }
-    if (saved) toast(saved === 1 && first ? `Saved "${titleOf(first.name)}" to the VibeRoom folder` : `Saved ${saved} songs to the VibeRoom folder`);
-    else if (!first) toast("Couldn't add that song.");
+    if (saved) toast(saved === 1 && first ? tr('Saved "{title}" to the VibeRoom folder', { title: titleOf(first.name) }) : tr('Saved {n} songs to the VibeRoom folder', { n: saved }));
+    else if (!first) toast(tr('Couldn\'t add that song.'));
     if (!first) return;
     if (first.found && local.status === 'ready') setPending({ name: first.name, uri: first.uri, keep, at: Date.now() });
     else if (keep) playDirect(first.uri, first.name);
@@ -89,7 +90,7 @@ export default function OpenWithHandler({ navigation }) {
         playTrack(track, [track]);
         navigation.navigate('Player');
       } else {
-        toast('Saved. Find it in Audio → From Drive.');
+        toast(tr('Saved. Find it in Audio → From Drive.'));
       }
     }, Math.max(0, FIND_MS - (Date.now() - pending.at)));
     return () => clearTimeout(timer);

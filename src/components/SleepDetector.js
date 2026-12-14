@@ -3,6 +3,7 @@ import AudioEditor, { STILLNESS_SUPPORTED } from '../../modules/audio-editor';
 import { usePlayer } from '../context/PlayerContext';
 import { useSettings } from '../context/SettingsContext';
 import { toast } from '../utils/platform';
+import { tr } from '../i18n';
 
 export const STILL_MINUTES = 15;
 const isNight = (d = new Date()) => d.getHours() >= 22 || d.getHours() < 6;
@@ -22,7 +23,7 @@ export default function SleepDetector() {
   useEffect(() => {
     if (!on) return undefined;
     const sub = AudioEditor.addListener('onStill', () => {
-      toast('Looks like you fell asleep. Fading out…');
+      toast(tr('Looks like you fell asleep. Fading out…'));
       setSleepTimer(Math.max(0.5, (sleepFade || 30) / 60));
     });
     try { AudioEditor.watchStillness(STILL_MINUTES); } catch (e) { /* older app build */ }

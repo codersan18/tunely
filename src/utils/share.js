@@ -4,6 +4,7 @@
 
 import { Platform, Share } from 'react-native';
 import { toast } from './platform';
+import { tr } from '../i18n';
 
 export const SITE = 'https://viberoom.expo.app';
 export const songLink = (track) => `${SITE}/?song=${track.songId}`;
@@ -18,9 +19,9 @@ export async function shareSong(track) {
     try {
       if (navigator.share) { await navigator.share({ title: track.title, text, url }); return; }
       await navigator.clipboard.writeText(url);
-      toast('Link copied');
+      toast(tr('Link copied'));
     } catch (e) { /* cancelled */ }
     return;
   }
-  try { await Share.share({ message: `${text} on VibeRoom\n${url}` }); } catch (e) { /* cancelled */ }
+  try { await Share.share({ message: tr('{text} on VibeRoom\n{url}', { text, url }) }); } catch (e) { /* cancelled */ }
 }

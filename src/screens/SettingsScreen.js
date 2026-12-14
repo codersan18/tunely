@@ -92,16 +92,16 @@ function WakeUp() {
     if (!next.on) return;
     const r = scheduleAlarm(next);
     if (r === 'not-allowed') {
-      toast('Allow VibeRoom to set alarms, then switch it on again.');
+      toast(tr('Allow VibeRoom to set alarms, then switch it on again.'));
       set({ alarm: { ...next, on: false } });
       openAlarmSettings();
-    } else if (r === 'set' && patch.on) toast(`Alarm set for ${alarmLabel(next.h, next.m)}`);
+    } else if (r === 'set' && patch.on) toast(tr('Alarm set for {x}', { x: alarmLabel(next.h, next.m) }));
   };
   const step = (mins) => {
     const total = (((a.h * 60 + a.m + mins) % 1440) + 1440) % 1440;
     change({ h: Math.floor(total / 60), m: total % 60 });
   };
-  const sources = [['liked', 'Liked songs'], ['shuffle', 'Shuffle all'], ...playlists.slice(0, 8).map((p) => [p.id, p.title])];
+  const sources = [['liked', tr('Liked songs')], ['shuffle', tr('Shuffle all')], ...playlists.slice(0, 8).map((p) => [p.id, p.title])];
   return (
     <>
       <SwitchRow title={tr("Wake up to music")} sub={tr("Every day at this time, your music starts quietly and gets louder over 3 minutes.")}
@@ -130,17 +130,17 @@ function BackupButtons() {
     try {
       const next = await setAutoBackup(on);
       setAuto(next);
-      if (on && next?.last) toast(`Backed up to ${folderName(next.uri)}`);
-      else if (on && !next) toast('Pick a folder to turn on weekly backups');
+      if (on && next?.last) toast(tr('Backed up to {x}', { x: folderName(next.uri) }));
+      else if (on && !next) toast(tr('Pick a folder to turn on weekly backups'));
     } finally { setBusy(false); }
   };
   const backUp = async () => {
     setBusy(true);
     try {
       const done = await createBackup();
-      if (done) toast(`Saved ${done.name}`);
+      if (done) toast(tr('Saved {done}', { done: done.name }));
     } catch (e) {
-      toast("Couldn't save the backup. Try another folder.");
+      toast(tr('Couldn\'t save the backup. Try another folder.'));
     } finally { setBusy(false); }
   };
   const toDrive = async () => {
@@ -148,7 +148,7 @@ function BackupButtons() {
     try {
       await shareBackup();
     } catch (e) {
-      toast("Couldn't make the backup. Try again.");
+      toast(tr('Couldn\'t make the backup. Try again.'));
     } finally { setBusy(false); }
   };
   const restore = async () => {
@@ -156,16 +156,16 @@ function BackupButtons() {
       const b = await pickBackup();
       if (!b) return;
       const when = b.createdAt ? new Date(b.createdAt).toLocaleString() : 'an earlier date';
-      confirmAction('Restore this backup?', `It was made on ${when}. Your likes, playlists, stats and settings on this phone are replaced by the ones in it, and the app restarts.`, 'Restore', () => {
-        b.apply().catch(() => toast("Couldn't restore the backup."));
+      confirmAction(tr('Restore this backup?'), tr('It was made on {when}. Your likes, playlists, stats and settings on this phone are replaced by the ones in it, and the app restarts.', { when }), 'Restore', () => {
+        b.apply().catch(() => toast(tr('Couldn\'t restore the backup.')));
       });
     } catch (e) {
-      toast(e.message || "Couldn't read that file.");
+      toast(e.message || tr('Couldn\'t read that file.'));
     }
   };
   return (
     <>
-      <Text style={styles.rowSub}>Likes, playlists, recently played, stats, hidden songs, fixed song details and settings, in one file. Keep it safe to move to a new phone. Songs and videos aren't in it.</Text>
+      <Text style={styles.rowSub}>{tr('Likes, playlists, recently played, stats, hidden songs, fixed song details and settings, in one file. Keep it safe to move to a new phone. Songs and videos aren\'t in it.')}</Text>
       <View style={styles.backupRow}>
         <Pressable onPress={backUp} disabled={busy} style={[styles.backupBtn, busy && { opacity: 0.5 }]} accessibilityRole="button">
           <Ionicons name="cloud-download-outline" size={18} color={colors.onAccent} />
@@ -190,9 +190,9 @@ function BackupButtons() {
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>{tr("Back up every week")}</Text>
             <Text style={styles.rowSub}>
-              {!auto ? "Saves the backup by itself once a week, in a folder you pick (replacing last week's)."
-                : auto.error ? `Couldn't save the last backup in ${folderName(auto.uri)}. Turn this off and on to pick the folder again.`
-                  : `In ${folderName(auto.uri)}${auto.last ? ` · last backup ${new Date(auto.last).toLocaleDateString()}` : ''}`}
+              {!auto ? tr('Saves the backup by itself once a week, in a folder you pick (replacing last week\'s).')
+                : auto.error ? tr('Couldn\'t save the last backup in {x}. Turn this off and on to pick the folder again.', { x: folderName(auto.uri) })
+                  : `${tr('In {folder}', { folder: folderName(auto.uri) })}${auto.last ? ` · ${tr('last backup {date}', { date: new Date(auto.last).toLocaleDateString() })}` : ''}`}
             </Text>
           </View>
           <Switch
@@ -210,16 +210,16 @@ function BackupButtons() {
 
 // App lock: off, the whole app, or only the hidden songs list. Changing it asks for the lock first.
 const LOCK_OPTIONS = ['off', 'app', 'hidden'];
-const LOCK_LABELS = { off: 'Off', app: 'Whole app', hidden: 'Hidden songs only' };
+const LOCK_LABELS = { off: tr('Off'), app: tr('Whole app'), hidden: tr('Hidden songs only') };
 function LockChoice() {
   const { lock, set } = useSettings();
   const choose = async (next) => {
     if (next === lock) return;
     if (next !== 'off' && !(await canLock())) {
-      toast('Set up a fingerprint, face or screen lock PIN on your phone first.');
+      toast(tr('Set up a fingerprint, face or screen lock PIN on your phone first.'));
       return;
     }
-    if (await unlock(next === 'off' ? 'Turn off the app lock' : "Confirm it's you")) set({ lock: next });
+    if (await unlock(next === 'off' ? tr('Turn off the app lock') : tr('Confirm it\'s you'))) set({ lock: next });
   };
   return (
     <>
@@ -236,7 +236,7 @@ function HiddenGate() {
   const [open, setOpen] = useState(false);
   if (!LOCK_SUPPORTED || lock === 'off' || open) return <HiddenList />;
   return (
-    <Pressable onPress={async () => { if (await unlock('Show hidden songs')) setOpen(true); }} style={[styles.backupBtn, styles.backupGhost, { alignSelf: 'flex-start' }]} accessibilityRole="button">
+    <Pressable onPress={async () => { if (await unlock(tr('Show hidden songs'))) setOpen(true); }} style={[styles.backupBtn, styles.backupGhost, { alignSelf: 'flex-start' }]} accessibilityRole="button">
       <Ionicons name="lock-closed-outline" size={18} color={colors.text} />
       <Text style={[styles.backupText, { color: colors.text }]}>{tr("Unlock to see hidden songs")}</Text>
     </Pressable>
@@ -304,7 +304,7 @@ function ThemePicker() {
   return (
     <>
       <Text style={styles.rowTitle}>{tr("Appearance")}</Text>
-      <Chips options={['dark', 'light']} value={pick.mode} label={(m) => (m === 'dark' ? '🌙 Dark' : '☀️ Light')}
+      <Chips options={['dark', 'light']} value={pick.mode} label={(m) => (m === 'dark' ? tr('🌙 Dark') : tr('☀️ Light'))}
         onChange={(m) => setPick((p) => ({ ...p, mode: m, ...(p.id === 'wallpaper' && wall ? { primary: m === 'light' ? wall.light : wall.primary } : null) }))} />
       <Text style={[styles.rowTitle, { marginTop: 16, marginBottom: 10 }]}>{tr("Colors")}</Text>
       <View style={styles.themes}>
@@ -387,13 +387,13 @@ export default function SettingsScreen({ navigation }) {
         <Section title={tr("Playback")}>
           <Text style={styles.rowTitle}>{tr("Crossfade")}</Text>
           <Text style={styles.rowSub}>{tr("The end of a song blends into the start of the next one, with no silence between them.")}</Text>
-          <Chips options={CROSSFADE_OPTIONS} value={crossfade} label={(s) => (s ? `${s} s` : 'Off')} onChange={(s) => set({ crossfade: s })} />
+          <Chips options={CROSSFADE_OPTIONS} value={crossfade} label={(s) => (s ? `${s} s` : tr('Off'))} onChange={(s) => set({ crossfade: s })} />
 
           {!crossfade && (
             <>
               <Text style={[styles.rowTitle, { marginTop: 18 }]}>{tr("Smooth transitions")}</Text>
               <Text style={styles.rowSub}>{tr("Each song fades out at the end and the next one fades in.")}</Text>
-              <Chips options={TRANSITION_OPTIONS} value={transitions} label={(s) => (s ? `${s} s` : 'Off')} onChange={(s) => set({ transitions: s })} />
+              <Chips options={TRANSITION_OPTIONS} value={transitions} label={(s) => (s ? `${s} s` : tr('Off'))} onChange={(s) => set({ transitions: s })} />
             </>
           )}
 
@@ -451,7 +451,7 @@ export default function SettingsScreen({ navigation }) {
               sub={tr("Bars that move with the music over the cover. Android asks for the microphone, but nothing is recorded.")}
               value={!!visualizer}
               onChange={async (v) => {
-                if (v && !(await allowVisualizer())) { toast('The visualizer needs that permission.'); return; }
+                if (v && !(await allowVisualizer())) { toast(tr('The visualizer needs that permission.')); return; }
                 set({ visualizer: v });
               }} />
           )}
@@ -462,7 +462,7 @@ export default function SettingsScreen({ navigation }) {
 
           {EQ_AVAILABLE && (
             <View style={{ marginTop: 10 }}>
-              <Link icon="options-outline" title={tr("Equalizer")} sub={eqOn ? `On · ${presetName(eqBands)}` : 'Off · bass, treble and presets'} onPress={() => setEqMenu(true)} />
+              <Link icon="options-outline" title={tr("Equalizer")} sub={eqOn ? tr('On · {x}', { x: presetName(eqBands) }) : tr('Off · bass, treble and presets')} onPress={() => setEqMenu(true)} />
             </View>
           )}
         </Section>
@@ -471,7 +471,7 @@ export default function SettingsScreen({ navigation }) {
           <Section title={tr("Night & morning")}>
             {STILLNESS_SUPPORTED && (
               <SwitchRow title={tr("Sleep detection")}
-                sub={`From 10 PM to 6 AM, if your phone lies still for ${STILL_MINUTES} minutes while music plays, it fades out and stops.`}
+                sub={tr('From 10 PM to 6 AM, if your phone lies still for {STILL_MINUTES} minutes while music plays, it fades out and stops.', { STILL_MINUTES })}
                 value={!!sleepDetect} onChange={(v) => set({ sleepDetect: v })} style={{ marginBottom: 18 }} />
             )}
             {ALARM_SUPPORTED && <WakeUp />}
@@ -484,8 +484,7 @@ export default function SettingsScreen({ navigation }) {
               <View style={{ flex: 1 }}>
                 <Text style={styles.rowTitle}>{tr("Data saver")}</Text>
                 <Text style={styles.rowSub}>
-                  On mobile data, load only a little ahead instead of the whole song and the next one.
-                  Uses less data; songs may pause on a weak signal. Wi-Fi is not affected.
+                  {tr('On mobile data, load only a little ahead instead of the whole song and the next one. Uses less data; songs may pause on a weak signal. Wi-Fi is not affected.')}
                 </Text>
               </View>
               <Switch

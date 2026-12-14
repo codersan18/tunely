@@ -10,13 +10,14 @@ import VideoThumb, { videoTime } from '../components/VideoThumb';
 import Sheet, { SheetItem } from '../components/Sheet';
 import { toast, confirmAction } from '../utils/platform';
 import { EDITOR_SUPPORTED, VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
+import { tr } from '../i18n';
 
 const SORTS = [
-  { key: 'newest', label: 'Newest first', icon: 'time-outline', by: (a, b) => (b.modified || 0) - (a.modified || 0) },
-  { key: 'oldest', label: 'Oldest first', icon: 'hourglass-outline', by: (a, b) => (a.modified || 0) - (b.modified || 0) },
-  { key: 'name', label: 'Name (A–Z)', icon: 'text-outline', by: (a, b) => a.filename.localeCompare(b.filename, undefined, { numeric: true, sensitivity: 'base' }) },
-  { key: 'longest', label: 'Longest first', icon: 'film-outline', by: (a, b) => (b.duration || 0) - (a.duration || 0) },
-  { key: 'shortest', label: 'Shortest first', icon: 'timer-outline', by: (a, b) => (a.duration || 0) - (b.duration || 0) },
+  { key: 'newest', label: tr('Newest first'), icon: 'time-outline', by: (a, b) => (b.modified || 0) - (a.modified || 0) },
+  { key: 'oldest', label: tr('Oldest first'), icon: 'hourglass-outline', by: (a, b) => (a.modified || 0) - (b.modified || 0) },
+  { key: 'name', label: tr('Name (A–Z)'), icon: 'text-outline', by: (a, b) => a.filename.localeCompare(b.filename, undefined, { numeric: true, sensitivity: 'base' }) },
+  { key: 'longest', label: tr('Longest first'), icon: 'film-outline', by: (a, b) => (b.duration || 0) - (a.duration || 0) },
+  { key: 'shortest', label: tr('Shortest first'), icon: 'timer-outline', by: (a, b) => (a.duration || 0) - (b.duration || 0) },
 ];
 const SORT_KEY = 'viberoom:video-sort:v1';
 
@@ -53,11 +54,11 @@ export default function VideoFolderScreen({ route, navigation }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <View style={styles.top}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel="Back">
+        <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel={tr('Back')}>
           <Ionicons name="chevron-back" size={28} color={colors.text} />
         </Pressable>
         <Text numberOfLines={1} style={styles.h1}>{folder}</Text>
-        <Pressable onPress={() => setSortMenu(true)} hitSlop={8} style={styles.sortBtn} accessibilityLabel={`Sort: ${sortInfo.label}`}>
+        <Pressable onPress={() => setSortMenu(true)} hitSlop={8} style={styles.sortBtn} accessibilityLabel={tr('Sort: {label}', { label: sortInfo.label })}>
           <Ionicons name="swap-vertical" size={16} color={colors.text} />
           <Text style={styles.sortText}>{sortInfo.label}</Text>
         </Pressable>
@@ -66,10 +67,10 @@ export default function VideoFolderScreen({ route, navigation }) {
         data={list}
         keyExtractor={(v) => v.id}
         contentContainerStyle={{ paddingBottom: 24 }}
-        ListEmptyComponent={<Text style={styles.note}>No videos here.</Text>}
+        ListEmptyComponent={<Text style={styles.note}>{tr('No videos here.')}</Text>}
         renderItem={({ item, index }) => (
           <Pressable onPress={() => play(index)} onLongPress={() => setOpen(item)}
-            style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`Play ${item.filename}`}>
+            style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={tr('Play {filename}', { filename: item.filename })}>
             <VideoThumb video={item} width={128} height={72} progress={progress[item.id] || 0} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={2} style={styles.name}>{item.filename}</Text>
@@ -77,14 +78,14 @@ export default function VideoFolderScreen({ route, navigation }) {
                 {item.duration ? videoTime(item.duration) : ''}{item.width && item.height ? `  ·  ${Math.min(item.width, item.height)}p` : ''}
               </Text>
             </View>
-            <Pressable onPress={() => setOpen(item)} hitSlop={10} accessibilityLabel={`More for ${item.filename}`}>
+            <Pressable onPress={() => setOpen(item)} hitSlop={10} accessibilityLabel={tr('More for {filename}', { filename: item.filename })}>
               <Ionicons name="ellipsis-vertical" size={20} color={colors.textMuted} />
             </Pressable>
           </Pressable>
         )}
       />
       <Sheet visible={sortMenu} onClose={() => setSortMenu(false)}>
-        <Text style={styles.sheetTitle}>Sort by</Text>
+        <Text style={styles.sheetTitle}>{tr('Sort by')}</Text>
         {SORTS.map((x) => (
           <SheetItem key={x.key} icon={x.icon} label={x.label} color={sort === x.key ? colors.accent : colors.text} onPress={() => chooseSort(x.key)}
             right={sort === x.key ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null} />
@@ -94,26 +95,26 @@ export default function VideoFolderScreen({ route, navigation }) {
         {!!open && (
           <>
             <Text numberOfLines={1} style={styles.sheetTitle}>{open.filename}</Text>
-            <SheetItem icon="play" label="Play" onPress={() => { const i = list.indexOf(open); setOpen(null); play(i); }} />
+            <SheetItem icon="play" label={tr('Play')} onPress={() => { const i = list.indexOf(open); setOpen(null); play(i); }} />
             <SheetItem icon={isLater(open.id) ? 'bookmark' : 'bookmark-outline'}
-              label={isLater(open.id) ? 'Remove from Watch later' : 'Watch later'}
-              onPress={() => { const v = open; setOpen(null); toast(isLater(v.id) ? 'Removed from Watch later' : 'Saved to Watch later'); toggleLater(v.id); }} />
+              label={isLater(open.id) ? tr('Remove from Watch later') : tr('Watch later')}
+              onPress={() => { const v = open; setOpen(null); toast(isLater(v.id) ? tr('Removed from Watch later') : tr('Saved to Watch later')); toggleLater(v.id); }} />
             {VIDEO_TOOLS_SUPPORTED && (
-              <SheetItem icon="cut-outline" label="Edit video" onPress={() => { const v = open; setOpen(null); navigation.navigate('VideoEditor', { id: v.id }); }} />
+              <SheetItem icon="cut-outline" label={tr('Edit video')} onPress={() => { const v = open; setOpen(null); navigation.navigate('VideoEditor', { id: v.id }); }} />
             )}
             {EDITOR_SUPPORTED && (
-              <SheetItem icon="musical-notes-outline" label="Convert to audio" onPress={() => {
+              <SheetItem icon="musical-notes-outline" label={tr('Convert to audio')} onPress={() => {
                 const v = open;
                 setOpen(null);
                 navigation.navigate('Editor', { source: { uri: v.uri, title: v.filename.replace(/\.[^.]+$/, '') } });
               }} />
             )}
             {!!deleteVideo && (
-              <SheetItem icon="trash-outline" color={colors.danger} label="Delete from phone" onPress={() => {
+              <SheetItem icon="trash-outline" color={colors.danger} label={tr('Delete from phone')} onPress={() => {
                 const v = open;
                 setOpen(null);
-                confirmAction('Delete this video?', `"${v.filename}" will be deleted from your phone. This can't be undone.`, 'Delete', () => {
-                  deleteVideo(v).then(() => toast('Deleted')).catch(() => toast("Couldn't delete the video"));
+                confirmAction(tr('Delete this video?'), tr('"{filename}" will be deleted from your phone. This can\'t be undone.', { filename: v.filename }), tr('Delete'), () => {
+                  deleteVideo(v).then(() => toast('Deleted')).catch(() => toast(tr('Couldn\'t delete the video')));
                 });
               }} />
             )}

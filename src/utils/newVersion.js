@@ -9,6 +9,7 @@
 import { Alert, Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Updates from 'expo-updates';
+import { tr } from '../i18n';
 
 const LATEST_RELEASE = 'https://api.github.com/repos/codersan18/tunely/releases/latest';
 export const APK_URL = 'https://github.com/codersan18/tunely/releases/latest/download/VibeRoom.apk';
@@ -40,7 +41,7 @@ const builtAt = () => {
 export async function newerRelease() {
   if (Platform.OS !== 'android' || !Updates.isEnabled || !Updates.runtimeVersion) return null;
   const release = await latestRelease();
-  if (!release) throw new Error("Couldn't reach GitHub.");
+  if (!release) throw new Error(tr('Couldn\'t reach GitHub.'));
   const runtime = release.body?.match(/<!--\s*runtime:\s*([0-9a-f]+)\s*-->/i)?.[1];
   if (!runtime || runtime === Updates.runtimeVersion) return null;
   const publishedAt = new Date(release.published_at || release.created_at || 0);
@@ -84,15 +85,15 @@ export async function checkForNewVersion() {
     if (later?.tag === release.tag && Date.now() < later.until) return;
 
     Alert.alert(
-      'New version available',
-      'A new version of VibeRoom is ready. Download it, then open the file to install. Your liked songs, playlists and downloads stay. (Also in Profile → App updates.)',
+      tr('New version available'),
+      tr('A new version of VibeRoom is ready. Download it, then open the file to install. Your liked songs, playlists and downloads stay. (Also in Profile → App updates.)'),
       [
         {
-          text: 'Later',
+          text: tr('Later'),
           style: 'cancel',
           onPress: () => AsyncStorage.setItem(LATER_KEY, JSON.stringify({ tag: release.tag, until: Date.now() + ASK_AGAIN_MS })).catch(() => {}),
         },
-        { text: 'Download', onPress: downloadNewApk },
+        { text: tr('Download'), onPress: downloadNewApk },
       ],
     );
   } catch (e) {

@@ -2,6 +2,7 @@
 // Nothing is stored here: the phone checks it and only says yes or no.
 import { Platform } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
+import { tr } from '../i18n';
 
 export const LOCK_SUPPORTED = Platform.OS !== 'web';
 
@@ -20,11 +21,11 @@ let asking = false;
 export const isAsking = () => asking;
 
 /** Ask for the fingerprint / face / PIN. True if it was given. */
-export async function unlock(promptMessage = 'Unlock VibeRoom') {
+export async function unlock(promptMessage = tr('Unlock VibeRoom')) {
   if (!LOCK_SUPPORTED) return true;
   asking = true;
   try {
-    const res = await LocalAuthentication.authenticateAsync({ promptMessage, cancelLabel: 'Cancel', disableDeviceFallback: false });
+    const res = await LocalAuthentication.authenticateAsync({ promptMessage, cancelLabel: tr('Cancel'), disableDeviceFallback: false });
     return !!res.success;
   } catch (e) {
     return false;

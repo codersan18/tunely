@@ -13,11 +13,11 @@ import { tr, LANGUAGES, language, setLanguage } from '../i18n';
 
 const KEY = 'viberoom:welcome:v1';
 const TIPS = [
-  ['hand-left-outline', 'Long-press a song', 'to select several, then play, queue or add them all at once.'],
-  ['swap-horizontal', 'Swipe the cover', 'left or right in the player to skip songs.'],
-  ['people-outline', 'Listen together', 'with 👥 in the player: friends hear what you play.'],
-  ['sparkles-outline', 'Sound effects', 'with ✨: slowed + reverb, concert hall and more.'],
-  ['radio-outline', 'Your DJ', 'on Home plays an endless mix of what you love.'],
+  ['hand-left-outline', tr('Long-press a song'), 'to select several, then play, queue or add them all at once.'],
+  ['swap-horizontal', tr('Swipe the cover'), 'left or right in the player to skip songs.'],
+  ['people-outline', tr('Listen together'), 'with 👥 in the player: friends hear what you play.'],
+  ['sparkles-outline', tr('Sound effects'), 'with ✨: slowed + reverb, concert hall and more.'],
+  ['radio-outline', tr('Your DJ'), tr('on Home plays an endless mix of what you love.')],
 ];
 
 // The first time VibeRoom opens: allow music, pick colours, a few tips. Shown once.
@@ -83,7 +83,7 @@ export default function WelcomeTour({ ready = true }) {
               <Text style={styles.p}>{tr("All your music in one place: the songs on your phone, beautifully organised, with lyrics, effects and stats.")}</Text>
               {needsAccess ? (
                 <Pressable onPress={local.requestAccess} style={styles.primary} accessibilityRole="button">
-                  <Text style={styles.primaryText}>{tr(local.status === 'denied' ? 'Open settings' : PLACE.allow)}</Text>
+                  <Text style={styles.primaryText}>{local.status === 'denied' ? tr('Open settings') : PLACE.allow}</Text>
                 </Pressable>
               ) : local.status === 'ready' ? (
                 <Text style={styles.ok}>{`✓ ${tr(`Found {n} songs ${PLACE.where}`, { n: local.tracks.length })}`}</Text>
@@ -110,7 +110,7 @@ export default function WelcomeTour({ ready = true }) {
                   return (
                     <Pressable key={t.id} onPress={() => setTheme(t.id === themeChoice.id ? null : { id: t.id, primary: t.primary, secondary: t.secondary })}
                       style={[styles.theme, on && { borderColor: t.primary }]} accessibilityRole="button" accessibilityState={{ selected: on }}
-                      accessibilityLabel={`${t.name} colours`}>
+                      accessibilityLabel={tr('{name} colours', { name: t.name })}>
                       <View style={[styles.dot, { backgroundColor: t.primary }]} />
                       <Text style={[styles.themeName, on && { color: t.primary }]}>{t.name}</Text>
                     </Pressable>
@@ -134,7 +134,7 @@ export default function WelcomeTour({ ready = true }) {
             <>
               <Text style={styles.big}>✨</Text>
               <Text style={styles.h1} accessibilityRole="header">{tr("You're all set")}</Text>
-              <Text style={styles.p}>{theme ? 'VibeRoom restarts once to put on your new colours.' : 'Enjoy your music.'}</Text>
+              <Text style={styles.p}>{theme ? tr('VibeRoom restarts once to put on your new colours.') : tr('Enjoy your music.')}</Text>
               {local.tracks.length > 0 && (
                 <Pressable onPress={() => finish(true)} style={styles.primary} accessibilityRole="button">
                   <Text style={styles.primaryText}>{tr("Shuffle my music")}</Text>
@@ -151,7 +151,7 @@ export default function WelcomeTour({ ready = true }) {
             {Array.from({ length: pages }, (_, i) => <View key={i} style={[styles.pageDot, i === page && styles.pageDotOn]} />)}
           </View>
           {page < pages - 1 && (
-            <Pressable onPress={() => go(page + 1)} style={styles.next} accessibilityRole="button" accessibilityLabel="Next">
+            <Pressable onPress={() => go(page + 1)} style={styles.next} accessibilityRole="button" accessibilityLabel={tr('Next')}>
               <Ionicons name="arrow-forward" size={24} color={colors.onAccent} />
             </Pressable>
           )}

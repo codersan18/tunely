@@ -4,16 +4,17 @@ import { toast } from '../utils/platform';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { usePlayer } from '../context/PlayerContext';
+import { tr } from '../i18n';
 
 // Tap to cycle: off -> shuffle -> smart shuffle -> off. Smart shuffle shows a sparkle.
 export default function ShuffleButton({ size = 26, idleColor = colors.text }) {
   const { shuffleMode, toggleShuffle } = usePlayer();
   const on = shuffleMode !== 'off';
-  const label = { off: 'Shuffle off', on: 'Shuffle on', smart: 'Smart shuffle on' }[shuffleMode];
+  const label = { off: tr('Shuffle off'), on: tr('Shuffle on'), smart: tr('Smart shuffle on') }[shuffleMode];
   const onPress = () => {
     toggleShuffle();
     // Say which mode we just switched to, so smart shuffle is easy to find.
-    const after = { off: 'Shuffle on', on: '✨ Smart shuffle on: plays songs like this one', smart: 'Shuffle off' }[shuffleMode];
+    const after = { off: tr('Shuffle on'), on: tr('✨ Smart shuffle on: plays songs like this one'), smart: tr('Shuffle off') }[shuffleMode];
     if (Platform.OS !== 'ios') toast(after);
   };
   return (

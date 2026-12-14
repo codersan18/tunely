@@ -51,14 +51,14 @@ export default function LibraryScreen({ navigation }) {
       <Item
         art={<GradientArt icon="heart" from="#4B2BD6" to={colors.accentLight} />}
         title={tr("Liked Songs")}
-        sub={`Playlist · ${liked.length} songs`}
+        sub={tr('Playlist · {n} songs', { n: liked.length })}
         onPress={() => open('liked')}
       />
       {LOCAL_SUPPORTED && (
         <Item
           art={<GradientArt icon="musical-notes" from={colors.accentDark} to={colors.accent} />}
           title={PLACE.title}
-          sub={local.status === 'ready' ? `${local.tracks.length} songs ${PLACE.where}` : `Play songs saved ${PLACE.where}`}
+          sub={local.status === 'ready' ? tr(`{n} songs ${PLACE.where}`, { n: local.tracks.length }) : tr(`Play songs saved ${PLACE.where}`)}
           onPress={() => navigation.navigate('LocalMusic')}
         />
       )}
@@ -85,7 +85,7 @@ export default function LibraryScreen({ navigation }) {
           <Item
             art={<GradientArt icon="copy" from="#5C3A10" to="#FFB86B" />}
             title={tr("Duplicate songs")}
-            sub={dupes ? `${dupes} ${dupes === 1 ? 'song is' : 'songs are'} saved more than once` : 'No duplicates found'}
+            sub={dupes ? tr(dupes === 1 ? '{n} song is saved more than once' : '{n} songs are saved more than once', { n: dupes }) : tr('No duplicates found')}
             onPress={() => navigation.navigate('Duplicates')}
           />
           <Item
@@ -96,13 +96,13 @@ export default function LibraryScreen({ navigation }) {
               try {
                 const got = await importM3u(local.tracks);
                 if (!got) return;
-                if (!got.tracks.length) { toast("None of its songs are on this phone."); return; }
+                if (!got.tracks.length) { toast(tr('None of its songs are on this phone.')); return; }
                 const p = createPlaylist(got.name);
                 got.tracks.forEach((t) => addToPlaylist(p.id, t));
-                toast(`Imported ${got.tracks.length} of ${got.total} songs`);
+                toast(tr('Imported {n} of {total} songs', { n: got.tracks.length, total: got.total }));
                 open(p.id);
               } catch (e) {
-                toast(e.message || "Couldn't read that file.");
+                toast(e.message || tr('Couldn\'t read that file.'));
               }
             }}
           />
@@ -118,10 +118,10 @@ export default function LibraryScreen({ navigation }) {
             onConfirm={(name, text) => {
               setPasting(false);
               const got = matchList(text, local.tracks);
-              if (!got.tracks.length) { toast('None of those songs are on this phone.'); return; }
-              const p = createPlaylist(name.trim() || 'Pasted playlist');
+              if (!got.tracks.length) { toast(tr('None of those songs are on this phone.')); return; }
+              const p = createPlaylist(name.trim() || tr('Pasted playlist'));
               got.tracks.forEach((t) => addToPlaylist(p.id, t));
-              toast(`Found ${got.tracks.length} of ${got.total} songs`);
+              toast(tr('Found {n} of {total} songs', { n: got.tracks.length, total: got.total }));
               open(p.id);
             }}
           />
@@ -162,7 +162,7 @@ export default function LibraryScreen({ navigation }) {
         <Item
           art={<Cover uri={p.tracks[0]?.artwork} seed={p.title} icon="list" style={styles.art} />}
           title={p.title}
-          sub={`Playlist · ${p.tracks.length} songs`}
+          sub={tr('Playlist · {n} songs', { n: p.tracks.length })}
           onPress={() => open(p.id)}
         />
       )}
@@ -174,13 +174,13 @@ export default function LibraryScreen({ navigation }) {
       <View style={styles.top}>
         <Text style={styles.h1} accessibilityRole="header">{tr("Your Library")}</Text>
         <View style={styles.topIcons}>
-          <Pressable onPress={() => navigation.navigate('Stats')} style={styles.topButton} accessibilityRole="button" accessibilityLabel="Your VibeRoom">
+          <Pressable onPress={() => navigation.navigate('Stats')} style={styles.topButton} accessibilityRole="button" accessibilityLabel={tr('Your VibeRoom')}>
             <Ionicons name="stats-chart-outline" size={21} color={colors.textMuted} />
           </Pressable>
-          <Pressable onPress={() => navigation.navigate('Settings')} style={styles.topButton} accessibilityRole="button" accessibilityLabel="Settings">
+          <Pressable onPress={() => navigation.navigate('Settings')} style={styles.topButton} accessibilityRole="button" accessibilityLabel={tr('Settings')}>
             <Ionicons name="settings-outline" size={22} color={colors.textMuted} />
           </Pressable>
-          <Pressable onPress={() => setNaming(true)} style={styles.topButton} accessibilityRole="button" accessibilityLabel="Create playlist">
+          <Pressable onPress={() => setNaming(true)} style={styles.topButton} accessibilityRole="button" accessibilityLabel={tr('Create playlist')}>
             <Ionicons name="add" size={30} color={colors.text} />
           </Pressable>
         </View>

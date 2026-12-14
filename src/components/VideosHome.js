@@ -7,6 +7,7 @@ import { colors } from '../theme';
 import { useVideos } from '../context/VideosContext';
 import { PLACE } from '../utils/videoSource';
 import { VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
+import { tr } from '../i18n';
 
 // Home → Videos: a search box, "Continue watching" (videos stopped part-way), then the video
 // folders (a folder icon each). Tapping a folder opens VideoFolder.
@@ -24,7 +25,7 @@ export default function VideosHome({ navigation }) {
   const results = useMemo(() => (q ? (videos || []).filter((v) => `${v.filename} ${v.folder}`.toLowerCase().includes(q)).slice(0, 100) : []), [videos, q]);
   const playList = (list, i) => navigation.navigate('VideoPlayer', { ids: list.map((v) => v.id), index: i });
 
-  if (!supported) return <Text style={styles.note}>Videos aren't available here.</Text>;
+  if (!supported) return <Text style={styles.note}>{tr('Videos aren\'t available here.')}</Text>;
 
   if (access !== 'granted') {
     return (
@@ -32,7 +33,7 @@ export default function VideosHome({ navigation }) {
         <Ionicons name="film-outline" size={44} color={colors.accent} />
         <Text style={styles.askText}>{access === 'denied' ? PLACE.denied : PLACE.intro}</Text>
         <Pressable onPress={allow} style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]} accessibilityRole="button">
-          <Text style={styles.buttonText}>{access === 'denied' ? 'Open settings' : PLACE.allow}</Text>
+          <Text style={styles.buttonText}>{access === 'denied' ? tr('Open settings') : PLACE.allow}</Text>
         </Pressable>
       </View>
     );
@@ -45,31 +46,31 @@ export default function VideosHome({ navigation }) {
   return (
     <View>
       <View style={styles.bar}>
-        <Text style={styles.count}>{videos.length} video{videos.length === 1 ? '' : 's'} in {folders.length} folder{folders.length === 1 ? '' : 's'}</Text>
+        <Text style={styles.count}>{tr('{n} video{n2} in {n3} folder{n4}', { n: videos.length, n2: videos.length === 1 ? '' : 's', n3: folders.length, n4: folders.length === 1 ? '' : 's' })}</Text>
         <View style={{ flexDirection: 'row', gap: 16 }}>
           {pickFolder && (
-            <Pressable onPress={pickFolder} hitSlop={8} accessibilityLabel="Choose another folder">
+            <Pressable onPress={pickFolder} hitSlop={8} accessibilityLabel={tr('Choose another folder')}>
               <Ionicons name="folder-open-outline" size={20} color={colors.textMuted} />
             </Pressable>
           )}
-          <Pressable onPress={refresh} hitSlop={8} accessibilityLabel="Look for new videos">
+          <Pressable onPress={refresh} hitSlop={8} accessibilityLabel={tr('Look for new videos')}>
             {loading ? <ActivityIndicator color={colors.textMuted} size="small" /> : <Ionicons name="refresh" size={20} color={colors.textMuted} />}
           </Pressable>
         </View>
       </View>
       {!!error && <Text style={styles.note}>{error}</Text>}
-      {!videos.length && <Text style={styles.note}>No videos found.</Text>}
+      {!videos.length && <Text style={styles.note}>{tr('No videos found.')}</Text>}
       {videos.length > 0 && (
         <View style={styles.search}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
-          <TextInput value={query} onChangeText={setQuery} placeholder="Search videos" placeholderTextColor={colors.textDim}
+          <TextInput value={query} onChangeText={setQuery} placeholder={tr('Search videos')} placeholderTextColor={colors.textDim}
             style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
           {!!query && <Pressable onPress={() => setQuery('')} hitSlop={10}><Ionicons name="close-circle" size={18} color={colors.textMuted} /></Pressable>}
         </View>
       )}
       {!!q && (
         <>
-          {!results.length && <Text style={styles.note}>{`No videos match "${query.trim()}".`}</Text>}
+          {!results.length && <Text style={styles.note}>{tr('No videos match "{x}".', { x: query.trim() })}</Text>}
           {results.map((v, i) => (
             <Pressable key={v.id} onPress={() => playList(results, i)} style={({ pressed }) => [styles.folder, pressed && { opacity: 0.6 }]}>
               <VideoThumb video={v} width={112} height={63} />
@@ -83,25 +84,25 @@ export default function VideosHome({ navigation }) {
       )}
       {!q && VIDEO_TOOLS_SUPPORTED && videos.length > 0 && (
         <Pressable onPress={() => navigation.navigate('PickVideo')} style={({ pressed }) => [styles.tool, pressed && { opacity: 0.7 }]}
-          accessibilityRole="button" accessibilityLabel="Video editor">
+          accessibilityRole="button" accessibilityLabel={tr('Video editor')}>
           <View style={styles.toolIcon}><Ionicons name="cut" size={20} color={colors.onAccent} /></View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.folderName}>Video editor</Text>
-            <Text style={styles.folderSub}>Trim, cut a part out, remove the sound, rotate</Text>
+            <Text style={styles.folderName}>{tr('Video editor')}</Text>
+            <Text style={styles.folderSub}>{tr('Trim, cut a part out, remove the sound, rotate')}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
         </Pressable>
       )}
       {!q && resume.length > 0 && (
         <>
-          <Text style={styles.h2}>Continue watching</Text>
+          <Text style={styles.h2}>{tr('Continue watching')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.resumeRow}>
             {resume.map(({ video, position }, i) => (
               <Pressable key={video.id} onPress={() => playList(resume.map((r) => r.video), i)} style={styles.resumeCard}
-                accessibilityLabel={`Continue ${video.filename}`}>
+                accessibilityLabel={tr('Continue {filename}', { filename: video.filename })}>
                 <VideoThumb video={video} width={160} height={90} progress={video.duration ? position / video.duration : 0} />
                 <Text numberOfLines={1} style={styles.resumeName}>{video.filename}</Text>
-                <Text style={styles.folderSub}>{video.duration ? `${videoTime(Math.max(0, video.duration - position))} left` : videoTime(position)}</Text>
+                <Text style={styles.folderSub}>{video.duration ? tr('{x} left', { x: videoTime(Math.max(0, video.duration - position)) }) : videoTime(position)}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -109,11 +110,11 @@ export default function VideosHome({ navigation }) {
       )}
       {!q && watchLater.length > 0 && (
         <>
-          <Text style={styles.h2}>Watch later</Text>
+          <Text style={styles.h2}>{tr('Watch later')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.resumeRow}>
             {watchLater.map((video, i) => (
               <Pressable key={video.id} onPress={() => playList(watchLater, i)} style={styles.resumeCard}
-                accessibilityLabel={`Play ${video.filename}`}>
+                accessibilityLabel={tr('Play {filename}', { filename: video.filename })}>
                 <VideoThumb video={video} width={160} height={90} />
                 <Text numberOfLines={1} style={styles.resumeName}>{video.filename}</Text>
                 <Text style={styles.folderSub}>{video.duration ? videoTime(video.duration) : video.folder}</Text>
@@ -122,7 +123,7 @@ export default function VideosHome({ navigation }) {
           </ScrollView>
         </>
       )}
-      {!q && (resume.length > 0 || watchLater.length > 0) && <Text style={styles.h2}>Folders</Text>}
+      {!q && (resume.length > 0 || watchLater.length > 0) && <Text style={styles.h2}>{tr('Folders')}</Text>}
       {!q && folders.map((f) => (
         <Pressable key={f.name} onPress={() => navigation.navigate('VideoFolder', { folder: f.name })}
           style={({ pressed }) => [styles.folder, pressed && { opacity: 0.6 }]} accessibilityRole="button">
@@ -131,7 +132,7 @@ export default function VideosHome({ navigation }) {
           </View>
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={styles.folderName}>{f.name}</Text>
-            <Text style={styles.folderSub}>{f.videos.length} video{f.videos.length === 1 ? '' : 's'}</Text>
+            <Text style={styles.folderSub}>{tr('{n} video{n2}', { n: f.videos.length, n2: f.videos.length === 1 ? '' : 's' })}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
         </Pressable>

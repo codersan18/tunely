@@ -33,16 +33,16 @@ export default function UpdatesSheet({ visible, onClose }) {
     <Sheet visible={visible} onClose={onClose}>
       <ScrollView contentContainerStyle={styles.box}>
         <Text style={styles.title}>{tr("App updates")}</Text>
-        <View style={styles.versionBox} accessibilityLabel={`Version ${appVersion}`}>
+        <View style={styles.versionBox} accessibilityLabel={tr('Version {appVersion}', { appVersion })}>
           <Text style={styles.versionLabel}>{tr("VERSION")}</Text>
           <Text style={styles.version} selectable>{appVersion}</Text>
-          {!!appCommit && <Text style={styles.small} selectable>{`Build ${appCommit}`}</Text>}
+          {!!appCommit && <Text style={styles.small} selectable>{tr('Build {appCommit}', { appCommit })}</Text>}
         </View>
         {!android ? (
           <Text style={styles.text}>{tr("This is the website: it's always the newest version. Reload the page to get the latest changes.")}</Text>
         ) : (
           <Text style={styles.small}>
-            {`Updated ${day(me.builtAt)}${me.fromUpdate ? ' · with the latest small update' : ''}`}
+            {tr('Updated {x}{x2}', { x: day(me.builtAt), x2: me.fromUpdate ? tr(' · with the latest small update') : '' })}
           </Text>
         )}
 
@@ -52,7 +52,7 @@ export default function UpdatesSheet({ visible, onClose }) {
           <Pressable onPress={checkOta} disabled={ota === 'checking' || ota === 'restarting'} style={[styles.btn, styles.ghost]} accessibilityRole="button">
             {ota === 'checking' ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.ghostText}>{tr("Check for updates")}</Text>}
           </Pressable>
-          {ota === 'none' && <Text style={styles.ok}>✓ You have the latest small update.</Text>}
+          {ota === 'none' && <Text style={styles.ok}>{tr('✓ You have the latest small update.')}</Text>}
           {ota === 'restarting' && <Text style={styles.ok}>{tr("Installing… VibeRoom restarts in a moment.")}</Text>}
           {ota === 'unsupported' && <Text style={styles.text}>{tr("Updates aren't available in this version (website or development).")}</Text>}
           {ota === 'error' && <Text style={styles.warn}>{tr("Couldn't check. Check your internet and try again.")}</Text>}
@@ -68,12 +68,12 @@ export default function UpdatesSheet({ visible, onClose }) {
                 <Pressable onPress={look} style={[styles.btn, styles.ghost]}><Text style={styles.ghostText}>{tr("Try again")}</Text></Pressable>
               </>
             )}
-            {release === null && <Text style={styles.ok}>✓ You have the newest app version.</Text>}
+            {release === null && <Text style={styles.ok}>{tr('✓ You have the newest app version.')}</Text>}
             {release && typeof release === 'object' && (
               <>
                 <View style={styles.newRow}>
                   <Ionicons name="sparkles" size={18} color={colors.accent} />
-                  <Text style={styles.newText}>{`A new version is out (${day(release.publishedAt)})`}</Text>
+                  <Text style={styles.newText}>{tr('A new version is out ({x})', { x: day(release.publishedAt) })}</Text>
                 </View>
                 {!!release.notes && <Text style={styles.text} numberOfLines={6}>{release.notes}</Text>}
                 <Pressable onPress={downloadNewApk} style={[styles.btn, styles.primary]} accessibilityRole="button">

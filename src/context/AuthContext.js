@@ -10,6 +10,7 @@ import { googleFlow, pendingGoogleReturn, resumeGoogle, cancelGoogle, forwardToA
 import { clearLibraryForSignOut } from './LibraryContext';
 import { clearStats } from '../utils/stats';
 import { removeAllScopes, setProfileScope, MAIN_PROFILE } from '../utils/profileScope';
+import { tr } from '../i18n';
 
 // The signed-in account. Signing in is required (App.js shows SignInScreen until then).
 // The session string lives in secure storage (phone) / localStorage (web); the account's name
@@ -40,7 +41,7 @@ export function AuthProvider({ children }) {
 
   const signedIn = useCallback(async (data) => {
     if (!data?.session) {
-      setError(data?.message || 'Sign-in didn\'t finish. Try again.');
+      setError(data?.message || tr('Sign-in didn\'t finish. Try again.'));
       return false;
     }
     await keyStore.set(SESSION_KEY, data.session);
@@ -114,7 +115,7 @@ export function AuthProvider({ children }) {
         if (back) ok = await signedIn(back);
         else if (signedInRef.current) ok = true; // the return link got there first
       } catch (e) {
-        setError(e.message || 'Google sign-in didn\'t finish. Try again.');
+        setError(e.message || tr('Google sign-in didn\'t finish. Try again.'));
       } finally {
         startWaiting.current = false;
         setBusy(false);
@@ -160,7 +161,7 @@ export function AuthProvider({ children }) {
   const run = useCallback(async (fn) => {
     setBusy(true);
     setError('');
-    try { await fn(); } catch (e) { setError(e.message || 'Sign-in failed. Try again.'); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setError(e.message || tr('Sign-in failed. Try again.')); } finally { setBusy(false); }
   }, []);
 
   const signInEmail = useCallback((email, password) => run(async () => signedIn(await signInWithEmail(email, password))), [run, signedIn]);

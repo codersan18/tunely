@@ -1,19 +1,21 @@
 import { Platform } from 'react-native';
 import { loadPref, savePref, restartApp } from '../utils/themeStore';
 import ta from './ta';
+import taMore from './ta-more';
 import hi from './hi';
+import hiMore from './hi-more';
 
 // The app's language: English, Tamil or Hindi. The first time, it follows the phone's language;
 // Settings → Language (or the welcome tour) changes it, and the app restarts to redraw every screen.
-// Texts are written in English in the code and wrapped in tr('…'); ta.js and hi.js hold the
-// translations. Anything not translated yet simply shows in English.
+// Texts are written in English in the code and wrapped in tr('…'); ta.js / ta-more.js and
+// hi.js / hi-more.js hold the translations. Anything not translated yet simply shows in English.
 
 export const LANGUAGES = [
   { id: 'en', label: 'English' },
   { id: 'ta', label: 'தமிழ்', english: 'Tamil' },
   { id: 'hi', label: 'हिन्दी', english: 'Hindi' },
 ];
-const DICTS = { ta, hi };
+const DICTS = { ta: { ...taMore, ...ta }, hi: { ...hiMore, ...hi } };
 
 function phoneLanguage() {
   try {

@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   VIDEOS_SUPPORTED, checkAccess, requestAccess, changeFolder, listVideos, deleteFile,
 } from '../utils/videoSource';
+import { tr } from '../i18n';
 
 // The Videos side of the app (Home → Videos): the videos on this phone (or the computer's chosen
 // folder), grouped into folders like MX Player, and where each one was stopped (to resume).
@@ -26,7 +27,7 @@ export function VideosProvider({ children }) {
     try {
       setVideos(await listVideos());
     } catch (e) {
-      setError(e.message || 'Couldn\'t read the videos.');
+      setError(e.message || tr('Couldn\'t read the videos.'));
     } finally {
       setLoading(false);
     }

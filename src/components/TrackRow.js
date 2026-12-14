@@ -9,6 +9,7 @@ import TrackOptions from './TrackOptions';
 import { useListeners, listenersLabel } from '../utils/listeners';
 import { useSelection } from '../context/SelectionContext';
 import { tap, select } from '../utils/haptics';
+import { tr } from '../i18n';
 
 export default function TrackRow({ track, list, index, playlistId }) {
   const { playTrack, currentTrack, isPlaying } = usePlayer();
@@ -27,8 +28,8 @@ export default function TrackRow({ track, list, index, playlistId }) {
         onPress={() => { if (selecting) { select(); toggle(track); } else playTrack(track, list); }}
         onLongPress={() => { tap(); toggle(track); }}
         accessibilityRole="button"
-        accessibilityLabel={`${track.title} by ${track.artist}${active ? ', playing' : ''}`}
-        accessibilityHint={selecting ? 'Tap to select or unselect' : 'Plays the song. Long-press to select several'}
+        accessibilityLabel={tr('{title} by {artist}{x}', { title: track.title, artist: track.artist, x: active ? tr(', playing') : '' })}
+        accessibilityHint={selecting ? tr('Tap to select or unselect') : tr('Plays the song. Long-press to select several')}
         style={({ pressed }) => [styles.row, picked && styles.picked, pressed && { opacity: 0.6 }]}
         accessibilityState={selecting ? { selected: picked } : undefined}
       >
@@ -53,10 +54,10 @@ export default function TrackRow({ track, list, index, playlistId }) {
           </View>
         </View>
         <Pressable hitSlop={10} onPress={() => { tap(); toggleLike(track); }} accessibilityRole="button"
-          accessibilityLabel={liked ? `Unlike ${track.title}` : `Like ${track.title}`}>
+          accessibilityLabel={tr(liked ? 'Unlike {title}' : 'Like {title}', { title: track.title })}>
           <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.accent : colors.textMuted} />
         </Pressable>
-        <Pressable hitSlop={10} onPress={() => setMenu(true)} accessibilityRole="button" accessibilityLabel={`More for ${track.title}`}>
+        <Pressable hitSlop={10} onPress={() => setMenu(true)} accessibilityRole="button" accessibilityLabel={tr('More for {title}', { title: track.title })}>
           <Ionicons name="ellipsis-vertical" size={20} color={colors.textMuted} />
         </Pressable>
       </Pressable>

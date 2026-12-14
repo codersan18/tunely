@@ -10,7 +10,7 @@ import { tr } from '../i18n';
 
 export const LOCAL_SUPPORTED = Platform.OS === 'android';
 export const PLACE = {
-  title: 'Audio',
+  title: tr('Audio'),
   where: 'on your phone',
   icon: 'phone-portrait',
   intro: tr('Play the songs saved on your phone: Music, Download, WhatsApp audio and more. They play from your phone; nothing is copied or uploaded.'),
@@ -64,7 +64,7 @@ function nameFor(asset) {
  * { added, skipped, failed, cancelled }. Throws on phones older than Android 11.
  */
 export async function importFiles(has = () => false, { onProgress = () => {}, cancelled = () => false } = {}) {
-  if (Platform.Version < 30) throw new Error('Adding songs from Drive needs Android 11 or newer.');
+  if (Platform.Version < 30) throw new Error(tr('Adding songs from Drive needs Android 11 or newer.'));
   const res = await DocumentPicker.getDocumentAsync({ type: 'audio/*', multiple: true, copyToCacheDirectory: true });
   if (res.canceled || !res.assets?.length) return null;
   const out = { added: 0, skipped: 0, failed: 0, cancelled: 0 };
@@ -113,7 +113,7 @@ async function saveToMusic(source, name, move = false) {
  * Resolves { name, added }. Throws if it couldn't be read or saved.
  */
 export async function importUri(uri, has = () => false, originalName = null) {
-  if (Platform.Version < 30) throw new Error('Opening songs from other apps needs Android 11 or newer.');
+  if (Platform.Version < 30) throw new Error(tr('Opening songs from other apps needs Android 11 or newer.'));
   const source = new File(uri);
   const name = nameFor({ name: originalName || source.name, mimeType: source.type });
   if (has(name)) return { name, added: false };

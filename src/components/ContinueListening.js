@@ -7,10 +7,11 @@ import Cover from './Cover';
 import { usePlayer } from '../context/PlayerContext';
 import { useLocalMusic } from '../context/LocalMusicContext';
 import { stoppedPartWay } from '../utils/longAudio';
+import { tr } from '../i18n';
 
 const clock = (s) => {
   const m = Math.floor(s / 60);
-  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+  return m >= 60 ? tr('{h} h {m} min', { h: Math.floor(m / 60), m: m % 60 }) : tr('{m} min', { m });
 };
 
 // Home: audiobooks, podcasts and long recordings stopped part-way. Tap one to carry on.
@@ -32,18 +33,18 @@ export default function ContinueListening() {
     <View style={styles.box}>
       <View style={styles.head}>
         <Ionicons name="book-outline" size={18} color={colors.accent} />
-        <Text style={styles.title}>Continue listening</Text>
+        <Text style={styles.title}>{tr('Continue listening')}</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
         {items.map(({ track, position }) => (
           <Pressable key={track.id} onPress={() => playTrack(track, [track])} style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]}
-            accessibilityRole="button" accessibilityLabel={`Continue ${track.title}`}>
+            accessibilityRole="button" accessibilityLabel={tr('Continue {title}', { title: track.title })}>
             <Cover uri={track.artwork} seed={track.title} icon="book" style={styles.art} />
             <View style={styles.barTrack}>
               <View style={[styles.bar, { width: `${Math.min(100, (position / (track.duration || position || 1)) * 100)}%` }]} />
             </View>
             <Text numberOfLines={1} style={styles.name}>{track.title}</Text>
-            <Text style={styles.left}>{track.duration ? `${clock(Math.max(0, track.duration - position))} left` : clock(position)}</Text>
+            <Text style={styles.left}>{track.duration ? tr('{x} left', { x: clock(Math.max(0, track.duration - position)) }) : clock(position)}</Text>
           </Pressable>
         ))}
       </ScrollView>

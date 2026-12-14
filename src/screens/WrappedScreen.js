@@ -10,6 +10,7 @@ import { WEB_FRAME_WIDTH } from '../components/WebFrame';
 import { getWrapped, wrappedYears } from '../utils/stats';
 import { usePlayer } from '../context/PlayerContext';
 import { useLocalMusic } from '../context/LocalMusicContext';
+import { tr } from '../i18n';
 
 // VibeRoom Wrapped: the year in music, as swipeable cards (minutes, top artists, top songs,
 // the busiest month). Shown from Home all of December; afterwards from Your VibeRoom.
@@ -63,14 +64,14 @@ export default function WrappedScreen({ route, navigation }) {
     if (sharing) return;
     setSharing(true);
     let shared = false;
-    try { shared = await shareViewAsImage(shareCard, `My ${year} on VibeRoom`); } catch (e) { /* fall back to text */ }
+    try { shared = await shareViewAsImage(shareCard, tr('My {year} on VibeRoom', { year })); } catch (e) { /* fall back to text */ }
     setSharing(false);
     if (!shared) shareText();
   };
   const shareText = () => {
-    const lines = [`My ${year} on VibeRoom 🎧`, `${num(w.minutes)} minutes listened · ${num(w.songCount)} songs`];
-    if (w.topArtists[0]) lines.push(`Top artist: ${w.topArtists[0].name}`);
-    if (w.topSongs[0]) lines.push(`Top song: ${w.topSongs[0].track.title} – ${w.topSongs[0].track.artist}`);
+    const lines = [`${tr('My {year} on VibeRoom', { year })} 🎧`, tr('{minutes} minutes listened · {songs} songs', { minutes: num(w.minutes), songs: num(w.songCount) })];
+    if (w.topArtists[0]) lines.push(tr('Top artist: {x}', { x: w.topArtists[0].name }));
+    if (w.topSongs[0]) lines.push(tr('Top song: {x} – {x2}', { x: w.topSongs[0].track.title, x2: w.topSongs[0].track.artist }));
     Share.share({ message: lines.join('\n') }).catch(() => {});
   };
 
@@ -79,43 +80,45 @@ export default function WrappedScreen({ route, navigation }) {
     // 1: hello
     <View key="intro" style={styles.cardBody}>
       <Ionicons name="sparkles" size={48} color="#fff" />
-      <Text style={styles.kicker}>VibeRoom Wrapped</Text>
+      <Text style={styles.kicker}>{tr('VibeRoom Wrapped')}</Text>
       <Text style={styles.huge}>{year}</Text>
-      <Text style={styles.lead}>Your year in music. Swipe to see it.</Text>
+      <Text style={styles.lead}>{tr('Your year in music. Swipe to see it.')}</Text>
     </View>,
     // 2: minutes
     <View key="minutes" style={styles.cardBody}>
-      <Text style={styles.kicker}>You listened for</Text>
+      <Text style={styles.kicker}>{tr('You listened for')}</Text>
       <Text style={styles.huge} adjustsFontSizeToFit numberOfLines={1}>{num(w.minutes)}</Text>
-      <Text style={styles.big}>minutes</Text>
+      <Text style={styles.big}>{tr('minutes')}</Text>
       <Text style={styles.lead}>
-        That&apos;s {w.minutes >= 1440 ? `${(w.minutes / 1440).toFixed(1)} days` : `${(w.minutes / 60).toFixed(1)} hours`} of music,
-        {' '}{num(w.plays)} plays of {num(w.songCount)} different songs by {num(w.artistCount)} artists.
+        {tr("That's {time} of music, {plays} plays of {songs} different songs by {artists} artists.", {
+          time: w.minutes >= 1440 ? tr('{x} days', { x: (w.minutes / 1440).toFixed(1) }) : tr('{x} hours', { x: (w.minutes / 60).toFixed(1) }),
+          plays: num(w.plays), songs: num(w.songCount), artists: num(w.artistCount),
+        })}
       </Text>
     </View>,
     // 3: top artists
     <View key="artists" style={styles.cardBody}>
-      <Text style={styles.kicker}>Your top artist</Text>
+      <Text style={styles.kicker}>{tr('Your top artist')}</Text>
       {w.topArtists[0] ? (
         <>
           <Cover uri={w.topArtists[0].artwork} seed={w.topArtists[0].name} icon="person" round size={120} />
           <Text style={styles.big} numberOfLines={2}>{w.topArtists[0].name}</Text>
-          <Text style={styles.lead}>{num(Math.round(w.topArtists[0].seconds / 60))} minutes together</Text>
+          <Text style={styles.lead}>{tr('{x} minutes together', { x: num(Math.round(w.topArtists[0].seconds / 60)) })}</Text>
           <View style={styles.list}>
             {w.topArtists.slice(1).map((a, i) => (
               <View key={a.name} style={styles.listRow}>
                 <Text style={styles.rank}>{i + 2}</Text>
                 <Text style={styles.listTitle} numberOfLines={1}>{a.name}</Text>
-                <Text style={styles.listSub}>{num(a.plays)} plays</Text>
+                <Text style={styles.listSub}>{tr('{x} plays', { x: num(a.plays) })}</Text>
               </View>
             ))}
           </View>
         </>
-      ) : <Text style={styles.lead}>No artists yet.</Text>}
+      ) : <Text style={styles.lead}>{tr('No artists yet.')}</Text>}
     </View>,
     // 4: top songs
     <View key="songs" style={styles.cardBody}>
-      <Text style={styles.kicker}>Your top songs</Text>
+      <Text style={styles.kicker}>{tr('Your top songs')}</Text>
       <View style={styles.list}>
         {w.topSongs.map((r, i) => (
           <View key={r.track.id} style={styles.listRow}>
@@ -123,7 +126,7 @@ export default function WrappedScreen({ route, navigation }) {
             <Cover uri={available.get(r.track.id)?.artwork ?? r.track.artwork} seed={r.track.title} style={styles.art} />
             <View style={{ flex: 1 }}>
               <Text style={styles.listTitle} numberOfLines={1}>{r.track.title}</Text>
-              <Text style={styles.listSub} numberOfLines={1}>{r.track.artist} · {num(r.plays)} plays</Text>
+              <Text style={styles.listSub} numberOfLines={1}>{tr('{artist} · {x} plays', { artist: r.track.artist, x: num(r.plays) })}</Text>
             </View>
           </View>
         ))}
@@ -131,15 +134,15 @@ export default function WrappedScreen({ route, navigation }) {
       {topPlayable.length > 0 && (
         <Pressable onPress={playTop} style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]} accessibilityRole="button">
           <Ionicons name="play" size={18} color="#111" />
-          <Text style={styles.buttonText}>Play them</Text>
+          <Text style={styles.buttonText}>{tr('Play them')}</Text>
         </Pressable>
       )}
     </View>,
     // 5: month by month
     <View key="months" style={styles.cardBody}>
-      <Text style={styles.kicker}>Month by month</Text>
+      <Text style={styles.kicker}>{tr('Month by month')}</Text>
       {w.busiestMonth >= 0 && <Text style={styles.big}>{MONTHS[w.busiestMonth]}</Text>}
-      {w.busiestMonth >= 0 && <Text style={styles.lead}>was your biggest month: {num(Math.round(w.months[w.busiestMonth].s / 60))} minutes.</Text>}
+      {w.busiestMonth >= 0 && <Text style={styles.lead}>{tr('was your biggest month: {x} minutes.', { x: num(Math.round(w.months[w.busiestMonth].s / 60)) })}</Text>}
       <View style={styles.bars}>
         {w.months.map((m, i) => {
           const max = Math.max(1, ...w.months.map((x) => x.s));
@@ -157,7 +160,7 @@ export default function WrappedScreen({ route, navigation }) {
     // 6: the song of each month
     ...(w.monthTops?.some(Boolean) ? [
       <View key="monthTops" style={styles.cardBody}>
-        <Text style={styles.kicker}>Your song of each month</Text>
+        <Text style={styles.kicker}>{tr('Your song of each month')}</Text>
         <View style={styles.list}>
           {w.monthTops.map((r, i) => r && (
             <View key={MONTHS[i]} style={styles.monthRow}>
@@ -174,19 +177,19 @@ export default function WrappedScreen({ route, navigation }) {
       {/* This part is the picture that gets shared. */}
       <View ref={shareCard} collapsable={false} style={styles.shareCard}>
         <LinearGradient colors={CARDS[CARDS.length - 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sharePad}>
-          <Text style={styles.kicker}>{year} in VibeRoom</Text>
+          <Text style={styles.kicker}>{tr('{year} in VibeRoom', { year })}</Text>
           <View style={styles.summary}>
-            <View style={styles.summaryCell}><Text style={styles.summaryNum}>{num(w.minutes)}</Text><Text style={styles.listSub}>minutes</Text></View>
-            <View style={styles.summaryCell}><Text style={styles.summaryNum}>{num(w.songCount)}</Text><Text style={styles.listSub}>songs</Text></View>
+            <View style={styles.summaryCell}><Text style={styles.summaryNum}>{num(w.minutes)}</Text><Text style={styles.listSub}>{tr('minutes')}</Text></View>
+            <View style={styles.summaryCell}><Text style={styles.summaryNum}>{num(w.songCount)}</Text><Text style={styles.listSub}>{tr('songs')}</Text></View>
           </View>
-          {!!w.topArtists[0] && <Text style={styles.lead}>Top artist{'\n'}<Text style={styles.strong}>{w.topArtists[0].name}</Text></Text>}
-          {!!w.topSongs[0] && <Text style={styles.lead}>Top song{'\n'}<Text style={styles.strong}>{w.topSongs[0].track.title}</Text></Text>}
+          {!!w.topArtists[0] && <Text style={styles.lead}>{tr('Top artist{n}', { n: '\n' })}<Text style={styles.strong}>{w.topArtists[0].name}</Text></Text>}
+          {!!w.topSongs[0] && <Text style={styles.lead}>{tr('Top song{n}', { n: '\n' })}<Text style={styles.strong}>{w.topSongs[0].track.title}</Text></Text>}
           <Text style={styles.brand}>🎧 VibeRoom Wrapped</Text>
         </LinearGradient>
       </View>
       <Pressable onPress={share} disabled={sharing} style={({ pressed }) => [styles.button, (pressed || sharing) && { opacity: 0.8 }]} accessibilityRole="button">
         {sharing ? <ActivityIndicator color="#111" /> : <Ionicons name="share-social" size={18} color="#111" />}
-        <Text style={styles.buttonText}>Share</Text>
+        <Text style={styles.buttonText}>{tr('Share')}</Text>
       </Pressable>
     </View>,
   ];
@@ -209,7 +212,7 @@ export default function WrappedScreen({ route, navigation }) {
               </Pressable>
             ))}
           </View>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="Close">
+          <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel={tr('Close')}>
             <Ionicons name="close" size={28} color="#fff" />
           </Pressable>
         </View>
@@ -219,8 +222,8 @@ export default function WrappedScreen({ route, navigation }) {
         ) : empty ? (
           <View style={[styles.cardBody, { width }]}>
             <Ionicons name="musical-notes" size={48} color="#fff" />
-            <Text style={styles.big}>Nothing here yet</Text>
-            <Text style={styles.lead}>Play some songs in {year} and your Wrapped will fill up.</Text>
+            <Text style={styles.big}>{tr('Nothing here yet')}</Text>
+            <Text style={styles.lead}>{tr('Play some songs in {year} and your Wrapped will fill up.', { year })}</Text>
           </View>
         ) : (
           <ScrollView

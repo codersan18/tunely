@@ -6,6 +6,7 @@ import Cover from './Cover';
 import { usePlayer } from '../context/PlayerContext';
 import { useLocalMusic } from '../context/LocalMusicContext';
 import { onThisDay, onStatsChange } from '../utils/stats';
+import { tr } from '../i18n';
 
 // Home: "On this day last year" (or last month, or this month last year): the songs you were
 // playing then. Only songs still on the phone are shown, and tapping one plays them all.
@@ -35,7 +36,7 @@ export default function OnThisDay() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
         {songs.map((t) => (
           <Pressable key={t.id} onPress={() => playTrack(t, songs)} style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]}
-            accessibilityRole="button" accessibilityLabel={`Play ${t.title}`}>
+            accessibilityRole="button" accessibilityLabel={tr('Play {title}', { title: t.title })}>
             <Cover uri={t.artwork} seed={t.title} style={styles.art} />
             <Text numberOfLines={1} style={styles.song}>{t.title}</Text>
             <Text numberOfLines={1} style={styles.artist}>{t.artist}</Text>

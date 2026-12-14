@@ -5,6 +5,7 @@ import { readTags } from '../utils/readTags';
 import { localCover } from '../utils/localCover';
 import * as source from '../utils/localSource';
 import { cleanTitle, cleanArtist } from '../utils/songNames';
+import { tr } from '../i18n';
 
 // Songs already saved on the phone (Music, Download, WhatsApp audio…), found through Android's
 // media library, or on the web the songs in a music folder on the computer (utils/localSource*.js).
@@ -34,9 +35,9 @@ function fromFilename(filename) {
 // podcasts…) or Songs (Music, Download and everything else).
 const OTHER_FOLDERS = /(^|\/)(recordings?|call[ _-]?(recordings?|rec)?|calls|voice[ _-]?(notes|recorder|recordings?)|sound[ _-]?recorder|recorder|record|notifications|ringtones|alarms|podcasts|audiobooks|telegram[^/]*|signal|snapchat|instagram)(\/|$)/i;
 export const CATEGORIES = [
-  { key: 'songs', title: 'Songs', icon: 'musical-notes' },
-  { key: 'whatsapp', title: 'WhatsApp audio', icon: 'logo-whatsapp' },
-  { key: 'others', title: 'Others', icon: 'folder-open' },
+  { key: 'songs', title: tr('Songs'), icon: 'musical-notes' },
+  { key: 'whatsapp', title: tr('WhatsApp audio'), icon: 'logo-whatsapp' },
+  { key: 'others', title: tr('Others'), icon: 'folder-open' },
 ];
 
 function placeOf(where) {

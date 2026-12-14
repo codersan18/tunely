@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, Text } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Updates from 'expo-updates';
+import { tr } from '../i18n';
 
 // Keep the system splash (logo only) up until the branded screen below has drawn.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -70,9 +71,9 @@ export default function OpeningScreen({ onDone }) {
           alignItems: 'center',
         }}>
           <Text style={styles.name}>
-            VIBE<Text style={styles.dot}>·</Text><Text style={styles.room}>ROOM</Text>
+            VIBE<Text style={styles.dot}>·</Text><Text style={styles.room}>{tr('ROOM')}</Text>
           </Text>
-          <Text style={styles.tag}>{updating ? 'Getting the latest version…' : 'Your music. Your room.'}</Text>
+          <Text style={styles.tag}>{updating ? tr('Getting the latest version…') : tr('Your music. Your room.')}</Text>
         </Animated.View>
       </LinearGradient>
     </Animated.View>

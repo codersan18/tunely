@@ -6,6 +6,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { colors } from '../theme';
 import { parseFolderLink, fetchFolder, savedFolders, saveFolder, removeFolder } from '../api/drive';
 import { confirmAction, toast } from '../utils/platform';
+import { tr } from '../i18n';
 
 // Library → Google Drive: folders shared as "Anyone with the link", streamed without downloading.
 // Paste a folder's link to add it; tap a folder to open it (DriveFolderScreen).
@@ -21,52 +22,51 @@ export default function DriveScreen({ navigation }) {
 
   const add = async () => {
     const parsed = parseFolderLink(link);
-    if (!parsed) { setError('Paste the link of a Google Drive folder (drive.google.com/drive/folders/…).'); return; }
+    if (!parsed) { setError(tr('Paste the link of a Google Drive folder (drive.google.com/drive/folders/…).')); return; }
     setBusy(true);
     try {
       const folder = await fetchFolder(parsed);
       setFolders(await saveFolder({ ...parsed, name: folder.name }));
       setLink('');
-      toast(`Added "${folder.name}": ${folder.files.length} ${folder.files.length === 1 ? 'song' : 'songs'}`);
+      toast(`${tr('Added "{name}"', { name: folder.name })}: ${tr(folder.files.length === 1 ? '{n} song' : '{n} songs', { n: folder.files.length })}`);
       open({ ...parsed, name: folder.name });
     } catch (e) {
-      setError(e?.message || "Couldn't open that folder.");
+      setError(e?.message || tr('Couldn\'t open that folder.'));
     } finally {
       setBusy(false);
     }
   };
 
-  const remove = (f) => confirmAction(`Remove "${f.name}"?`, 'It goes from this list only. Nothing is deleted from Google Drive.', 'Remove', async () => {
+  const remove = (f) => confirmAction(tr('Remove "{name}"?', { name: f.name }), tr('It goes from this list only. Nothing is deleted from Google Drive.'), tr('Remove'), async () => {
     setFolders(await removeFolder(f.id));
   });
 
   const top = (
     <View>
       <Text style={styles.intro}>
-        Play songs from a Google Drive folder without downloading them. In Drive, open the folder&apos;s Share menu,
-        set General access to &quot;Anyone with the link&quot;, copy the link and paste it here.
+        {tr('Play songs from a Google Drive folder without downloading them. In Drive, open the folder\'s Share menu, set General access to "Anyone with the link", copy the link and paste it here.')}
       </Text>
       <View style={styles.addRow}>
-        <TextInput value={link} onChangeText={(t) => { setLink(t); setError(''); }} placeholder="Paste a Drive folder link" placeholderTextColor={colors.textDim}
+        <TextInput value={link} onChangeText={(t) => { setLink(t); setError(''); }} placeholder={tr('Paste a Drive folder link')} placeholderTextColor={colors.textDim}
           style={styles.input} autoCapitalize="none" autoCorrect={false} returnKeyType="go" onSubmitEditing={add} editable={!busy} />
         <Pressable onPress={add} disabled={busy || !link.trim()} style={[styles.addBtn, (busy || !link.trim()) && { opacity: 0.5 }]}
-          accessibilityRole="button" accessibilityLabel="Add folder">
-          {busy ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.addText}>Add</Text>}
+          accessibilityRole="button" accessibilityLabel={tr('Add folder')}>
+          {busy ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.addText}>{tr('Add')}</Text>}
         </Pressable>
       </View>
       {!!error && <Text style={styles.error}>{error}</Text>}
-      <Text style={styles.note}>Anyone who has a folder&apos;s link can play its songs, so share only music you&apos;re happy to share.</Text>
-      {folders.length > 0 && <Text style={styles.group}>Your folders</Text>}
+      <Text style={styles.note}>{tr('Anyone who has a folder\'s link can play its songs, so share only music you\'re happy to share.')}</Text>
+      {folders.length > 0 && <Text style={styles.group}>{tr('Your folders')}</Text>}
     </View>
   );
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.top}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel="Back">
+        <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel={tr('Back')}>
           <Ionicons name="chevron-back" size={28} color={colors.text} />
         </Pressable>
-        <Text style={styles.h1}>Google Drive</Text>
+        <Text style={styles.h1}>{tr('Google Drive')}</Text>
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <FlatList
@@ -79,7 +79,7 @@ export default function DriveScreen({ navigation }) {
             <Pressable onPress={() => open(item)} onLongPress={() => remove(item)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
               <View style={styles.folderIcon}><Ionicons name="folder" size={24} color={colors.accent} /></View>
               <Text numberOfLines={1} style={styles.rowTitle}>{item.name}</Text>
-              <Pressable onPress={() => remove(item)} hitSlop={10} accessibilityLabel={`Remove ${item.name}`}>
+              <Pressable onPress={() => remove(item)} hitSlop={10} accessibilityLabel={tr('Remove {name}', { name: item.name })}>
                 <Ionicons name="close" size={20} color={colors.textMuted} />
               </Pressable>
             </Pressable>

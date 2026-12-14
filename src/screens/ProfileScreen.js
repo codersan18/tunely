@@ -52,9 +52,9 @@ export default function ProfileScreen({ navigation }) {
   useEffect(() => { newerRelease().then((r) => setHasNew(!!r)).catch(() => {}); }, []);
 
   const logOut = () => confirmAction(
-    'Log out?',
-    'Every profile\'s likes, playlists and stats stay in your account; sign in again to get them back. Downloads stay on this device.',
-    'Log out',
+    tr('Log out?'),
+    tr('Every profile\'s likes, playlists and stats stay in your account; sign in again to get them back. Downloads stay on this device.'),
+    tr('Log out'),
     signOut,
   );
 
@@ -74,27 +74,27 @@ export default function ProfileScreen({ navigation }) {
               </Pressable>
               <Pressable onPress={switchProfile} style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]} accessibilityRole="button">
                 <Ionicons name="people" size={16} color={colors.text} />
-                <Text style={styles.actionText}>{profiles?.length > 1 ? 'Switch profile' : 'Add profile'}</Text>
+                <Text style={styles.actionText}>{profiles?.length > 1 ? tr('Switch profile') : tr('Add profile')}</Text>
               </Pressable>
             </View>
             <View style={styles.counts}>
               <Count value={liked.length} label={tr("Liked")} />
-              <Count value={playlists.length} label={playlists.length === 1 ? 'Playlist' : 'Playlists'} />
+              <Count value={playlists.length} label={playlists.length === 1 ? tr('Playlist') : tr('Playlists')} />
               <Count value={phoneSongs.length} label={tr("Songs")} />
             </View>
           </View>
 
           <Text style={styles.note}>
             {user
-              ? 'Likes, playlists, recently played and stats belong to this profile and show up wherever you sign in.'
-              : 'Likes, playlists and stats are kept on this phone. Sign in to keep them in sync on your other devices.'}
+              ? tr('Likes, playlists, recently played and stats belong to this profile and show up wherever you sign in.')
+              : tr('Likes, playlists and stats are kept on this phone. Sign in to keep them in sync on your other devices.')}
           </Text>
 
           <View style={styles.links}>
             <Link icon="stats-chart" title={tr("Your VibeRoom")} sub={tr("Top songs, artists and listening time")} onPress={() => navigation.navigate('Stats')} />
             <Link icon="settings-outline" title={tr("Settings")} sub={tr("Playback, equalizer and data")} onPress={() => navigation.navigate('Settings')} />
             <Link icon="cloud-download-outline" title={tr("App updates")} badge={hasNew}
-              sub={tr(hasNew ? 'Version {v} · a new version is ready' : 'Version {v} · check for the latest', { v: appVersion })}
+              sub={tr(hasNew ? tr('Version {v} · a new version is ready') : tr('Version {v} · check for the latest'), { v: appVersion })}
               onPress={() => setUpdates(true)} />
           </View>
 

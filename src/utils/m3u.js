@@ -2,6 +2,7 @@
 // with an optional "#EXTINF:seconds,Artist - Title" line before it.
 import * as DocumentPicker from 'expo-document-picker';
 import { readTextFile, saveTextFile } from './textFile';
+import { tr } from '../i18n';
 
 // "file:///storage/emulated/0/Music/a%20b.mp3" → "/storage/emulated/0/Music/a b.mp3"
 function filePath(url) {
@@ -50,7 +51,7 @@ export async function importM3u(songs) {
   if (res.canceled || !res.assets?.[0]) return null;
   const asset = res.assets[0];
   const { name, entries } = parse(await readTextFile(asset));
-  if (!entries.length) throw new Error("That file has no songs in it, or isn't a playlist (.m3u).");
+  if (!entries.length) throw new Error(tr('That file has no songs in it, or isn\'t a playlist (.m3u).'));
 
   const byFile = new Map();
   const byInfo = new Map();
@@ -68,7 +69,7 @@ export async function importM3u(songs) {
     if (t && !seen.has(t.id)) { seen.add(t.id); tracks.push(t); }
   }
   const fileTitle = (asset.name || '').replace(/\.m3u8?$/i, '');
-  return { name: name || fileTitle || 'Imported playlist', tracks, total: entries.length };
+  return { name: name || fileTitle || tr('Imported playlist'), tracks, total: entries.length };
 }
 
 /**

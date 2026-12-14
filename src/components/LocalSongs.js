@@ -21,9 +21,9 @@ import { tr } from '../i18n';
 // Used by the Audio screen and by Home → Audio. `header` sits above everything and scrolls with it.
 
 const GROUPS = [
-  { key: 'artists', title: tr('Artists'), icon: 'person', round: true },
-  { key: 'albums', title: tr('Albums'), icon: 'disc' },
-  { key: 'folders', title: tr('Folders'), icon: 'folder' },
+  { key: 'artists', title: tr('Artists'), one: tr('Artist'), icon: 'person', round: true },
+  { key: 'albums', title: tr('Albums'), one: tr('Album'), icon: 'disc' },
+  { key: 'folders', title: tr('Folders'), one: tr('Folder'), icon: 'folder' },
 ];
 const SPECIAL = [
   { key: 'recent', title: tr('Recently played') },
@@ -134,7 +134,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
             <Ionicons name="musical-notes" size={44} color="#fff" />
           </LinearGradient>
           {local.status === 'unsupported' ? (
-            <Text style={styles.msg}>{"Songs saved on this device can't be played here."}</Text>
+            <Text style={styles.msg}>{tr('Songs saved on this device can\'t be played here.')}</Text>
           ) : asking ? (
             <>
               <Text style={styles.msg}>{denied ? PLACE.denied : PLACE.intro}</Text>
@@ -145,7 +145,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
           ) : (
             <>
               <ActivityIndicator color={colors.accent} />
-              <Text style={styles.msg}>Looking for songs {PLACE.where}…</Text>
+              <Text style={styles.msg}>{tr('Looking for songs {where}…', { where: tr(PLACE.where) })}</Text>
             </>
           )}
         </View>
@@ -176,21 +176,21 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
       });
       if (r) {
         const parts = [];
-        if (r.added) parts.push(`Added ${r.added} ${r.added === 1 ? 'song' : 'songs'} to the VibeRoom folder`);
+        if (r.added) parts.push(tr(r.added === 1 ? 'Added {n} song to the VibeRoom folder' : 'Added {n} songs to the VibeRoom folder', { n: r.added }));
         if (r.skipped) parts.push(`${r.skipped} already added`);
         if (r.failed) parts.push(`${r.failed} couldn't be added`);
         if (r.cancelled) parts.push(`stopped, ${r.cancelled} not added`);
-        toast(parts.join(' · ') || 'Nothing added');
+        toast(parts.join(' · ') || tr('Nothing added'));
       }
     } catch (e) {
-      toast(e?.message || "Couldn't add the songs. Try again.");
+      toast(e?.message || tr('Couldn\'t add the songs. Try again.'));
     } finally {
       setAdding(null);
     }
   };
   const addLabel = !adding ? 'Drive'
     : adding.stopping ? 'Stopping…'
-      : adding.total > 1 ? `${Math.min(adding.done + 1, adding.total)} of ${adding.total} · Stop` : 'Adding…';
+      : adding.total > 1 ? tr('{x} of {total} · Stop', { x: Math.min(adding.done + 1, adding.total), total: adding.total }) : 'Adding…';
 
   const top = (
     <View>
@@ -202,14 +202,14 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
             <TextInput value={query} onChangeText={setQuery} placeholder={tr(`Search songs ${PLACE.where}`)} placeholderTextColor={colors.textDim}
               style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
             {!!query && (
-              <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">
+              <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel={tr('Clear search')}>
                 <Ionicons name="close-circle" size={18} color={colors.textMuted} />
               </Pressable>
             )}
           </View>
           {!!local.importFiles && (
             <Pressable onPress={addFromDrive} disabled={!!adding?.stopping} style={styles.addBtn} accessibilityRole="button"
-              accessibilityLabel={adding ? `Adding songs, ${addLabel}. Tap to stop.` : 'Add songs from Google Drive or files'}>
+              accessibilityLabel={adding ? tr('Adding songs, {addLabel}. Tap to stop.', { addLabel }) : tr('Add songs from Google Drive or files')}>
               {adding ? <ActivityIndicator size="small" color={colors.text} /> : <Ionicons name="cloud-download-outline" size={18} color={colors.text} />}
               <Text style={styles.pillText}>{addLabel}</Text>
             </Pressable>
@@ -224,44 +224,44 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
         </ScrollView>
         {songTab && list.length > 0 && (
           <View style={styles.actions}>
-            <Pressable onPress={() => shufflePlay(list)} style={styles.pillBtn} accessibilityRole="button" accessibilityLabel="Shuffle play">
+            <Pressable onPress={() => shufflePlay(list)} style={styles.pillBtn} accessibilityRole="button" accessibilityLabel={tr('Shuffle play')}>
               <Ionicons name="shuffle" size={18} color={colors.text} />
               <Text style={styles.pillText}>{tr("Shuffle")}</Text>
             </Pressable>
             {sortable ? (
-              <Pressable onPress={() => setSortMenu(true)} style={styles.pillBtn} accessibilityRole="button" accessibilityLabel={`Sort: ${sortInfo.label}`}>
+              <Pressable onPress={() => setSortMenu(true)} style={styles.pillBtn} accessibilityRole="button" accessibilityLabel={tr('Sort: {label}', { label: sortInfo.label })}>
                 <Ionicons name="swap-vertical" size={16} color={colors.text} />
                 <Text style={styles.pillText} numberOfLines={1}>{sortInfo.label}</Text>
               </Pressable>
             ) : (
-              <Text style={styles.count}>{`${list.length} ${list.length === 1 ? 'song' : 'songs'}`}</Text>
+              <Text style={styles.count}>{tr(list.length === 1 ? '{n} song' : '{n} songs', { n: list.length })}</Text>
             )}
             <View style={{ flex: 1 }} />
-            <Pressable onPress={onPlay} style={styles.playBtn} accessibilityRole="button" accessibilityLabel={playingThis ? 'Pause' : 'Play all'}>
+            <Pressable onPress={onPlay} style={styles.playBtn} accessibilityRole="button" accessibilityLabel={playingThis ? tr('Pause') : tr('Play all')}>
               <Ionicons name={playingThis ? 'pause' : 'play'} size={26} color={colors.onAccent} style={!playingThis && { marginLeft: 3 }} />
             </Pressable>
           </View>
         )}
-        {group && groups.length > 0 && <Text style={styles.tip}>Tap ▶ to play · long-press for Shuffle{tab === 'folders' ? ' or Hide' : ''}</Text>}
+        {group && groups.length > 0 && <Text style={styles.tip}>{tr('Tap ▶ to play · long-press for Shuffle{x}', { x: tab === 'folders' ? tr(' or Hide') : '' })}</Text>}
       </View>
     </View>
   );
 
-  const empty = q ? `Nothing ${PLACE.where} matches "${query.trim()}".` : ({
-    songs: `No songs found. Songs in Music, Download and other folders show up here${local.importFiles ? ', and tap Drive to add songs from Google Drive' : ''}.`,
-    drive: 'Songs you add with the Drive button show up here.',
-    recent: 'Songs you play show up here.',
-    top: 'Your most played songs show up here once you have listened to a few.',
-    whatsapp: 'No WhatsApp audio on this phone.',
-    others: 'Recordings, call recordings, Telegram audio and podcasts show up here.',
-  }[tab] || (tab === 'albums' ? 'Albums show up here when songs have an album name in their details.' : 'Nothing here yet.'));
+  const empty = q ? tr('Nothing {where} matches "{x}".', { where: tr(PLACE.where), x: query.trim() }) : ({
+    songs: tr('No songs found. Songs in Music, Download and other folders show up here{x}.', { x: local.importFiles ? tr(', and tap Drive to add songs from Google Drive') : '' }),
+    drive: tr('Songs you add with the Drive button show up here.'),
+    recent: tr('Songs you play show up here.'),
+    top: tr('Your most played songs show up here once you have listened to a few.'),
+    whatsapp: tr('No WhatsApp audio on this phone.'),
+    others: tr('Recordings, call recordings, Telegram audio and podcasts show up here.'),
+  }[tab] || (tab === 'albums' ? tr('Albums show up here when songs have an album name in their details.') : tr('Nothing here yet.')));
 
   const emptyView = (
     <EmptyState
       icon={q ? 'search-outline' : { recent: 'time-outline', top: 'trophy-outline', whatsapp: 'logo-whatsapp', drive: 'logo-google' }[tab] || 'musical-notes-outline'}
-      title={q ? 'No matches' : null}
+      title={q ? tr('No matches') : null}
       text={empty}
-      action={!q && (tab === 'songs' || tab === 'others' || tab === 'whatsapp') ? 'Look again' : null}
+      action={!q && (tab === 'songs' || tab === 'others' || tab === 'whatsapp') ? tr('Look again') : null}
       onAction={() => local.rescan()}
     />
   );
@@ -282,7 +282,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
         <SheetItem icon="list" label={tr("Open")} onPress={() => { openGroup(groupMenu); setGroupMenu(null); }} />
         {tab === 'folders' && (
           <SheetItem icon="eye-off-outline" label={tr("Hide this folder")} onPress={() => {
-            local.hideFolder(groupMenu); toast(`Hidden "${groupMenu}". Show it again in Settings.`); setGroupMenu(null);
+            local.hideFolder(groupMenu); toast(tr('Hidden "{groupMenu}". Show it again in Settings.', { groupMenu })); setGroupMenu(null);
           }} />
         )}
       </Sheet>
@@ -327,11 +327,11 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={styles.title}>{item.name}</Text>
               <Text numberOfLines={1} style={styles.sub}>
-                {[group.title.slice(0, -1), item.artist, `${item.count} ${item.count === 1 ? 'song' : 'songs'}`].filter(Boolean).join(' · ')}
+                {[group.one, item.artist, tr(item.count === 1 ? '{n} song' : '{n} songs', { n: item.count })].filter(Boolean).join(' · ')}
               </Text>
             </View>
             <Pressable onPress={() => playGroup(item.name)} onLongPress={() => playGroup(item.name, true)} hitSlop={8}
-              accessibilityLabel={`Play ${item.name}`} style={styles.groupPlay}>
+              accessibilityLabel={tr('Play {name}', { name: item.name })} style={styles.groupPlay}>
               <Ionicons name="play" size={18} color={colors.onAccent} style={{ marginLeft: 2 }} />
             </Pressable>
           </Pressable>

@@ -5,12 +5,13 @@ import {
   Asset, AssetField, MediaType, Query, getPermissionsAsync, requestPermissionsAsync,
 } from 'expo-media-library';
 import AudioEditor, { VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
+import { tr } from '../i18n';
 
 export const VIDEOS_SUPPORTED = Platform.OS === 'android';
 export const PLACE = {
-  intro: 'Watch the videos saved on your phone: Camera, WhatsApp, Downloads and more. They play from your phone; nothing is uploaded.',
-  denied: 'VibeRoom isn\'t allowed to see the videos on your phone. Turn on "Photos and videos" in Settings → Permissions.',
-  allow: 'Allow access',
+  intro: tr('Watch the videos saved on your phone: Camera, WhatsApp, Downloads and more. They play from your phone; nothing is uploaded.'),
+  denied: tr('VibeRoom isn\'t allowed to see the videos on your phone. Turn on "Photos and videos" in Settings → Permissions.'),
+  allow: tr('Allow access'),
   canChangeFolder: false,
 };
 

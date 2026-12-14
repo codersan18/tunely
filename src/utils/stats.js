@@ -9,6 +9,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { scoped, getProfileScope, removeAllScopes } from './profileScope';
+import { tr } from '../i18n';
 
 // Per profile (utils/profileScope.js).
 const KEY = 'tunely:stats:v1';
@@ -305,18 +306,18 @@ export async function getStreak() {
 
 // Badges: earned from all-time totals and the best streak.
 const BADGES = [
-  { key: 'h1', icon: 'headset', title: 'First hour', need: 'Listen for 1 hour', test: (t) => t.hours >= 1 },
-  { key: 'h10', icon: 'musical-notes', title: '10 hours', need: 'Listen for 10 hours', test: (t) => t.hours >= 10 },
-  { key: 'h100', icon: 'flame', title: '100 hours', need: 'Listen for 100 hours', test: (t) => t.hours >= 100 },
-  { key: 'h500', icon: 'planet', title: '500 hours', need: 'Listen for 500 hours', test: (t) => t.hours >= 500 },
-  { key: 'p100', icon: 'play-circle', title: '100 plays', need: 'Play 100 songs', test: (t) => t.plays >= 100 },
-  { key: 'p1000', icon: 'albums', title: '1,000 plays', need: 'Play 1,000 songs', test: (t) => t.plays >= 1000 },
-  { key: 's50', icon: 'compass', title: 'Explorer', need: 'Play 50 different songs', test: (t) => t.songs >= 50 },
-  { key: 's250', icon: 'earth', title: 'Collector', need: 'Play 250 different songs', test: (t) => t.songs >= 250 },
-  { key: 'a20', icon: 'people', title: 'Wide taste', need: 'Play 20 different artists', test: (t) => t.artists >= 20 },
-  { key: 'st3', icon: 'calendar', title: '3 days in a row', need: 'Listen 3 days in a row', test: (t) => t.streak >= 3 },
-  { key: 'st7', icon: 'calendar-number', title: 'A week in a row', need: 'Listen 7 days in a row', test: (t) => t.streak >= 7 },
-  { key: 'st30', icon: 'trophy', title: 'A month in a row', need: 'Listen 30 days in a row', test: (t) => t.streak >= 30 },
+  { key: 'h1', icon: 'headset', title: tr('First hour'), need: tr('Listen for 1 hour'), test: (t) => t.hours >= 1 },
+  { key: 'h10', icon: 'musical-notes', title: tr('10 hours'), need: tr('Listen for 10 hours'), test: (t) => t.hours >= 10 },
+  { key: 'h100', icon: 'flame', title: tr('100 hours'), need: tr('Listen for 100 hours'), test: (t) => t.hours >= 100 },
+  { key: 'h500', icon: 'planet', title: tr('500 hours'), need: tr('Listen for 500 hours'), test: (t) => t.hours >= 500 },
+  { key: 'p100', icon: 'play-circle', title: tr('100 plays'), need: tr('Play 100 songs'), test: (t) => t.plays >= 100 },
+  { key: 'p1000', icon: 'albums', title: tr('1,000 plays'), need: tr('Play 1,000 songs'), test: (t) => t.plays >= 1000 },
+  { key: 's50', icon: 'compass', title: tr('Explorer'), need: tr('Play 50 different songs'), test: (t) => t.songs >= 50 },
+  { key: 's250', icon: 'earth', title: tr('Collector'), need: tr('Play 250 different songs'), test: (t) => t.songs >= 250 },
+  { key: 'a20', icon: 'people', title: tr('Wide taste'), need: tr('Play 20 different artists'), test: (t) => t.artists >= 20 },
+  { key: 'st3', icon: 'calendar', title: tr('3 days in a row'), need: tr('Listen 3 days in a row'), test: (t) => t.streak >= 3 },
+  { key: 'st7', icon: 'calendar-number', title: tr('A week in a row'), need: tr('Listen 7 days in a row'), test: (t) => t.streak >= 7 },
+  { key: 'st30', icon: 'trophy', title: tr('A month in a row'), need: tr('Listen 30 days in a row'), test: (t) => t.streak >= 30 },
 ];
 
 /** Every badge with `earned` true or false, earned ones first. */
@@ -347,7 +348,7 @@ export async function onThisDay(d = new Date()) {
     .sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => trackOf(meta, id));
   const yearAgo = new Date(d); yearAgo.setFullYear(d.getFullYear() - 1);
   const monthAgo = new Date(d); monthAgo.setMonth(d.getMonth() - 1);
-  for (const [when, label] of [[yearAgo, 'On this day last year'], [monthAgo, 'On this day last month']]) {
+  for (const [when, label] of [[yearAgo, tr('On this day last year')], [monthAgo, tr('On this day last month')]]) {
     if (when.getDate() !== d.getDate()) continue; // e.g. 31 March → there's no 31 February
     const songs = top(data.days?.[dayKey(when)]?.songs);
     if (songs.length) return { label, songs };
@@ -357,7 +358,7 @@ export async function onThisDay(d = new Date()) {
     for (const [id, [p]] of Object.entries(source.months?.[monthKey(yearAgo)]?.songs || {})) counts[id] = (counts[id] || 0) + (p || 0);
   }
   const songs = top(counts);
-  return songs.length ? { label: 'This month last year', songs } : null;
+  return songs.length ? { label: tr('This month last year'), songs } : null;
 }
 
 /** One artist's all-time listening: { plays, seconds }. */

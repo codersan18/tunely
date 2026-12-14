@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { fetchListeners, fetchKeyListeners } from '../api/catalog';
 import { songKey } from './songKey';
+import { tr } from '../i18n';
 
 const FRESH_MS = 10 * 60 * 1000;
 const BATCH = 500;
@@ -72,7 +73,7 @@ export function shortCount(n) {
 /** "1 listener" / "1.2K listeners", or '' when nobody has played it yet (or while loading). */
 export function listenersLabel(n) {
   if (!n) return '';
-  return `${shortCount(n)} ${n === 1 ? 'listener' : 'listeners'}`;
+  return tr(n === 1 ? '{n} listener' : '{n} listeners', { n: shortCount(n) });
 }
 
 /** The listener count of a track (0 while loading or offline). */

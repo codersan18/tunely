@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { sendSongRequest } from '../api/catalog';
 import { getDeviceId } from '../utils/device';
+import { tr } from '../i18n';
 
 // "Ask for a song": a listener asks for a song to be added. The admin sees it in Manage songs → Requests.
 export default function RequestScreen({ navigation, route }) {
@@ -23,7 +24,7 @@ export default function RequestScreen({ navigation, route }) {
       await sendSongRequest(await getDeviceId(), { title: title.trim(), artist: artist.trim(), note: note.trim() });
       setSent(true);
     } catch (e) {
-      setError(e.data?.message || 'Couldn\'t send it. Check your connection and try again.');
+      setError(e.data?.message || tr('Couldn\'t send it. Check your connection and try again.'));
     } finally {
       setBusy(false);
     }
@@ -35,35 +36,35 @@ export default function RequestScreen({ navigation, route }) {
         <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
           <Ionicons name="chevron-down" size={28} color={colors.text} />
         </Pressable>
-        <Text style={styles.topTitle}>Ask for a song</Text>
+        <Text style={styles.topTitle}>{tr('Ask for a song')}</Text>
         <View style={{ width: 28 }} />
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {sent ? (
           <View style={styles.done}>
             <Ionicons name="checkmark-circle" size={64} color={colors.accent} />
-            <Text style={styles.doneTitle}>Request sent</Text>
-            <Text style={styles.doneText}>If "{title.trim()}" is added, it will show up in the library for everyone.</Text>
+            <Text style={styles.doneTitle}>{tr('Request sent')}</Text>
+            <Text style={styles.doneText}>{tr('If "{x}" is added, it will show up in the library for everyone.', { x: title.trim() })}</Text>
             <Pressable onPress={() => { setSent(false); setTitle(''); setArtist(''); setNote(''); }} style={styles.secondary}>
-              <Text style={styles.secondaryText}>Ask for another song</Text>
+              <Text style={styles.secondaryText}>{tr('Ask for another song')}</Text>
             </Pressable>
             <Pressable onPress={() => navigation.goBack()} style={styles.primary}>
-              <Text style={styles.primaryText}>Done</Text>
+              <Text style={styles.primaryText}>{tr('Done')}</Text>
             </Pressable>
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-            <Text style={styles.intro}>Can't find a song? Tell us which one, and it may be added to the library.</Text>
-            <Text style={styles.label}>Song title *</Text>
-            <TextInput value={title} onChangeText={setTitle} placeholder="e.g. Kannaana Kanney" placeholderTextColor={colors.textDim} style={styles.input} maxLength={120} />
-            <Text style={styles.label}>Artist or movie</Text>
-            <TextInput value={artist} onChangeText={setArtist} placeholder="Optional" placeholderTextColor={colors.textDim} style={styles.input} maxLength={120} />
-            <Text style={styles.label}>Anything else?</Text>
-            <TextInput value={note} onChangeText={setNote} placeholder="Optional, e.g. the movie version" placeholderTextColor={colors.textDim}
+            <Text style={styles.intro}>{tr('Can\'t find a song? Tell us which one, and it may be added to the library.')}</Text>
+            <Text style={styles.label}>{tr('Song title *')}</Text>
+            <TextInput value={title} onChangeText={setTitle} placeholder={tr('e.g. Kannaana Kanney')} placeholderTextColor={colors.textDim} style={styles.input} maxLength={120} />
+            <Text style={styles.label}>{tr('Artist or movie')}</Text>
+            <TextInput value={artist} onChangeText={setArtist} placeholder={tr('Optional')} placeholderTextColor={colors.textDim} style={styles.input} maxLength={120} />
+            <Text style={styles.label}>{tr('Anything else?')}</Text>
+            <TextInput value={note} onChangeText={setNote} placeholder={tr('Optional, e.g. the movie version')} placeholderTextColor={colors.textDim}
               style={[styles.input, { height: 88, textAlignVertical: 'top' }]} multiline maxLength={300} />
             {!!error && <Text style={styles.error}>{error}</Text>}
             <Pressable onPress={send} disabled={!title.trim() || busy} style={[styles.primary, (!title.trim() || busy) && { opacity: 0.5 }]}>
-              {busy ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.primaryText}>Send request</Text>}
+              {busy ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.primaryText}>{tr('Send request')}</Text>}
             </Pressable>
           </ScrollView>
         )}

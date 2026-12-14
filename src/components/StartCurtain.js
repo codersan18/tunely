@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
 import { useLibrary } from '../context/LibraryContext';
 import LoadingScreen from './LoadingScreen';
+import { tr } from '../i18n';
 
 const MAX_WAIT_MS = 1500; // never hold the app longer than this
 const COVERS_WAIT_MS = 800; // time allowed for the first covers once the lists are in
@@ -45,7 +46,7 @@ export default function StartCurtain() {
   if (phase === 'gone') return null;
   return (
     <Animated.View pointerEvents={phase === 'up' ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { opacity }]}>
-      <LoadingScreen message={justSignedIn ? 'Signing you in…' : ''} />
+      <LoadingScreen message={justSignedIn ? tr('Signing you in…') : ''} />
     </Animated.View>
   );
 }

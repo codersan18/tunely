@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { saveSong, restore, removeSaved, deleteLocal } from '../utils/offline';
 import { scoped, removeAllScopes } from '../utils/profileScope';
+import { tr } from '../i18n';
 
 // Everything the user owns: liked songs, their playlists and offline downloads.
 // Saved to the phone with AsyncStorage so it survives app restarts, and synced with the account
@@ -126,7 +127,7 @@ export function LibraryProvider({ children }) {
   const createPlaylist = useCallback((title, firstTrack) => {
     const playlist = {
       id: `u-${Date.now()}`,
-      title: title.trim() || `My Playlist #${Date.now() % 1000}`,
+      title: title.trim() || tr('My Playlist #{x}', { x: Date.now() % 1000 }),
       createdAt: Date.now(),
       updatedAt: Date.now(),
       tracks: firstTrack ? [firstTrack] : [],

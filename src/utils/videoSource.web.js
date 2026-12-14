@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 // Browser version of videoSource.js: the videos in a folder the person picks on their computer.
 // Chrome / Edge remember the folder (asking again for permission on a new visit); other browsers
 // pick the folder each visit. Nothing is uploaded: the files play straight from the computer.
@@ -5,9 +6,9 @@
 const canRememberFolder = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
 export const VIDEOS_SUPPORTED = typeof document !== 'undefined';
 export const PLACE = {
-  intro: 'Watch the videos on this computer. Pick the folder they\'re in; they play from your computer and nothing is uploaded.',
-  denied: 'VibeRoom can\'t read that folder. Pick it again.',
-  allow: 'Choose a video folder',
+  intro: tr('Watch the videos on this computer. Pick the folder they\'re in; they play from your computer and nothing is uploaded.'),
+  denied: tr('VibeRoom can\'t read that folder. Pick it again.'),
+  allow: tr('Choose a video folder'),
   canChangeFolder: true,
 };
 

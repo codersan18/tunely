@@ -115,7 +115,7 @@ function LyricsView({ lyrics, size, position, onSeek, onClose }) {
     scroll.current?.scrollTo({ y: Math.max(0, tops.current[current] - size / 3), animated: true });
   }, [current, size]);
   return (
-    <Pressable onPress={onClose} style={[styles.lyricsBox, { width: size, height: size }]} accessibilityLabel="Show the cover">
+    <Pressable onPress={onClose} style={[styles.lyricsBox, { width: size, height: size }]} accessibilityLabel={tr('Show the cover')}>
       {!lyrics ? (
         <View style={styles.lyricsEmpty}>
           <Ionicons name="document-text-outline" size={40} color={colors.textMuted} />
@@ -235,14 +235,14 @@ export default function PlayerScreen({ navigation }) {
           bounces={false}
         >
         <View style={styles.top}>
-          <Pressable onPress={() => navigation.goBack()} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Close player">
+          <Pressable onPress={() => navigation.goBack()} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel={tr('Close player')}>
             <Ionicons name="chevron-down" size={28} color={colors.text} />
           </Pressable>
           <View style={styles.topMeta}>
-            <Text style={styles.topLabel} numberOfLines={1}>{tr(isDownloaded(currentTrack.id) ? 'PLAYING OFFLINE' : 'NOW PLAYING')}</Text>
+            <Text style={styles.topLabel} numberOfLines={1}>{tr(isDownloaded(currentTrack.id) ? tr('PLAYING OFFLINE') : tr('NOW PLAYING'))}</Text>
             {!!currentTrack.album && <Text style={styles.topTitle} numberOfLines={1}>{currentTrack.album}</Text>}
           </View>
-          <Pressable onPress={() => setMenu(true)} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="More options">
+          <Pressable onPress={() => setMenu(true)} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel={tr('More options')}>
             <Ionicons name="ellipsis-vertical" size={22} color={colors.text} />
           </Pressable>
         </View>
@@ -255,8 +255,8 @@ export default function PlayerScreen({ navigation }) {
           ) : (
             <Animated.View {...swipe.panHandlers}
               style={{ transform: [{ translateX: swipeX }, { scale }], opacity: swipeX.interpolate({ inputRange: [-art.size, 0, art.size], outputRange: [0.3, 1, 0.3] }) }}>
-              <Pressable onPress={() => setShowLyrics(true)} accessibilityLabel="Cover. Tap to show lyrics"
-                accessibilityHint="Swipe left or right to skip songs"
+              <Pressable onPress={() => setShowLyrics(true)} accessibilityLabel={tr('Cover. Tap to show lyrics')}
+                accessibilityHint={tr('Swipe left or right to skip songs')}
                 accessibilityActions={[{ name: 'increment', label: tr("Next song") }, { name: 'decrement', label: tr("Previous song") }]}
                 onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'increment' ? next() : previous())}>
                 <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={[styles.art, { width: art.size, height: art.size }]} />
@@ -271,7 +271,7 @@ export default function PlayerScreen({ navigation }) {
           <View style={{ flex: 1 }}>
             <Text numberOfLines={2} style={styles.title} accessibilityRole="header">{currentTrack.title}</Text>
             <Pressable onPress={() => openSongPage(navigation, currentTrack, 'artist')} disabled={!songPageId(currentTrack, 'artist')}
-              accessibilityRole="link" accessibilityLabel={`Go to ${currentTrack.artist}`} hitSlop={6}>
+              accessibilityRole="link" accessibilityLabel={tr('Go to {artist}', { artist: currentTrack.artist })} hitSlop={6}>
               <Text numberOfLines={1} style={styles.artist}>{currentTrack.artist}</Text>
             </Pressable>
             {!!listeners && (
@@ -282,7 +282,7 @@ export default function PlayerScreen({ navigation }) {
             )}
           </View>
           <Pressable onPress={() => { tap(); toggleLike(currentTrack); }} style={styles.iconBtn}
-            accessibilityRole="button" accessibilityLabel={liked ? 'Unlike' : 'Like'} accessibilityState={{ selected: liked }}>
+            accessibilityRole="button" accessibilityLabel={liked ? tr('Unlike') : tr('Like')} accessibilityState={{ selected: liked }}>
             <Ionicons name={liked ? 'heart' : 'heart-outline'} size={28} color={liked ? colors.accent : colors.text} />
           </Pressable>
         </View>
@@ -291,30 +291,30 @@ export default function PlayerScreen({ navigation }) {
 
         <View style={styles.controls}>
           {longTrack ? (
-            <Pressable onPress={() => jump(-30)} hitSlop={10} accessibilityLabel="Back 30 seconds">
+            <Pressable onPress={() => jump(-30)} hitSlop={10} accessibilityLabel={tr('Back 30 seconds')}>
               <MaterialCommunityIcons name="rewind-30" size={30} color={colors.text} />
             </Pressable>
           ) : <ShuffleButton size={26} />}
-          <Pressable onPress={() => { tap(); previous(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Previous song">
+          <Pressable onPress={() => { tap(); previous(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr('Previous song')}>
             <Ionicons name="play-skip-back" size={34} color={colors.text} />
           </Pressable>
-          <Pressable onPress={() => { press(); togglePlay(); }} style={styles.playBtn} accessibilityRole="button" accessibilityLabel={isPlaying ? 'Pause' : 'Play'}>
+          <Pressable onPress={() => { press(); togglePlay(); }} style={styles.playBtn} accessibilityRole="button" accessibilityLabel={isPlaying ? tr('Pause') : tr('Play')}>
             {isBuffering && !isPlaying ? (
               <ActivityIndicator color={colors.onAccent} />
             ) : (
               <Ionicons name={isPlaying ? 'pause' : 'play'} size={32} color={colors.onAccent} style={!isPlaying && { marginLeft: 3 }} />
             )}
           </Pressable>
-          <Pressable onPress={() => { tap(); next(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Next song">
+          <Pressable onPress={() => { tap(); next(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr('Next song')}>
             <Ionicons name="play-skip-forward" size={34} color={colors.text} />
           </Pressable>
           {longTrack ? (
-            <Pressable onPress={() => jump(30)} hitSlop={10} accessibilityLabel="Forward 30 seconds">
+            <Pressable onPress={() => jump(30)} hitSlop={10} accessibilityLabel={tr('Forward 30 seconds')}>
               <MaterialCommunityIcons name="fast-forward-30" size={30} color={colors.text} />
             </Pressable>
           ) : (
             <Pressable onPress={() => { tap(); cycleRepeat(); }} hitSlop={10} accessibilityRole="button"
-              accessibilityLabel={repeat === 'one' ? 'Repeat one song' : repeat === 'off' ? 'Repeat off' : 'Repeat all'}>
+              accessibilityLabel={repeat === 'one' ? tr('Repeat one song') : repeat === 'off' ? tr('Repeat off') : tr('Repeat all')}>
               <MaterialCommunityIcons
                 name={repeat === 'one' ? 'repeat-once' : 'repeat'}
                 size={26}
@@ -346,12 +346,12 @@ export default function PlayerScreen({ navigation }) {
       <Sheet visible={toolsMenu} onClose={() => setToolsMenu(false)}>
         <Text style={styles.fxTitle}>{tr("Playback tools")}</Text>
         <ScrollView>
-          <SheetItem icon="moon-outline" label={sleepMinutes ? `Sleep timer · ${sleepMinutes} min` : sleepAfterTrack ? 'Sleep timer · End of track' : 'Sleep timer'}
+          <SheetItem icon="moon-outline" label={sleepMinutes ? tr('Sleep timer · {sleepMinutes} min', { sleepMinutes }) : sleepAfterTrack ? tr('Sleep timer · End of track') : tr('Sleep timer')}
             onPress={() => openTool(setSleepMenu)} />
-          <SheetItem icon="speedometer-outline" label={`Playback speed · ${shownSpeed}×`} onPress={nextSpeed} />
-          {EQ_AVAILABLE && <SheetItem icon="stats-chart-outline" label={eqOn ? 'Equalizer · On' : 'Equalizer'} onPress={() => openTool(setEqMenu)} />}
+          <SheetItem icon="speedometer-outline" label={tr('Playback speed · {shownSpeed}×', { shownSpeed })} onPress={nextSpeed} />
+          {EQ_AVAILABLE && <SheetItem icon="stats-chart-outline" label={eqOn ? tr('Equalizer · On') : tr('Equalizer')} onPress={() => openTool(setEqMenu)} />}
           {EFFECTS_AVAILABLE && <SheetItem icon="sparkles-outline" label={tr("Sound effects")} onPress={() => openTool(setFxMenu)} />}
-          <SheetItem icon="people-outline" label={jam ? 'Listen together · Active' : 'Listen together'} onPress={() => openTool(setJamMenu)} />
+          <SheetItem icon="people-outline" label={jam ? tr('Listen together · Active') : tr('Listen together')} onPress={() => openTool(setJamMenu)} />
         </ScrollView>
       </Sheet>
       <SleepTimerSheet visible={sleepMenu} onClose={() => setSleepMenu(false)} />

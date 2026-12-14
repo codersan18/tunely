@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { colors } from '../theme';
+import { tr } from '../i18n';
 
 // Paste a list of songs (one per line) to make a playlist from the ones on this phone.
 export default function PasteListPrompt({ visible, onCancel, onConfirm }) {
@@ -12,16 +13,16 @@ export default function PasteListPrompt({ visible, onCancel, onConfirm }) {
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.backdrop}>
         <View style={styles.box}>
-          <Text style={styles.title}>Paste a list of songs</Text>
-          <Text style={styles.hint}>One song per line, like &quot;Artist - Title&quot;. Songs that are on this phone go into the new playlist.</Text>
-          <TextInput value={name} onChangeText={setName} placeholder="Playlist name" placeholderTextColor={colors.textDim}
+          <Text style={styles.title}>{tr('Paste a list of songs')}</Text>
+          <Text style={styles.hint}>{tr('One song per line, like "Artist - Title". Songs that are on this phone go into the new playlist.')}</Text>
+          <TextInput value={name} onChangeText={setName} placeholder={tr('Playlist name')} placeholderTextColor={colors.textDim}
             style={styles.name} selectionColor={colors.accent} />
-          <TextInput value={text} onChangeText={setText} multiline placeholder={'Artist - Song\nAnother artist - Another song'}
+          <TextInput value={text} onChangeText={setText} multiline placeholder={tr('Artist - Song\nAnother artist - Another song')}
             placeholderTextColor={colors.textDim} style={styles.list} selectionColor={colors.accent} textAlignVertical="top" />
           <View style={styles.row}>
-            <Pressable onPress={onCancel} style={[styles.btn, styles.ghost]}><Text style={styles.ghostText}>Cancel</Text></Pressable>
+            <Pressable onPress={onCancel} style={[styles.btn, styles.ghost]}><Text style={styles.ghostText}>{tr('Cancel')}</Text></Pressable>
             <Pressable onPress={() => onConfirm(name, text)} disabled={!text.trim()} style={[styles.btn, styles.primary, !text.trim() && { opacity: 0.5 }]}>
-              <Text style={styles.primaryText}>Make playlist</Text>
+              <Text style={styles.primaryText}>{tr('Make playlist')}</Text>
             </Pressable>
           </View>
         </View>

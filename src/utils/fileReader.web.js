@@ -1,12 +1,13 @@
 // Browser version of fileReader.js: songs from "On this computer" are browser File objects,
 // known by their blob: link (localFiles.web.js); anything else is fetched.
 import { fileFor } from './localFiles';
+import { tr } from '../i18n';
 
 async function blobOf(uri) {
   const known = fileFor(uri);
   if (known) return known;
   const res = await fetch(uri, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`Couldn't read the file (${res.status})`);
+  if (!res.ok) throw new Error(tr('Couldn\'t read the file ({status})', { status: res.status }));
   return res.blob();
 }
 

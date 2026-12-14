@@ -6,6 +6,7 @@ import { useLibrary } from '../context/LibraryContext';
 import { useSettings } from '../context/SettingsContext';
 import { scheduleAlarm, WAKE_FADE_MS, ALARM_SUPPORTED } from '../utils/wakeAlarm';
 import { toast } from '../utils/platform';
+import { tr } from '../i18n';
 
 const shuffle = (list) => {
   const a = [...list];
@@ -43,7 +44,7 @@ export default function AlarmHandler() {
     if (!list.length) return;
     startWakeFade(WAKE_FADE_MS);
     playTrack(list[0], list);
-    toast('Good morning! ☀️');
+    toast(tr('Good morning! ☀️'));
     if (alarm) scheduleAlarm(alarm);
   }, [ringing, local.status, local.tracks, liked, playlists, alarm, playTrack, startWakeFade]);
 

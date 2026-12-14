@@ -53,7 +53,7 @@ export default function HomeScreen({ navigation }) {
       {/* Wrapped (in December) and Your DJ sit side by side as two tiles, so Home doesn't stack up. */}
       <View style={styles.tiles}>
         {wrapped && (
-          <Pressable onPress={() => navigation.navigate('Wrapped', { year })} accessibilityRole="button" accessibilityLabel={`Your ${year} Wrapped`}
+          <Pressable onPress={() => navigation.navigate('Wrapped', { year })} accessibilityRole="button" accessibilityLabel={tr('Your {year} Wrapped', { year })}
             style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.8 }]}>
             <LinearGradient colors={['#4B2BD6', '#B23A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
               <Ionicons name="sparkles" size={22} color="#fff" />

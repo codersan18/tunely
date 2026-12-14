@@ -4,6 +4,7 @@ import { colors } from '../theme';
 import { useLocalMusic } from '../context/LocalMusicContext';
 import Cover from './Cover';
 import { lookUpSong } from '../utils/songLookup';
+import { tr } from '../i18n';
 
 // Fix a phone song's title, artist and album as the app shows them (search, sorting, Artists and
 // Albums use them too). The song file itself isn't changed; "Undo my changes" goes back to its own.
@@ -39,15 +40,15 @@ export default function SongDetailsEditor({ track, visible, onClose }) {
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
         <View style={styles.box}>
-          <Text style={styles.title}>Edit song details</Text>
-          {field('Title', title, setTitle, 'Song title')}
+          <Text style={styles.title}>{tr('Edit song details')}</Text>
+          {field('Title', title, setTitle, tr('Song title'))}
           {field('Artist', artist, setArtist, 'Unknown artist')}
-          {field('Album', album, setAlbum, 'No album')}
+          {field('Album', album, setAlbum, tr('No album'))}
           {!!artwork && (
             <View style={styles.coverRow}>
               <Cover uri={artwork} seed={title} style={styles.cover} />
-              <Text style={styles.coverText}>New cover</Text>
-              <Pressable onPress={() => setArtwork(null)} hitSlop={8}><Text style={styles.reset}>Remove</Text></Pressable>
+              <Text style={styles.coverText}>{tr('New cover')}</Text>
+              <Pressable onPress={() => setArtwork(null)} hitSlop={8}><Text style={styles.reset}>{tr('Remove')}</Text></Pressable>
             </View>
           )}
           {found === null && (
@@ -56,10 +57,10 @@ export default function SongDetailsEditor({ track, visible, onClose }) {
             </Pressable>
           )}
           {found === 'searching' && <ActivityIndicator color={colors.accent} style={{ marginBottom: 14 }} />}
-          {found === 'error' && <Text style={styles.note}>Couldn&apos;t search. Check your internet.</Text>}
+          {found === 'error' && <Text style={styles.note}>{tr('Couldn\'t search. Check your internet.')}</Text>}
           {Array.isArray(found) && (
             <ScrollView style={styles.matches}>
-              {!found.length && <Text style={styles.note}>Nothing found. Try fixing the title or artist first.</Text>}
+              {!found.length && <Text style={styles.note}>{tr('Nothing found. Try fixing the title or artist first.')}</Text>}
               {found.map((m, i) => (
                 <Pressable key={`${m.title}-${i}`} onPress={() => use(m)} style={({ pressed }) => [styles.match, pressed && { opacity: 0.6 }]}>
                   <Cover uri={m.artwork} seed={m.title} style={styles.matchArt} />
@@ -73,13 +74,13 @@ export default function SongDetailsEditor({ track, visible, onClose }) {
           )}
           {hasDetails(track.id) && (
             <Pressable onPress={() => { resetDetails(track.id); onClose(); }} hitSlop={8} style={{ alignSelf: 'center', marginBottom: 14 }}>
-              <Text style={styles.reset}>Undo my changes</Text>
+              <Text style={styles.reset}>{tr('Undo my changes')}</Text>
             </Pressable>
           )}
           <View style={styles.row}>
-            <Pressable onPress={onClose} style={[styles.btn, styles.ghost]}><Text style={styles.ghostText}>Cancel</Text></Pressable>
+            <Pressable onPress={onClose} style={[styles.btn, styles.ghost]}><Text style={styles.ghostText}>{tr('Cancel')}</Text></Pressable>
             <Pressable onPress={save} disabled={!title.trim()} style={[styles.btn, styles.primary, !title.trim() && { opacity: 0.5 }]}>
-              <Text style={styles.primaryText}>Save</Text>
+              <Text style={styles.primaryText}>{tr('Save')}</Text>
             </Pressable>
           </View>
         </View>

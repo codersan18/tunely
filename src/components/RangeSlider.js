@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, PanResponder } from 'react-native';
 import { colors } from '../theme';
+import { tr } from '../i18n';
 
 // Two handles on one bar: the start and end of a part (seconds). `cut` colours the part between
 // them as removed (cut out) instead of kept. onChange(start, end) while dragging; onSeek(t) tells
@@ -37,9 +38,9 @@ export default function RangeSlider({ duration, start, end, onChange, onSeek, cu
       <View style={[styles.track, { backgroundColor: cut ? colors.accent : colors.surfaceHigh }]} />
       <View style={[styles.part, { left: x(start), width: Math.max(2, x(end) - x(start)), backgroundColor: cut ? colors.danger : colors.accent }]} />
       <View {...startPan.panHandlers} hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
-        style={[styles.knob, { left: x(start) - 14 }]} accessibilityLabel="Start" />
+        style={[styles.knob, { left: x(start) - 14 }]} accessibilityLabel={tr('Start')} />
       <View {...endPan.panHandlers} hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
-        style={[styles.knob, { left: x(end) - 14 }]} accessibilityLabel="End" />
+        style={[styles.knob, { left: x(end) - 14 }]} accessibilityLabel={tr('End')} />
     </View>
   );
 }

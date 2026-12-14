@@ -10,6 +10,7 @@ import RangeSlider from '../components/RangeSlider';
 import { videoTime } from '../components/VideoThumb';
 import AudioEditor, { VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
 import { notify } from '../utils/platform';
+import { tr } from '../i18n';
 
 // Video editor: keep a part (trim) or cut a part out of the middle, remove the sound, turn the
 // video. Saved as a new video in Movies/VibeRoom; the original stays as it is. The video isn't
@@ -56,8 +57,8 @@ export default function VideoEditorScreen({ route, navigation }) {
   if (!video) {
     return (
       <SafeAreaView style={[styles.screen, styles.center]}>
-        <Text style={styles.msg}>This video isn't available any more.</Text>
-        <Pressable onPress={() => navigation.goBack()} style={styles.save}><Text style={styles.saveText}>Back</Text></Pressable>
+        <Text style={styles.msg}>{tr('This video isn\'t available any more.')}</Text>
+        <Pressable onPress={() => navigation.goBack()} style={styles.save}><Text style={styles.saveText}>{tr('Back')}</Text></Pressable>
       </SafeAreaView>
     );
   }
@@ -65,8 +66,8 @@ export default function VideoEditorScreen({ route, navigation }) {
     return (
       <SafeAreaView style={[styles.screen, styles.center, { padding: 24 }]}>
         <Ionicons name="phone-portrait-outline" size={40} color={colors.accent} />
-        <Text style={styles.msg}>Video editing works in the VibeRoom phone app (with the newest version installed).</Text>
-        <Pressable onPress={() => navigation.goBack()} style={styles.save}><Text style={styles.saveText}>Back</Text></Pressable>
+        <Text style={styles.msg}>{tr('Video editing works in the VibeRoom phone app (with the newest version installed).')}</Text>
+        <Pressable onPress={() => navigation.goBack()} style={styles.save}><Text style={styles.saveText}>{tr('Back')}</Text></Pressable>
       </SafeAreaView>
     );
   }
@@ -84,36 +85,36 @@ export default function VideoEditorScreen({ route, navigation }) {
     const segments = (mode === 'keep' ? [[start, end]] : [[0, start], [end, duration]])
       .filter(([s, e]) => e - s >= 0.3)
       .map(([s, e]) => ({ startMs: Math.round(s * 1000), endMs: Math.round(e * 1000) }));
-    if (!segments.length) { setError('Nothing would be left. Choose a smaller part to cut out.'); return; }
+    if (!segments.length) { setError(tr('Nothing would be left. Choose a smaller part to cut out.')); return; }
     setError('');
     player?.pause();
     setSaving(0);
     try {
-      const out = await AudioEditor.editVideo(video.uri, { segments, mute, rotate, name: name.trim() || 'VibeRoom video' });
+      const out = await AudioEditor.editVideo(video.uri, { segments, mute, rotate, name: name.trim() || tr('VibeRoom video') });
       setSaving(null);
       refresh();
-      notify('Saved', `"${out.name}" is in Movies/VibeRoom (${videoTime(out.durationMs / 1000)}).`);
+      notify('Saved', tr('"{out}" is in Movies/VibeRoom ({x}).', { out: out.name, x: videoTime(out.durationMs / 1000) }));
       navigation.goBack();
     } catch (e) {
       setSaving(null);
-      setError(e.code === 'ERR_CANCELLED' ? '' : (e.message || 'Couldn\'t save the video.'));
+      setError(e.code === 'ERR_CANCELLED' ? '' : (e.message || tr('Couldn\'t save the video.')));
     }
   };
 
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
-        <Pressable onPress={() => { if (saving != null) AudioEditor.cancel(); navigation.goBack(); }} hitSlop={10} accessibilityLabel="Close">
+        <Pressable onPress={() => { if (saving != null) AudioEditor.cancel(); navigation.goBack(); }} hitSlop={10} accessibilityLabel={tr('Close')}>
           <Ionicons name="close" size={28} color={colors.text} />
         </Pressable>
-        <Text style={styles.h1}>Edit video</Text>
+        <Text style={styles.h1}>{tr('Edit video')}</Text>
         <Pressable onPress={save} disabled={saving != null} style={({ pressed }) => [styles.save, (pressed || saving != null) && { opacity: 0.7 }]}>
-          {saving != null ? <ActivityIndicator color={colors.onAccent} size="small" /> : <Text style={styles.saveText}>Save</Text>}
+          {saving != null ? <ActivityIndicator color={colors.onAccent} size="small" /> : <Text style={styles.saveText}>{tr('Save')}</Text>}
         </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.body}>
-        <Pressable onPress={preview} style={styles.preview} accessibilityLabel={playing ? 'Pause preview' : 'Play preview'}>
+        <Pressable onPress={preview} style={styles.preview} accessibilityLabel={playing ? tr('Pause preview') : tr('Play preview')}>
           <View style={[StyleSheet.absoluteFill, { transform: [{ rotate: `${rotate}deg` }] }]}>
             <VideoView player={player} style={{ flex: 1, width: '100%', height: '100%' }} contentFit="contain" nativeControls={false} />
           </View>
@@ -121,7 +122,7 @@ export default function VideoEditorScreen({ route, navigation }) {
         </Pressable>
 
         <View style={styles.modes}>
-          {[['keep', 'Keep part', 'cut-outline'], ['cut', 'Cut out part', 'remove-circle-outline']].map(([m, label, icon]) => (
+          {[['keep', tr('Keep part'), 'cut-outline'], ['cut', tr('Cut out part'), 'remove-circle-outline']].map(([m, label, icon]) => (
             <Pressable key={m} onPress={() => setMode(m)} style={[styles.mode, mode === m && styles.modeOn]}>
               <Ionicons name={icon} size={16} color={mode === m ? colors.onAccent : colors.text} />
               <Text style={[styles.modeText, mode === m && { color: colors.onAccent }]}>{label}</Text>
@@ -132,36 +133,36 @@ export default function VideoEditorScreen({ route, navigation }) {
         <RangeSlider duration={duration || 1} start={start} end={end || duration}
           onChange={(s, e) => { setStart(s); setEnd(e); }} onSeek={(t) => { if (player) player.currentTime = t; }} cut={mode === 'cut'} />
         <View style={styles.times}>
-          <Text style={styles.time}>Start {videoTime(start)}</Text>
+          <Text style={styles.time}>{tr('Start {x}', { x: videoTime(start) })}</Text>
           <Text style={styles.timeNow}>{videoTime(time)}</Text>
-          <Text style={styles.time}>End {videoTime(end)}</Text>
+          <Text style={styles.time}>{tr('End {x}', { x: videoTime(end) })}</Text>
         </View>
         <Text style={styles.note}>
-          {mode === 'keep' ? 'Keeps the part between the handles' : 'Removes the red part and joins the rest'} · new video {videoTime(kept)}
+          {mode === 'keep' ? tr('Keeps the part between the handles') : tr('Removes the red part and joins the rest')} · new video {videoTime(kept)}
         </Text>
 
         <View style={styles.row}>
           <Ionicons name="volume-mute-outline" size={20} color={colors.accent} />
-          <Text style={styles.rowText}>Remove sound</Text>
+          <Text style={styles.rowText}>{tr('Remove sound')}</Text>
           <Switch value={mute} onValueChange={setMute} trackColor={{ true: colors.accentDark, false: colors.surfaceHigh }} thumbColor={mute ? colors.accent : colors.textMuted} />
         </View>
         <Pressable onPress={() => setRotate(ROTATIONS[(ROTATIONS.indexOf(rotate) + 1) % 4])} style={styles.row} accessibilityRole="button">
           <Ionicons name="refresh-outline" size={20} color={colors.accent} />
-          <Text style={styles.rowText}>Rotate</Text>
+          <Text style={styles.rowText}>{tr('Rotate')}</Text>
           <Text style={styles.rowValue}>{rotate}°</Text>
         </Pressable>
 
-        <Text style={styles.label}>Name</Text>
-        <TextInput value={name} onChangeText={setName} style={styles.input} maxLength={80} placeholder="Name" placeholderTextColor={colors.textDim} />
+        <Text style={styles.label}>{tr('Name')}</Text>
+        <TextInput value={name} onChangeText={setName} style={styles.input} maxLength={80} placeholder={tr('Name')} placeholderTextColor={colors.textDim} />
 
         {saving != null && (
           <View style={styles.progress}>
             <View style={[styles.progressFill, { width: `${Math.round(saving * 100)}%` }]} />
-            <Text style={styles.progressText}>Saving… {Math.round(saving * 100)}%</Text>
+            <Text style={styles.progressText}>{tr('Saving… {x}%', { x: Math.round(saving * 100) })}</Text>
           </View>
         )}
         {!!error && <Text style={styles.error}>{error}</Text>}
-        <Text style={styles.note}>Saved as a new video in Movies/VibeRoom. The original isn't changed.</Text>
+        <Text style={styles.note}>{tr('Saved as a new video in Movies/VibeRoom. The original isn\'t changed.')}</Text>
       </ScrollView>
     </SafeAreaView>
   );

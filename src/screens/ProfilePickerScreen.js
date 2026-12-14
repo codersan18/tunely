@@ -9,6 +9,7 @@ import { useProfiles } from '../context/ProfilesContext';
 import ProfileAvatar from '../components/ProfileAvatar';
 import ProfileEditor from '../components/ProfileEditor';
 import LoadingScreen from '../components/LoadingScreen';
+import { tr } from '../i18n';
 
 const MAX_PROFILES = 6;
 
@@ -21,7 +22,7 @@ export default function ProfilePickerScreen() {
   const [managing, setManaging] = useState(false);
   const [editing, setEditing] = useState(undefined); // undefined = closed, null = new, profile = edit
 
-  if (!profiles) return <LoadingScreen message={justSignedIn ? 'Signing you in…' : ''} />;
+  if (!profiles) return <LoadingScreen message={justSignedIn ? tr('Signing you in…') : ''} />;
 
   const open = (p) => (managing ? setEditing(p) : select(p.id));
 
@@ -29,11 +30,11 @@ export default function ProfilePickerScreen() {
     <LinearGradient colors={[colors.tint, colors.bg]} locations={[0, 0.5]} style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.body}>
-          <Text style={styles.h1}>{managing ? 'Manage profiles' : "Who's listening?"}</Text>
+          <Text style={styles.h1}>{managing ? tr('Manage profiles') : tr('Who\'s listening?')}</Text>
           <View style={styles.grid}>
             {profiles.map((p) => (
               <Pressable key={p.id} onPress={() => open(p)} style={({ pressed }) => [styles.tile, pressed && { transform: [{ scale: 0.96 }] }]}
-                accessibilityRole="button" accessibilityLabel={managing ? `Edit ${p.name}` : p.name}>
+                accessibilityRole="button" accessibilityLabel={managing ? tr('Edit {name}', { name: p.name }) : p.name}>
                 <View style={[styles.ring, !managing && p.id === lastId && styles.ringLast]}>
                   <ProfileAvatar avatar={p.avatar} size={104} photo={user?.image} name={p.name} />
                   {managing && (
@@ -49,20 +50,20 @@ export default function ProfilePickerScreen() {
             ))}
             {profiles.length < MAX_PROFILES && (
               <Pressable onPress={() => setEditing(null)} style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }]}
-                accessibilityRole="button" accessibilityLabel="Add profile">
+                accessibilityRole="button" accessibilityLabel={tr('Add profile')}>
                 <View style={styles.add}>
                   <Ionicons name="add" size={52} color={colors.textMuted} />
                 </View>
-                <Text style={[styles.name, { color: colors.textMuted }]}>Add profile</Text>
+                <Text style={[styles.name, { color: colors.textMuted }]}>{tr('Add profile')}</Text>
               </Pressable>
             )}
           </View>
 
           <Pressable onPress={() => setManaging((m) => !m)} style={({ pressed }) => [styles.manage, managing && styles.manageOn, pressed && { opacity: 0.7 }]}>
             <Ionicons name={managing ? 'checkmark' : 'settings-outline'} size={16} color={managing ? colors.onAccent : colors.text} />
-            <Text style={[styles.manageText, managing && { color: colors.onAccent }]}>{managing ? 'Done' : 'Manage profiles'}</Text>
+            <Text style={[styles.manageText, managing && { color: colors.onAccent }]}>{managing ? tr('Done') : tr('Manage profiles')}</Text>
           </Pressable>
-          <Text style={styles.note}>Each profile has its own likes, playlists and listening stats. Downloads are shared on this device.</Text>
+          <Text style={styles.note}>{tr('Each profile has its own likes, playlists and listening stats. Downloads are shared on this device.')}</Text>
         </ScrollView>
       </SafeAreaView>
       <ProfileEditor visible={editing !== undefined} profile={editing || null} onClose={() => setEditing(undefined)} />

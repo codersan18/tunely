@@ -8,14 +8,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import LoadingScreen from '../components/LoadingScreen';
+import { tr } from '../i18n';
 
 // Shown until the person signs in (App.js). Google, or email + password, and "Forgot password?":
 // a 6-digit code by email, then the code and a new password.
 const TITLES = {
-  'sign-in': 'Welcome to VibeRoom',
-  'sign-up': 'Create your account',
-  forgot: 'Forgot your password?',
-  reset: 'Enter the code',
+  'sign-in': tr('Welcome to VibeRoom'),
+  'sign-up': tr('Create your account'),
+  forgot: tr('Forgot your password?'),
+  reset: tr('Enter the code'),
 };
 
 export default function SignInScreen() {
@@ -33,10 +34,10 @@ export default function SignInScreen() {
   const go = (m) => { setMode(m); setError(''); setNotice(''); setPassword(''); setCode(''); };
 
   const sendCode = async () => {
-    if (!email.trim()) { setError('Enter your email.'); return; }
+    if (!email.trim()) { setError(tr('Enter your email.')); return; }
     if (await sendResetCode(email.trim())) {
       setMode('reset');
-      setNotice(`If ${email.trim()} has a VibeRoom account, a 6-digit code is on its way. It can take a minute; check spam too.`);
+      setNotice(tr('If {x} has a VibeRoom account, a 6-digit code is on its way. It can take a minute; check spam too.', { x: email.trim() }));
     }
   };
 
@@ -44,27 +45,27 @@ export default function SignInScreen() {
     if (busy) return;
     if (mode === 'forgot') { sendCode(); return; }
     if (mode === 'reset') {
-      if (code.replace(/\s/g, '').length < 6) { setError('Enter the 6-digit code from the email.'); return; }
-      if (password.length < 8) { setError('Use a new password of at least 8 characters.'); return; }
+      if (code.replace(/\s/g, '').length < 6) { setError(tr('Enter the 6-digit code from the email.')); return; }
+      if (password.length < 8) { setError(tr('Use a new password of at least 8 characters.')); return; }
       resetPassword(email.trim(), code, password);
       return;
     }
-    if (!email.trim() || !password) { setError('Enter your email and password.'); return; }
-    if (creating && password.length < 8) { setError('Use a password of at least 8 characters.'); return; }
+    if (!email.trim() || !password) { setError(tr('Enter your email and password.')); return; }
+    if (creating && password.length < 8) { setError(tr('Use a password of at least 8 characters.')); return; }
     if (creating) signUpEmail(email.trim(), password, name.trim());
     else signInEmail(email.trim(), password);
   };
 
   const sub = {
-    'sign-in': 'Your likes, playlists and listening stats, on every phone and on the web.',
-    'sign-up': 'Your likes, playlists and listening stats, on every phone and on the web.',
-    forgot: 'Enter your account\'s email. We\'ll send you a 6-digit code to set a new password.',
-    reset: `Type the code sent to ${email.trim()} and choose a new password.`,
+    'sign-in': tr('Your likes, playlists and listening stats, on every phone and on the web.'),
+    'sign-up': tr('Your likes, playlists and listening stats, on every phone and on the web.'),
+    forgot: tr('Enter your account\'s email. We\'ll send you a 6-digit code to set a new password.'),
+    reset: tr('Type the code sent to {x} and choose a new password.', { x: email.trim() }),
   }[mode];
 
   // Signing in with Google (or finishing it after coming back): the same plain loading screen as
   // the profiles loading after it, so nothing that looks like the login page shows in between.
-  if (googleBusy) return <LoadingScreen message="Signing you in…" onCancel={Platform.OS === 'web' ? null : cancelGoogle} />;
+  if (googleBusy) return <LoadingScreen message={tr('Signing you in…')} onCancel={Platform.OS === 'web' ? null : cancelGoogle} />;
 
   return (
     <LinearGradient colors={[colors.tint, colors.bg]} locations={[0, 0.55]} style={{ flex: 1 }}>
@@ -80,42 +81,42 @@ export default function SignInScreen() {
             {(mode === 'sign-in' || creating) && (
               <>
                 <Pressable onPress={signInGoogle} disabled={busy} style={({ pressed }) => [styles.google, (pressed || busy) && { opacity: 0.7 }]}
-                  accessibilityLabel="Continue with Google">
+                  accessibilityLabel={tr('Continue with Google')}>
                   <Ionicons name="logo-google" size={20} color="#1A1A1A" />
-                  <Text style={styles.googleText}>Continue with Google</Text>
+                  <Text style={styles.googleText}>{tr('Continue with Google')}</Text>
                 </Pressable>
                 <View style={styles.orRow}>
                   <View style={styles.line} />
-                  <Text style={styles.or}>or with email</Text>
+                  <Text style={styles.or}>{tr('or with email')}</Text>
                   <View style={styles.line} />
                 </View>
               </>
             )}
 
             {creating && (
-              <TextInput value={name} onChangeText={setName} placeholder="Your name" placeholderTextColor={colors.textDim}
+              <TextInput value={name} onChangeText={setName} placeholder={tr('Your name')} placeholderTextColor={colors.textDim}
                 style={styles.input} autoComplete="name" textContentType="name" maxLength={80} editable={!busy} />
             )}
             {mode !== 'reset' && (
-              <TextInput value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor={colors.textDim}
+              <TextInput value={email} onChangeText={setEmail} placeholder={tr('Email')} placeholderTextColor={colors.textDim}
                 style={styles.input} autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
                 autoComplete="email" textContentType="emailAddress" editable={!busy}
                 onSubmitEditing={mode === 'forgot' ? submit : undefined} returnKeyType={mode === 'forgot' ? 'send' : 'next'} />
             )}
             {mode === 'reset' && (
-              <TextInput value={code} onChangeText={(t) => setCode(t.replace(/[^0-9]/g, '').slice(0, 6))} placeholder="6-digit code"
+              <TextInput value={code} onChangeText={(t) => setCode(t.replace(/[^0-9]/g, '').slice(0, 6))} placeholder={tr('6-digit code')}
                 placeholderTextColor={colors.textDim} style={[styles.input, styles.code]} keyboardType="number-pad"
                 autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} editable={!busy} />
             )}
             {mode !== 'forgot' && (
               <View>
                 <TextInput value={password} onChangeText={setPassword}
-                  placeholder={mode === 'reset' ? 'New password (at least 8 characters)' : creating ? 'Password (at least 8 characters)' : 'Password'}
+                  placeholder={mode === 'reset' ? tr('New password (at least 8 characters)') : creating ? tr('Password (at least 8 characters)') : tr('Password')}
                   placeholderTextColor={colors.textDim} style={[styles.input, { paddingRight: 48 }]} secureTextEntry={!showPassword}
                   autoCapitalize="none" autoCorrect={false} autoComplete={newPassword ? 'new-password' : 'current-password'}
                   textContentType={newPassword ? 'newPassword' : 'password'} editable={!busy} onSubmitEditing={submit} returnKeyType="go" />
                 <Pressable onPress={() => setShowPassword((v) => !v)} style={styles.eye} hitSlop={10}
-                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}>
+                  accessibilityLabel={showPassword ? tr('Hide password') : tr('Show password')}>
                   <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textMuted} />
                 </Pressable>
               </View>
@@ -123,7 +124,7 @@ export default function SignInScreen() {
 
             {mode === 'sign-in' && (
               <Pressable onPress={() => go('forgot')} disabled={busy} hitSlop={8} style={styles.forgot}>
-                <Text style={styles.link}>Forgot password?</Text>
+                <Text style={styles.link}>{tr('Forgot password?')}</Text>
               </Pressable>
             )}
 
@@ -133,27 +134,27 @@ export default function SignInScreen() {
             <Pressable onPress={submit} disabled={busy} style={({ pressed }) => [styles.primary, (pressed || busy) && { opacity: 0.7 }]}>
               {busy ? <ActivityIndicator color={colors.onAccent} /> : (
                 <Text style={styles.primaryText}>
-                  {{ 'sign-in': 'Sign in', 'sign-up': 'Create account', forgot: 'Send code', reset: 'Set new password' }[mode]}
+                  {{ 'sign-in': tr('Sign in'), 'sign-up': tr('Create account'), forgot: tr('Send code'), reset: tr('Set new password') }[mode]}
                 </Text>
               )}
             </Pressable>
 
             {mode === 'reset' && (
               <Pressable onPress={sendCode} disabled={busy} hitSlop={8} style={styles.switch}>
-                <Text style={styles.switchText}>Didn{'\''}t get it? <Text style={styles.linkStrong}>Send a new code</Text></Text>
+                <Text style={styles.switchText}>{tr("Didn't get it?")} <Text style={styles.linkStrong}>{tr('Send a new code')}</Text></Text>
               </Pressable>
             )}
 
             {(mode === 'sign-in' || creating) ? (
               <Pressable onPress={() => go(creating ? 'sign-in' : 'sign-up')} disabled={busy} hitSlop={8} style={styles.switch}>
                 <Text style={styles.switchText}>
-                  {creating ? 'Already have an account? ' : 'New to VibeRoom? '}
-                  <Text style={styles.linkStrong}>{creating ? 'Sign in' : 'Create an account'}</Text>
+                  {creating ? tr('Already have an account? ') : tr('New to VibeRoom? ')}
+                  <Text style={styles.linkStrong}>{creating ? tr('Sign in') : tr('Create an account')}</Text>
                 </Text>
               </Pressable>
             ) : (
               <Pressable onPress={() => go('sign-in')} disabled={busy} hitSlop={8} style={styles.switch}>
-                <Text style={styles.switchText}><Text style={styles.linkStrong}>Back to sign in</Text></Text>
+                <Text style={styles.switchText}><Text style={styles.linkStrong}>{tr('Back to sign in')}</Text></Text>
               </Pressable>
             )}
           </ScrollView>

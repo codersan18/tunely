@@ -41,7 +41,7 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
     close();
     const current = songs.find((s) => s.id === track.id) || track;
     const src = playableSource(current);
-    if (!src?.uri) { toast("This song can't be edited"); return; }
+    if (!src?.uri) { toast(tr('This song can\'t be edited')); return; }
     navigation.navigate('Editor', { source: { uri: src.uri, title: track.title, artist: track.artist } });
   };
   const liked = isLiked(track.id);
@@ -63,7 +63,7 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
             <SheetItem
               icon={liked ? 'heart' : 'heart-outline'}
               color={liked ? colors.accent : colors.text}
-              label={liked ? 'Remove from Liked Songs' : 'Add to Liked Songs'}
+              label={liked ? tr('Remove from Liked Songs') : tr('Add to Liked Songs')}
               onPress={() => { toggleLike(track); close(); }}
             />
             <SheetItem icon="add-circle-outline" label={tr("Add to playlist")} onPress={() => setMode('pick')} />
@@ -71,8 +71,8 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
               <SheetItem icon="remove-circle-outline" label={tr("Remove from this playlist")}
                 onPress={() => { removeFromPlaylist(playlistId, track.id); close(); }} />
             )}
-            <SheetItem icon="play-forward-outline" label={tr("Play next")} onPress={() => { playNext(track); toast('Playing next'); close(); }} />
-            <SheetItem icon="list-outline" label={tr("Add to queue")} onPress={() => { addToQueue(track); toast('Added to queue'); close(); }} />
+            <SheetItem icon="play-forward-outline" label={tr("Play next")} onPress={() => { playNext(track); toast(tr('Playing next')); close(); }} />
+            <SheetItem icon="list-outline" label={tr("Add to queue")} onPress={() => { addToQueue(track); toast(tr('Added to queue')); close(); }} />
             {!!songPageId(track, 'artist') && (
               <SheetItem icon="person-outline" label={tr("Go to artist")} onPress={() => { const t = track; close(); openSongPage(navigation, t, 'artist'); }} />
             )}
@@ -90,15 +90,15 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
             )}
             {track.local && (
               <SheetItem icon="eye-off-outline" label={tr("Hide this song")} onPress={() => {
-                hideSong(track.id); toast('Hidden. Show it again in Settings → Hidden songs.'); close();
+                hideSong(track.id); toast(tr('Hidden. Show it again in Settings → Hidden songs.')); close();
               }} />
             )}
             {track.local && !!deleteSong && (
               <SheetItem icon="trash-outline" color={colors.danger} label={tr("Delete from phone")} onPress={() => {
                 const t = track;
                 close();
-                confirmAction('Delete this song?', `"${t.title}" will be deleted from your phone. This can't be undone.`, 'Delete', () => {
-                  deleteSong(t).then(() => toast('Deleted')).catch(() => toast("Couldn't delete the song"));
+                confirmAction(tr('Delete this song?'), tr('"{title}" will be deleted from your phone. This can\'t be undone.', { title: t.title }), tr('Delete'), () => {
+                  deleteSong(t).then(() => toast('Deleted')).catch(() => toast(tr('Couldn\'t delete the song')));
                 });
               }} />
             )}
@@ -129,7 +129,7 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
                   color={has ? colors.accent : colors.text}
                   label={`${p.title}  ·  ${p.tracks.length}`}
                   onPress={() => {
-                    if (!has) { addToPlaylist(p.id, track); toast(`Added to ${p.title}`); }
+                    if (!has) { addToPlaylist(p.id, track); toast(tr('Added to {title}', { title: p.title })); }
                     close();
                   }}
                 />
@@ -147,7 +147,7 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
         onConfirm={(name) => {
           const p = createPlaylist(name, track);
           setNaming(false);
-          toast(`Added to ${p.title}`);
+          toast(tr('Added to {title}', { title: p.title }));
           close();
         }}
       />

@@ -2,24 +2,27 @@
 // On the phone these do exactly what the app did before the web version existed.
 
 import { Alert, Platform, ToastAndroid } from 'react-native';
+import { tr } from '../i18n';
 
 export const IS_WEB = Platform.OS === 'web';
 
 // "Are you sure?" dialog. React Native's Alert does nothing in a browser, so use confirm() there.
 export function confirmAction(title, message, okText, onOk) {
+  title = tr(title); message = tr(message); okText = tr(okText);
   if (IS_WEB) {
     // eslint-disable-next-line no-alert
     if (window.confirm(`${title}\n\n${message}`)) onOk();
     return;
   }
   Alert.alert(title, message, [
-    { text: 'Cancel', style: 'cancel' },
+    { text: tr('Cancel'), style: 'cancel' },
     { text: okText, style: 'destructive', onPress: onOk },
   ]);
 }
 
 // A message with an OK button.
 export function notify(title, message = '') {
+  title = tr(title); message = message && tr(message);
   if (IS_WEB) {
     // eslint-disable-next-line no-alert
     window.alert(message ? `${title}\n\n${message}` : title);
@@ -50,6 +53,7 @@ function webToast(msg) {
 }
 
 export function toast(msg) {
+  msg = tr(String(msg ?? ''));
   if (Platform.OS === 'android') ToastAndroid.show(msg, ToastAndroid.SHORT);
   else if (IS_WEB) webToast(msg);
   else Alert.alert(msg);

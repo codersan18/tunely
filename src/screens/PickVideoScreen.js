@@ -7,6 +7,7 @@ import { useVideos } from '../context/VideosContext';
 import VideoThumb, { videoTime } from '../components/VideoThumb';
 import { PLACE } from '../utils/videoSource';
 import { VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
+import { tr } from '../i18n';
 
 // Video editor → "Pick a video": every video on the phone, newest first, with a search box.
 // Tapping one opens the editor (trim, cut a part out, remove the sound, rotate).
@@ -25,38 +26,38 @@ export default function PickVideoScreen({ navigation }) {
 
   let empty;
   if (!VIDEO_TOOLS_SUPPORTED) {
-    empty = <Text style={styles.emptyText}>Video editing works in the VibeRoom phone app (with the newest version installed).</Text>;
+    empty = <Text style={styles.emptyText}>{tr('Video editing works in the VibeRoom phone app (with the newest version installed).')}</Text>;
   } else if (access !== 'granted' && access !== 'unknown') {
     empty = (
       <View style={styles.center}>
         <Text style={styles.emptyText}>{access === 'denied' ? PLACE.denied : PLACE.intro}</Text>
         <Pressable onPress={allow} style={styles.allow}>
-          <Text style={styles.allowText}>{access === 'denied' ? 'Open settings' : PLACE.allow}</Text>
+          <Text style={styles.allowText}>{access === 'denied' ? tr('Open settings') : PLACE.allow}</Text>
         </Pressable>
       </View>
     );
   } else if (videos === null || loading) {
     empty = <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />;
   } else {
-    empty = <Text style={styles.emptyText}>{query ? 'No videos match your search.' : 'No videos on this phone yet.'}</Text>;
+    empty = <Text style={styles.emptyText}>{query ? tr('No videos match your search.') : tr('No videos on this phone yet.')}</Text>;
   }
 
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel="Close">
+        <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel={tr('Close')}>
           <Ionicons name="close" size={26} color={colors.text} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={styles.h1}>Video editor</Text>
-          <Text style={styles.sub}>Pick a video to trim, cut, mute or rotate</Text>
+          <Text style={styles.h1}>{tr('Video editor')}</Text>
+          <Text style={styles.sub}>{tr('Pick a video to trim, cut, mute or rotate')}</Text>
         </View>
       </View>
 
       {VIDEO_TOOLS_SUPPORTED && !!videos?.length && (
         <View style={styles.search}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
-          <TextInput value={query} onChangeText={setQuery} placeholder="Search videos" placeholderTextColor={colors.textDim}
+          <TextInput value={query} onChangeText={setQuery} placeholder={tr('Search videos')} placeholderTextColor={colors.textDim}
             style={styles.input} returnKeyType="search" autoCorrect={false} />
           {!!query && (
             <Pressable onPress={() => setQuery('')} hitSlop={8}>
@@ -76,7 +77,7 @@ export default function PickVideoScreen({ navigation }) {
         ListEmptyComponent={empty}
         renderItem={({ item: v }) => (
           <Pressable onPress={() => open(v)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
-            accessibilityLabel={`Edit ${v.filename}`}>
+            accessibilityLabel={tr('Edit {filename}', { filename: v.filename })}>
             <VideoThumb video={v} width={112} height={63} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={2} style={styles.title}>{v.filename}</Text>

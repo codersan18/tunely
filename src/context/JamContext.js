@@ -4,6 +4,7 @@ import { usePlayer } from './PlayerContext';
 import { useLocalMusic } from './LocalMusicContext';
 import { songKey } from '../utils/songKey';
 import { toast } from '../utils/platform';
+import { tr } from '../i18n';
 
 // Listen together: the host's phone reports the song it plays (as its hashed key, never the name)
 // and where it is; friends who typed the code play the same song at the same spot, if it's on
@@ -20,7 +21,7 @@ async function call(path, method = 'GET', body) {
     body: body && JSON.stringify(body),
   });
   const data = await res.json().catch(() => null);
-  if (!res.ok) { const e = new Error(data?.message || `Failed (${res.status})`); e.status = res.status; throw e; }
+  if (!res.ok) { const e = new Error(data?.message || tr('Failed ({status})', { status: res.status })); e.status = res.status; throw e; }
   return data;
 }
 
@@ -36,7 +37,7 @@ export function JamProvider({ children }) {
     if (jam?.role !== 'host') return;
     const { currentTrack, position, isPlaying } = p.current;
     call(`/jams/${jam.code}`, 'POST', { token: jam.token, songKey: songKey(currentTrack), position: position || 0, playing: !!isPlaying })
-      .catch((e) => { if (e.status === 404) { setJam(null); toast('Listen together ended.'); } });
+      .catch((e) => { if (e.status === 404) { setJam(null); toast(tr('Listen together ended.')); } });
   }, [jam]);
   useEffect(() => {
     if (jam?.role !== 'host') return undefined;
@@ -58,7 +59,7 @@ export function JamProvider({ children }) {
     if (jam?.role !== 'guest') return;
     let s;
     try { s = await call(`/jams/${jam.code}`); } catch (e) {
-      if (e.status === 404) { setJam(null); toast('The host ended Listen together.'); }
+      if (e.status === 404) { setJam(null); toast(tr('The host ended Listen together.')); }
       return;
     }
     const { currentTrack, position, isPlaying, playTrack, pause, togglePlay, seekTo } = p.current;

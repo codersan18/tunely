@@ -91,7 +91,7 @@ function Tabs({ navigation }) {
       )}
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarAccessibilityLabel: route.name === 'Library' ? 'Your Library' : route.name,
+        tabBarAccessibilityLabel: route.name === 'Library' ? tr('Your Library') : route.name,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: { backgroundColor: alpha(colors.bg, 0.97), borderTopColor: colors.surfaceHigh },

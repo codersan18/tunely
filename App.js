@@ -36,6 +36,7 @@ import LoadingScreen from './src/components/LoadingScreen';
 import StartCurtain from './src/components/StartCurtain';
 import AppLock from './src/components/AppLock';
 import { colors, isLight } from './src/theme';
+import { tr } from './src/i18n';
 
 registerServiceWorker(); // web only; does nothing on the phone
 
@@ -54,7 +55,7 @@ function Gate({ openingDone }) {
       </View>
     );
   }
-  if (status === 'loading') return <LoadingScreen message={isGoogleReturn() ? 'Signing you in…' : ''} />;
+  if (status === 'loading') return <LoadingScreen message={isGoogleReturn() ? tr('Signing you in…') : ''} />;
   // Coming back from Google: finish signing in. Otherwise the app works without an account (all its
   // songs are on the phone); signing in (Profile → Sign in) only keeps likes and playlists in sync.
   if (status !== 'signed-in' && googleBusy) return <SignInScreen />;
@@ -70,7 +71,7 @@ function Gate({ openingDone }) {
 function ProfileGate({ openingDone }) {
   const { user, justSignedIn } = useAuth();
   const { profile, autoPicking } = useProfiles();
-  if (!profile && autoPicking) return <LoadingScreen message={justSignedIn ? 'Signing you in…' : ''} />; // one profile: going straight in
+  if (!profile && autoPicking) return <LoadingScreen message={justSignedIn ? tr('Signing you in…') : ''} />; // one profile: going straight in
   if (!profile) return <ProfilePickerScreen />;
   return (
     // Library (likes, playlists, downloads) wraps the player, because the

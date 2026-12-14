@@ -7,6 +7,7 @@ import Cover from './Cover';
 import { usePlayer } from '../context/PlayerContext';
 import { useLibrary } from '../context/LibraryContext';
 import { tap, press } from '../utils/haptics';
+import { tr } from '../i18n';
 
 // Swipe the mini player left / right to skip, or up to open the full player.
 export default function MiniPlayer() {
@@ -38,7 +39,7 @@ export default function MiniPlayer() {
     <View style={styles.wrap}>
       <Animated.View {...pan.panHandlers} style={[styles.card, { transform: [{ translateX: x }] }]}>
         <Pressable onPress={() => navigation.navigate('Player')} style={styles.open}
-          accessibilityRole="button" accessibilityLabel={`Open player: ${currentTrack.title} by ${currentTrack.artist}`}>
+          accessibilityRole="button" accessibilityLabel={tr('Open player: {currentTrack} by {artist}', { currentTrack: currentTrack.title, artist: currentTrack.artist })}>
           <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={styles.art} />
           <View style={styles.meta}>
             <Text numberOfLines={1} style={styles.title}>{currentTrack.title}</Text>
@@ -46,18 +47,18 @@ export default function MiniPlayer() {
           </View>
         </Pressable>
         <Pressable onPress={() => { tap(); toggleLike(currentTrack); }} style={styles.btn}
-          accessibilityRole="button" accessibilityLabel={liked ? 'Unlike' : 'Like'}>
+          accessibilityRole="button" accessibilityLabel={liked ? tr('Unlike') : tr('Like')}>
           <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? colors.accent : '#fff'} />
         </Pressable>
         <Pressable onPress={() => { press(); togglePlay(); }} style={styles.btn}
-          accessibilityRole="button" accessibilityLabel={isPlaying ? 'Pause' : 'Play'}>
+          accessibilityRole="button" accessibilityLabel={isPlaying ? tr('Pause') : tr('Play')}>
           {isBuffering && !isPlaying ? (
             <ActivityIndicator color="#fff" />
           ) : (
             <Ionicons name={isPlaying ? 'pause' : 'play'} size={26} color="#fff" />
           )}
         </Pressable>
-        <Pressable onPress={() => { tap(); next(); }} style={styles.btn} accessibilityRole="button" accessibilityLabel="Next song">
+        <Pressable onPress={() => { tap(); next(); }} style={styles.btn} accessibilityRole="button" accessibilityLabel={tr('Next song')}>
           <Ionicons name="play-skip-forward" size={22} color="#fff" />
         </Pressable>
       </Animated.View>

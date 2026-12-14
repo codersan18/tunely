@@ -3,6 +3,7 @@ import { Modal, View, Pressable, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
+import { tr } from '../i18n';
 
 // A bottom sheet built on Modal: dim backdrop, tap outside to close.
 export default function Sheet({ visible, onClose, children }) {
@@ -10,7 +11,7 @@ export default function Sheet({ visible, onClose, children }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={[styles.frame, { paddingLeft: insets.left, paddingRight: insets.right }]}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close sheet" />
+        <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={tr('Close sheet')} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]} accessibilityViewIsModal>
           <View style={styles.handle} />
           {children}

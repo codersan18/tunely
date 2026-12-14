@@ -1,4 +1,5 @@
 import AudioEditor, { ALARM_SUPPORTED } from '../../modules/audio-editor';
+import { tr } from '../i18n';
 
 // Wake up to music (modules/audio-editor WakeAlarm.kt): one alarm, every day at the chosen time.
 export { ALARM_SUPPORTED };
@@ -31,5 +32,5 @@ export function openAlarmSettings() {
 export function alarmLabel(h, m) {
   const am = h < 12;
   const hh = h % 12 || 12;
-  return `${hh}:${String(m).padStart(2, '0')} ${am ? 'AM' : 'PM'}`;
+  return `${hh}:${String(m).padStart(2, '0')} ${am ? tr('AM') : tr('PM')}`;
 }

@@ -18,6 +18,7 @@ import {
 import { parseSubtitles, cueAt } from '../utils/subtitles';
 import { readTextFile, readSiblingText } from '../utils/textFile';
 import { VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
+import { tr } from '../i18n';
 
 // A video player like MX Player:
 // - swipe up/down on the left half: brightness; on the right half: volume (a level bar shows on that side)
@@ -31,14 +32,14 @@ import { VIDEO_TOOLS_SUPPORTED } from '../../modules/audio-editor';
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
 const FITS = [
-  { fit: 'contain', label: 'Fit', icon: 'contract-outline' },
-  { fit: 'cover', label: 'Zoom', icon: 'expand-outline' },
-  { fit: 'fill', label: 'Stretch', icon: 'resize-outline' },
+  { fit: 'contain', label: tr('Fit'), icon: 'contract-outline' },
+  { fit: 'cover', label: tr('Zoom'), icon: 'expand-outline' },
+  { fit: 'fill', label: tr('Stretch'), icon: 'resize-outline' },
 ];
 const CAPTION_SIZES = { S: 14, M: 18, L: 23, XL: 30 };
 const CAPTION_COLORS = ['#FFFFFF', '#FFEB3B', '#80DEEA', '#B9F6CA'];
 const CAPTION_BGS = [['none', 'None'], ['shadow', 'Shadow'], ['box', 'Box']];
-const REPEATS = [['off', 'Off'], ['one', 'This video'], ['folder', 'Folder']];
+const REPEATS = [['off', tr('Off')], ['one', tr('This video')], ['folder', 'Folder']];
 const DOUBLE_TAP_SECONDS = [5, 10, 15, 30];
 const PREF_DEFAULTS = {
   swipeLevels: true, swipeSeek: true, doubleTapSeconds: 10, repeat: 'folder',
@@ -208,7 +209,7 @@ export default function VideoPlayerScreen({ route, navigation }) {
       resumed.current = true;
       positionOf(video.id).then((pos) => {
         const d = (Number.isFinite(player.duration) && player.duration) || video.duration || 0;
-        if (pos > 5 && (!d || pos < d - 5)) { player.currentTime = pos; flash('refresh', `Resumed at ${videoTime(pos)}`); }
+        if (pos > 5 && (!d || pos < d - 5)) { player.currentTime = pos; flash('refresh', tr('Resumed at {x}', { x: videoTime(pos) })); }
       });
     }
   });
@@ -257,19 +258,19 @@ export default function VideoPlayerScreen({ route, navigation }) {
   };
   const addMark = () => {
     const t = Math.round(player?.currentTime || time);
-    if (marks.some((m) => Math.abs(m - t) < 2)) { flash('bookmark', 'Already marked'); return; }
+    if (marks.some((m) => Math.abs(m - t) < 2)) { flash('bookmark', tr('Already marked')); return; }
     saveMarks([...marks, t].sort((x, y) => x - y));
-    flash('bookmark', `Marked ${videoTime(t)}`);
+    flash('bookmark', tr('Marked {x}', { x: videoTime(t) }));
     showControls();
   };
   const jumpTo = (t) => { if (player) { player.currentTime = t; setTime(t); } };
   // A-B: first tap marks A, the second marks B and starts looping, the third stops it.
   const cycleAb = () => {
     const t = player?.currentTime || time;
-    if (ab.a == null) { setAb({ a: t, b: null }); flash('repeat', `A: ${videoTime(t)}. Tap again at B`); }
+    if (ab.a == null) { setAb({ a: t, b: null }); flash('repeat', tr('A: {x}. Tap again at B', { x: videoTime(t) })); }
     else if (ab.b == null) {
       if (t <= ab.a + 1) { flash('repeat', 'B must be after A'); return; }
-      setAb({ a: ab.a, b: t }); jumpTo(ab.a); flash('repeat', `Looping ${videoTime(ab.a)} – ${videoTime(t)}`);
+      setAb({ a: ab.a, b: t }); jumpTo(ab.a); flash('repeat', tr('Looping {x} – {x2}', { x: videoTime(ab.a), x2: videoTime(t) }));
     } else { setAb({ a: null, b: null }); flash('repeat', 'A-B repeat off'); }
     showControls();
   };
@@ -324,13 +325,13 @@ export default function VideoPlayerScreen({ route, navigation }) {
       const asset = res.assets[0];
       const text = await readTextFile(asset);
       const cues = parseSubtitles(text);
-      if (!cues.length) { flash('alert-circle', 'No captions found. Pick a .srt or .vtt file.'); return; }
+      if (!cues.length) { flash('alert-circle', tr('No captions found. Pick a .srt or .vtt file.')); return; }
       const name = asset.name || 'Subtitles';
       setSubFile({ name, cues }); setSubDelay(0); chooseCaptions('file');
       flash('text', `${name} · ${cues.length} lines`);
       if (video) AsyncStorage.setItem(SUBS_KEY + video.id, JSON.stringify({ name, text })).catch(() => {});
     } catch (e) {
-      flash('alert-circle', "Couldn't read that file");
+      flash('alert-circle', tr('Couldn\'t read that file'));
     } finally {
       if (wasPlaying) { try { player.play(); } catch (e) { /* released */ } }
     }
@@ -447,8 +448,8 @@ export default function VideoPlayerScreen({ route, navigation }) {
   if (!video) {
     return (
       <View style={[styles.screen, styles.center]}>
-        <Text style={styles.msg}>This video isn't available any more.</Text>
-        <Pressable onPress={() => navigation.goBack()} style={styles.pill}><Text style={styles.pillText}>Back</Text></Pressable>
+        <Text style={styles.msg}>{tr('This video isn\'t available any more.')}</Text>
+        <Pressable onPress={() => navigation.goBack()} style={styles.pill}><Text style={styles.pillText}>{tr('Back')}</Text></Pressable>
       </View>
     );
   }
@@ -457,12 +458,12 @@ export default function VideoPlayerScreen({ route, navigation }) {
   const toggleBackground = (next = !background) => {
     setBackground(next);
     AsyncStorage.setItem(BG_KEY, next ? '1' : '0').catch(() => {});
-    flash('headset', next ? 'Keeps playing in the background' : 'Pauses in the background');
+    flash('headset', next ? tr('Keeps playing in the background') : tr('Pauses in the background'));
     showControls();
   };
   const captionChoice = showFile && subFile ? 'file' : subTrack ? (subTrack.id ?? subTrack.language) : 'off';
   const captionOptions = [
-    ['off', 'Off'],
+    ['off', tr('Off')],
     ...subTracks.map((t) => [t.id ?? t.language, t.label || t.name || t.language || 'Track']),
     ...(subFile ? [['file', subFile.name]] : []),
   ];
@@ -521,7 +522,7 @@ export default function VideoPlayerScreen({ route, navigation }) {
       {locked ? (
         controls && (
           <Pressable onPress={() => { setLocked(false); showControls(); }} style={[styles.lock, { top: insets.top + 16, left: insets.left + 16 }]}
-            accessibilityLabel="Unlock">
+            accessibilityLabel={tr('Unlock')}>
             <Ionicons name="lock-closed" size={22} color="#fff" />
           </Pressable>
         )
@@ -529,15 +530,15 @@ export default function VideoPlayerScreen({ route, navigation }) {
         <>
           {/* top */}
           <View style={[styles.topBar, { paddingTop: insets.top + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]}>
-            <Pressable onPress={close} hitSlop={10} accessibilityLabel="Close"><Ionicons name="chevron-back" size={28} color="#fff" /></Pressable>
+            <Pressable onPress={close} hitSlop={10} accessibilityLabel={tr('Close')}><Ionicons name="chevron-back" size={28} color="#fff" /></Pressable>
             <Text numberOfLines={1} style={styles.title}>{video.filename}</Text>
-            <Pressable onPress={() => toggleBackground()} hitSlop={10} accessibilityLabel="Play in the background">
+            <Pressable onPress={() => toggleBackground()} hitSlop={10} accessibilityLabel={tr('Play in the background')}>
               <Ionicons name={background ? 'headset' : 'headset-outline'} size={22} color={background ? colors.accent : '#fff'} />
             </Pressable>
-            <Pressable onPress={() => { setLocked(true); setPanel(false); flash('lock-closed', 'Locked: tap, then the lock to unlock'); }} hitSlop={10} accessibilityLabel="Lock">
+            <Pressable onPress={() => { setLocked(true); setPanel(false); flash('lock-closed', tr('Locked: tap, then the lock to unlock')); }} hitSlop={10} accessibilityLabel={tr('Lock')}>
               <Ionicons name="lock-open-outline" size={22} color="#fff" />
             </Pressable>
-            <Pressable onPress={() => setPanel(true)} hitSlop={10} accessibilityLabel="Settings">
+            <Pressable onPress={() => setPanel(true)} hitSlop={10} accessibilityLabel={tr('Settings')}>
               <Ionicons name="settings-outline" size={22} color="#fff" />
             </Pressable>
           </View>
@@ -545,13 +546,13 @@ export default function VideoPlayerScreen({ route, navigation }) {
           {/* middle */}
           <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.center]}>
             <View style={styles.middle}>
-              <Pressable onPress={() => go(-1)} disabled={index === 0} hitSlop={10} accessibilityLabel="Previous video">
+              <Pressable onPress={() => go(-1)} disabled={index === 0} hitSlop={10} accessibilityLabel={tr('Previous video')}>
                 <Ionicons name="play-skip-back" size={30} color={index === 0 ? 'rgba(255,255,255,0.3)' : '#fff'} />
               </Pressable>
-              <Pressable onPress={togglePlay} style={styles.playButton} accessibilityLabel={playing ? 'Pause' : 'Play'}>
+              <Pressable onPress={togglePlay} style={styles.playButton} accessibilityLabel={playing ? tr('Pause') : tr('Play')}>
                 <Ionicons name={playing ? 'pause' : 'play'} size={40} color="#fff" style={!playing && { marginLeft: 4 }} />
               </Pressable>
-              <Pressable onPress={() => go(1)} disabled={index >= list.length - 1} hitSlop={10} accessibilityLabel="Next video">
+              <Pressable onPress={() => go(1)} disabled={index >= list.length - 1} hitSlop={10} accessibilityLabel={tr('Next video')}>
                 <Ionicons name="play-skip-forward" size={30} color={index >= list.length - 1 ? 'rgba(255,255,255,0.3)' : '#fff'} />
               </Pressable>
             </View>
@@ -567,36 +568,36 @@ export default function VideoPlayerScreen({ route, navigation }) {
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tools}>
               <Pressable onPress={() => { const i = (SPEEDS.indexOf(speed) + 1) % SPEEDS.length; setSpeed(SPEEDS[i]); flash('speedometer', `${SPEEDS[i]}×`); showControls(); }}
-                style={styles.tool} accessibilityLabel="Playback speed">
+                style={styles.tool} accessibilityLabel={tr('Playback speed')}>
                 <Ionicons name="speedometer-outline" size={18} color="#fff" />
                 <Text style={styles.toolText}>{speed}×</Text>
               </Pressable>
               <Pressable onPress={() => { const i = (fitIndex + 1) % FITS.length; setFitIndex(i); flash(FITS[i].icon, FITS[i].label); showControls(); }}
-                style={styles.tool} accessibilityLabel="Fit, zoom or stretch">
+                style={styles.tool} accessibilityLabel={tr('Fit, zoom or stretch')}>
                 <Ionicons name={fit.icon} size={18} color="#fff" />
                 <Text style={styles.toolText}>{fit.label}</Text>
               </Pressable>
-              <Pressable onPress={() => setPanel('captions')} style={[styles.tool, captionsOn && styles.toolOn]} accessibilityLabel="Captions">
+              <Pressable onPress={() => setPanel('captions')} style={[styles.tool, captionsOn && styles.toolOn]} accessibilityLabel={tr('Captions')}>
                 <Ionicons name={captionsOn ? 'text' : 'text-outline'} size={18} color={captionsOn ? colors.onAccent : '#fff'} />
-                <Text style={[styles.toolText, captionsOn && { color: colors.onAccent }]}>CC</Text>
+                <Text style={[styles.toolText, captionsOn && { color: colors.onAccent }]}>{tr('CC')}</Text>
               </Pressable>
               {CAN_ROTATE && (
                 <Pressable onPress={() => { if (rotated) portrait(); else landscape(); setRotated(!rotated); showControls(); }}
-                  style={styles.tool} accessibilityLabel="Turn the screen">
+                  style={styles.tool} accessibilityLabel={tr('Turn the screen')}>
                   <Ionicons name="phone-landscape-outline" size={18} color="#fff" />
-                  <Text style={styles.toolText}>Rotate</Text>
+                  <Text style={styles.toolText}>{tr('Rotate')}</Text>
                 </Pressable>
               )}
-              <Pressable onPress={cycleAb} style={[styles.tool, ab.a != null && styles.toolOn]} accessibilityLabel="A-B repeat">
+              <Pressable onPress={cycleAb} style={[styles.tool, ab.a != null && styles.toolOn]} accessibilityLabel={tr('A-B repeat')}>
                 <Ionicons name="repeat" size={18} color={ab.a != null ? colors.onAccent : '#fff'} />
-                <Text style={[styles.toolText, ab.a != null && { color: colors.onAccent }]}>{ab.a == null ? 'A-B' : ab.b == null ? 'A → ?' : 'A-B on'}</Text>
+                <Text style={[styles.toolText, ab.a != null && { color: colors.onAccent }]}>{ab.a == null ? 'A-B' : ab.b == null ? 'A → ?' : tr('A-B on')}</Text>
               </Pressable>
-              <Pressable onPress={addMark} onLongPress={() => setPanel('marks')} style={styles.tool} accessibilityLabel="Bookmark this spot">
+              <Pressable onPress={addMark} onLongPress={() => setPanel('marks')} style={styles.tool} accessibilityLabel={tr('Bookmark this spot')}>
                 <Ionicons name="bookmark-outline" size={18} color="#fff" />
-                <Text style={styles.toolText}>Mark</Text>
+                <Text style={styles.toolText}>{tr('Mark')}</Text>
               </Pressable>
               {marks.length > 0 && (
-                <Pressable onPress={() => setPanel('marks')} style={styles.tool} accessibilityLabel="Bookmarks">
+                <Pressable onPress={() => setPanel('marks')} style={styles.tool} accessibilityLabel={tr('Bookmarks')}>
                   <Ionicons name="bookmarks-outline" size={18} color="#fff" />
                   <Text style={styles.toolText}>{marks.length}</Text>
                 </Pressable>
@@ -610,76 +611,76 @@ export default function VideoPlayerScreen({ route, navigation }) {
       {/* settings panel, from the right like MX Player */}
       {!!panel && !locked && (
         <>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => { setPanel(false); showControls(); }} accessibilityLabel="Close settings" />
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => { setPanel(false); showControls(); }} accessibilityLabel={tr('Close settings')} />
           <View style={[styles.panel, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12, paddingRight: insets.right + 16 }]}>
             <View style={styles.panelHead}>
-              <Text style={styles.panelTitle}>{panel === 'captions' ? 'Captions' : panel === 'marks' ? 'Bookmarks' : 'Settings'}</Text>
+              <Text style={styles.panelTitle}>{panel === 'captions' ? tr('Captions') : panel === 'marks' ? tr('Bookmarks') : tr('Settings')}</Text>
               {panel === 'captions' && (
-                <Pressable onPress={() => setPanel(true)} hitSlop={8}><Text style={styles.panelLink}>All settings</Text></Pressable>
+                <Pressable onPress={() => setPanel(true)} hitSlop={8}><Text style={styles.panelLink}>{tr('All settings')}</Text></Pressable>
               )}
-              <Pressable onPress={() => { setPanel(false); showControls(); }} hitSlop={10} accessibilityLabel="Close settings">
+              <Pressable onPress={() => { setPanel(false); showControls(); }} hitSlop={10} accessibilityLabel={tr('Close settings')}>
                 <Ionicons name="close" size={24} color="#fff" />
               </Pressable>
             </View>
             <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
               {panel === 'marks' ? (
                 <>
-                  {!marks.length && <Text style={styles.panelSub}>No bookmarks yet. Tap Mark while watching to save a spot.</Text>}
+                  {!marks.length && <Text style={styles.panelSub}>{tr('No bookmarks yet. Tap Mark while watching to save a spot.')}</Text>}
                   {marks.map((m) => (
                     <View key={m} style={styles.subFileRow}>
-                      <Pressable onPress={() => { jumpTo(m); setPanel(false); showControls(); }} style={[styles.panelButton, { flex: 1 }]} accessibilityLabel={`Go to ${videoTime(m)}`}>
+                      <Pressable onPress={() => { jumpTo(m); setPanel(false); showControls(); }} style={[styles.panelButton, { flex: 1 }]} accessibilityLabel={tr('Go to {x}', { x: videoTime(m) })}>
                         <Ionicons name="bookmark" size={18} color={colors.accent} />
                         <Text style={styles.panelButtonText}>{videoTime(m)}</Text>
                       </Pressable>
-                      <Pressable onPress={() => saveMarks(marks.filter((x) => x !== m))} hitSlop={8} accessibilityLabel={`Remove the bookmark at ${videoTime(m)}`}>
+                      <Pressable onPress={() => saveMarks(marks.filter((x) => x !== m))} hitSlop={8} accessibilityLabel={tr('Remove the bookmark at {x}', { x: videoTime(m) })}>
                         <Ionicons name="trash-outline" size={20} color="rgba(255,255,255,0.7)" />
                       </Pressable>
                     </View>
                   ))}
-                  <Text style={styles.panelSub}>Tap Mark to save a spot · hold Mark to open this list.</Text>
+                  <Text style={styles.panelSub}>{tr('Tap Mark to save a spot · hold Mark to open this list.')}</Text>
                 </>
               ) : (
               <>
-              <Text style={styles.panelSection}>Captions</Text>
+              <Text style={styles.panelSection}>{tr('Captions')}</Text>
               <Chips options={captionOptions} value={captionChoice} onPick={pickCaption} />
               <View style={styles.subFileRow}>
                 <Pressable onPress={loadSubtitleFile} style={styles.panelButton}>
                   <Ionicons name="document-text-outline" size={18} color="#fff" />
-                  <Text style={styles.panelButtonText}>{subFile ? 'Load another file' : 'Load subtitle file (.srt, .vtt)'}</Text>
+                  <Text style={styles.panelButtonText}>{subFile ? tr('Load another file') : tr('Load subtitle file (.srt, .vtt)')}</Text>
                 </Pressable>
                 {!!subFile && (
-                  <Pressable onPress={removeSubtitleFile} hitSlop={8} accessibilityLabel="Remove subtitle file">
+                  <Pressable onPress={removeSubtitleFile} hitSlop={8} accessibilityLabel={tr('Remove subtitle file')}>
                     <Ionicons name="trash-outline" size={20} color="rgba(255,255,255,0.7)" />
                   </Pressable>
                 )}
               </View>
               {!!subFile && (
                 <>
-                  <Text style={styles.panelLabel}>Delay</Text>
+                  <Text style={styles.panelLabel}>{tr('Delay')}</Text>
                   <View style={styles.delayRow}>
-                    <Pressable onPress={() => setSubDelay((d) => Math.round((d - 0.25) * 100) / 100)} style={styles.stepBtn} accessibilityLabel="Captions earlier">
+                    <Pressable onPress={() => setSubDelay((d) => Math.round((d - 0.25) * 100) / 100)} style={styles.stepBtn} accessibilityLabel={tr('Captions earlier')}>
                       <Ionicons name="remove" size={18} color="#fff" />
                     </Pressable>
                     <Text style={styles.delayText}>{subDelay > 0 ? '+' : ''}{subDelay.toFixed(2)} s</Text>
-                    <Pressable onPress={() => setSubDelay((d) => Math.round((d + 0.25) * 100) / 100)} style={styles.stepBtn} accessibilityLabel="Captions later">
+                    <Pressable onPress={() => setSubDelay((d) => Math.round((d + 0.25) * 100) / 100)} style={styles.stepBtn} accessibilityLabel={tr('Captions later')}>
                       <Ionicons name="add" size={18} color="#fff" />
                     </Pressable>
-                    {subDelay !== 0 && <Pressable onPress={() => setSubDelay(0)} hitSlop={8}><Text style={styles.panelLink}>Reset</Text></Pressable>}
+                    {subDelay !== 0 && <Pressable onPress={() => setSubDelay(0)} hitSlop={8}><Text style={styles.panelLink}>{tr('Reset')}</Text></Pressable>}
                   </View>
-                  <Text style={styles.panelLabel}>Size</Text>
+                  <Text style={styles.panelLabel}>{tr('Size')}</Text>
                   <Chips options={Object.keys(CAPTION_SIZES).map((k) => [k, k])} value={prefs.capSize} onPick={(v) => setPref({ capSize: v })} />
-                  <Text style={styles.panelLabel}>Color</Text>
+                  <Text style={styles.panelLabel}>{tr('Color')}</Text>
                   <View style={styles.chips}>
                     {CAPTION_COLORS.map((c) => (
                       <Pressable key={c} onPress={() => setPref({ capColor: c })} accessibilityLabel={c}
                         style={[styles.swatch, { backgroundColor: c }, prefs.capColor === c && styles.swatchOn]} />
                     ))}
                   </View>
-                  <Text style={styles.panelLabel}>Background</Text>
+                  <Text style={styles.panelLabel}>{tr('Background')}</Text>
                   <Chips options={CAPTION_BGS} value={prefs.capBg} onPick={(v) => setPref({ capBg: v })} />
                 </>
               )}
-              {!subFile && !subTracks.length && <Text style={styles.panelSub}>This video has no captions of its own. Load a subtitle file to add them.</Text>}
+              {!subFile && !subTracks.length && <Text style={styles.panelSub}>{tr('This video has no captions of its own. Load a subtitle file to add them.')}</Text>}
 
               {panel !== 'captions' && (
                 <>
@@ -687,30 +688,30 @@ export default function VideoPlayerScreen({ route, navigation }) {
                     <Pressable onPress={() => { const id = video.id; setPanel(false); close(); navigation.navigate('VideoEditor', { id }); }}
                       style={[styles.panelButton, { marginTop: 8 }]} accessibilityRole="button">
                       <Ionicons name="cut-outline" size={18} color="#fff" />
-                      <Text style={styles.panelButtonText}>Edit this video (trim, cut, mute, rotate)</Text>
+                      <Text style={styles.panelButtonText}>{tr('Edit this video (trim, cut, mute, rotate)')}</Text>
                     </Pressable>
                   )}
-                  <Text style={styles.panelSection}>Playback</Text>
-                  <Text style={styles.panelLabel}>Speed</Text>
+                  <Text style={styles.panelSection}>{tr('Playback')}</Text>
+                  <Text style={styles.panelLabel}>{tr('Speed')}</Text>
                   <Chips options={SPEEDS.map((s) => [s, `${s}×`])} value={speed} onPick={setSpeed} />
-                  <Text style={styles.panelLabel}>Screen</Text>
+                  <Text style={styles.panelLabel}>{tr('Screen')}</Text>
                   <Chips options={FITS.map((f, i) => [i, f.label])} value={fitIndex} onPick={setFitIndex} />
                   {audioTracks.length > 1 && (
                     <>
-                      <Text style={styles.panelLabel}>Audio</Text>
+                      <Text style={styles.panelLabel}>{tr('Audio')}</Text>
                       <Chips options={audioTracks.map((t) => [t.id ?? t.language, t.label || t.name || t.language || 'Track'])}
                         value={audioTrack ? (audioTrack.id ?? audioTrack.language) : null}
                         onPick={(v) => { const t = audioTracks.find((a) => (a.id ?? a.language) === v); try { if (t) player.audioTrack = t; } catch (e) { /* released */ } }} />
                     </>
                   )}
-                  <Text style={styles.panelLabel}>Repeat</Text>
+                  <Text style={styles.panelLabel}>{tr('Repeat')}</Text>
                   <Chips options={REPEATS} value={prefs.repeat} onPick={(v) => setPref({ repeat: v })} />
-                  <Row title="Play in the background" sub="Keeps playing with the screen off, like a song" value={background} onChange={toggleBackground} />
+                  <Row title={tr('Play in the background')} sub={tr('Keeps playing with the screen off, like a song')} value={background} onChange={toggleBackground} />
 
-                  <Text style={styles.panelSection}>Gestures</Text>
-                  <Row title="Brightness & volume" sub="Swipe up/down: left side brightness, right side volume" value={prefs.swipeLevels} onChange={(v) => setPref({ swipeLevels: v })} />
-                  <Row title="Seek by swiping" sub="Swipe left/right to move through the video" value={prefs.swipeSeek} onChange={(v) => setPref({ swipeSeek: v })} />
-                  <Text style={styles.panelLabel}>Double-tap to skip</Text>
+                  <Text style={styles.panelSection}>{tr('Gestures')}</Text>
+                  <Row title={tr('Brightness & volume')} sub={tr('Swipe up/down: left side brightness, right side volume')} value={prefs.swipeLevels} onChange={(v) => setPref({ swipeLevels: v })} />
+                  <Row title={tr('Seek by swiping')} sub={tr('Swipe left/right to move through the video')} value={prefs.swipeSeek} onChange={(v) => setPref({ swipeSeek: v })} />
+                  <Text style={styles.panelLabel}>{tr('Double-tap to skip')}</Text>
                   <Chips options={DOUBLE_TAP_SECONDS.map((s) => [s, `${s} s`])} value={prefs.doubleTapSeconds} onPick={(v) => setPref({ doubleTapSeconds: v })} />
                 </>
               )}

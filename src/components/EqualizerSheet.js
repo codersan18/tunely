@@ -7,6 +7,7 @@ import { useSettings } from '../context/SettingsContext';
 import { usePlayer } from '../context/PlayerContext';
 import { EQ_BANDS } from '../../modules/audio-editor';
 import { EQ_PRESETS, presetName } from '../utils/eqPresets';
+import { tr } from '../i18n';
 
 const db = (v) => `${v > 0 ? '+' : ''}${v} dB`;
 
@@ -24,8 +25,8 @@ export default function EqualizerSheet({ visible, onClose }) {
       <View style={styles.body}>
         <View style={styles.head}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Equalizer</Text>
-            <Text style={styles.sub}>{eqOn ? preset : 'Off'}</Text>
+            <Text style={styles.title}>{tr('Equalizer')}</Text>
+            <Text style={styles.sub}>{eqOn ? preset : tr('Off')}</Text>
           </View>
           <Switch
             value={!!eqOn}
@@ -36,7 +37,7 @@ export default function EqualizerSheet({ visible, onClose }) {
         </View>
 
         {eqStatus && eqStatus.supported === false && eqOn && (
-          <Text style={styles.warn}>Your phone didn't let VibeRoom use its equalizer. It may work once a song is playing.</Text>
+          <Text style={styles.warn}>{tr('Your phone didn\'t let VibeRoom use its equalizer. It may work once a song is playing.')}</Text>
         )}
 
         <View style={[styles.chips, !eqOn && styles.dim]}>
@@ -54,7 +55,7 @@ export default function EqualizerSheet({ visible, onClose }) {
           {EQ_BANDS.map((band, i) => (
             <View key={band}>
               <View style={styles.sliderHead}>
-                <Text style={styles.label}>{band}{i === 0 ? '  · bass' : i === EQ_BANDS.length - 1 ? '  · treble' : ''}</Text>
+                <Text style={styles.label}>{band}{i === 0 ? tr('  · bass') : i === EQ_BANDS.length - 1 ? tr('  · treble') : ''}</Text>
                 <Text style={styles.value}>{db(bands[i])}</Text>
               </View>
               <Slider value={bands[i]} min={-12} max={12} step={1} center
@@ -62,7 +63,7 @@ export default function EqualizerSheet({ visible, onClose }) {
             </View>
           ))}
         </View>
-        <Text style={styles.note}>Applies to every song you play, until you turn it off.</Text>
+        <Text style={styles.note}>{tr('Applies to every song you play, until you turn it off.')}</Text>
       </View>
     </Sheet>
   );

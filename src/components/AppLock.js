@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { useSettings } from '../context/SettingsContext';
 import { LOCK_SUPPORTED, unlock, isAsking } from '../utils/appLock';
+import { tr } from '../i18n';
 
 // Settings → Privacy → App lock "Whole app": covers the app when it opens, and when it comes back
 // after more than a minute away, until the phone's fingerprint / face / PIN is given.
@@ -49,11 +50,11 @@ export default function AppLock() {
   return (
     <View style={[StyleSheet.absoluteFill, styles.screen]} accessibilityViewIsModal>
       <Ionicons name="lock-closed" size={56} color={colors.accent} />
-      <Text style={styles.title}>VibeRoom is locked</Text>
-      <Text style={styles.sub}>Use your fingerprint, face or phone PIN to open it.</Text>
+      <Text style={styles.title}>{tr('VibeRoom is locked')}</Text>
+      <Text style={styles.sub}>{tr('Use your fingerprint, face or phone PIN to open it.')}</Text>
       <Pressable onPress={tryUnlock} style={styles.button} accessibilityRole="button">
         <Ionicons name="finger-print" size={20} color={colors.onAccent} />
-        <Text style={styles.buttonText}>Unlock</Text>
+        <Text style={styles.buttonText}>{tr('Unlock')}</Text>
       </Pressable>
     </View>
   );

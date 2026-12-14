@@ -13,6 +13,7 @@ import { usePlayer } from '../context/PlayerContext';
 import { SOUND_KINDS, SAVE_OPTIONS, SAVE_NOTE, setPhoneSound } from '../utils/phoneSounds';
 import { toast } from '../utils/platform';
 import { EQ_PRESETS, FLAT, presetName } from '../utils/eqPresets';
+import { tr } from '../i18n';
 
 // Audio editor: cut a song, shape its sound, and save it on the phone as a ringtone, alarm,
 // notification sound or just a new file. Everything runs on the phone (modules/audio-editor).
@@ -76,7 +77,7 @@ export default function EditorScreen({ navigation, route }) {
   const [eq, setEq] = useState(FLAT);
   const [preview, setPreview] = useState(null); // null | { positionMs }
   const [saveOpen, setSaveOpen] = useState(false);
-  const [name, setName] = useState(`${source.title || 'My sound'} (edit)`);
+  const [name, setName] = useState(tr('{x} (edit)', { x: source.title || tr('My sound') }));
   const [saving, setSaving] = useState(null); // null | kind
   const [saved, setSaved] = useState(null);   // result of exportEdit
 
@@ -97,7 +98,7 @@ export default function EditorScreen({ navigation, route }) {
       })
       .catch((e) => {
         if (e.code === 'ERR_CANCELLED') return;
-        setError(e.message || 'VibeRoom could not read this file.');
+        setError(e.message || tr('VibeRoom could not read this file.'));
         setPhase('error');
       });
   }, [source.uri]);
@@ -108,7 +109,7 @@ export default function EditorScreen({ navigation, route }) {
       AudioEditor.addListener('onPreviewProgress', (e) => setPreview((p) => (p ? { positionMs: e.positionMs } : p))),
       AudioEditor.addListener('onPreviewEnd', (e) => {
         setPreview(null);
-        if (e.error) toast(`Couldn't play: ${e.error}`);
+        if (e.error) toast(tr('Couldn\'t play: {error}', { error: e.error }));
       }),
     ];
     load();
@@ -161,14 +162,14 @@ export default function EditorScreen({ navigation, route }) {
     setSaving(kind); setProgress(0);
     try {
       const r = await AudioEditor.exportEdit(source.uri, {
-        ...paramsRef.current, startMs: start, endMs: end, name: name.trim() || source.title || 'My sound',
+        ...paramsRef.current, startMs: start, endMs: end, name: name.trim() || source.title || tr('My sound'),
         artist: source.artist || '', kind,
       });
       setSaveOpen(false);
       setSaved(r);
       if (kind !== 'music') setPhoneSound(r.uri, kind, null, r.name);
     } catch (e) {
-      if (e.code !== 'ERR_CANCELLED') toast(`Couldn't save: ${e.message}`);
+      if (e.code !== 'ERR_CANCELLED') toast(tr('Couldn\'t save: {message}', { message: e.message }));
     } finally {
       setSaving(null);
     }
@@ -189,7 +190,7 @@ export default function EditorScreen({ navigation, route }) {
     body = (
       <View style={styles.center}>
         <ActivityIndicator color={colors.accent} size="large" />
-        <Text style={styles.centerText}>Reading the song… {Math.round(progress * 100)}%</Text>
+        <Text style={styles.centerText}>{tr('Reading the song… {x}%', { x: Math.round(progress * 100) })}</Text>
       </View>
     );
   } else if (phase === 'error') {
@@ -197,7 +198,7 @@ export default function EditorScreen({ navigation, route }) {
       <View style={styles.center}>
         <Ionicons name="alert-circle-outline" size={42} color={colors.danger} />
         <Text style={styles.centerText}>{error}</Text>
-        <Pressable onPress={load} style={styles.retry}><Text style={styles.retryText}>Try again</Text></Pressable>
+        <Pressable onPress={load} style={styles.retry}><Text style={styles.retryText}>{tr('Try again')}</Text></Pressable>
       </View>
     );
   } else {
@@ -218,52 +219,52 @@ export default function EditorScreen({ navigation, route }) {
             <Text style={styles.timeEdge}>{clock(duration)}</Text>
           </View>
           <View style={styles.nudges}>
-            <Nudge label="Start" ms={start} onMinus={() => nudgeStart(-100)} onPlus={() => nudgeStart(100)} />
+            <Nudge label={tr('Start')} ms={start} onMinus={() => nudgeStart(-100)} onPlus={() => nudgeStart(100)} />
             <View style={styles.lengthBox}>
-              <Text style={styles.nudgeLabel}>Length</Text>
+              <Text style={styles.nudgeLabel}>{tr('Length')}</Text>
               <Text style={styles.length}>{clock(end - start)}</Text>
             </View>
-            <Nudge label="End" ms={end} onMinus={() => nudgeEnd(-100)} onPlus={() => nudgeEnd(100)} />
+            <Nudge label={tr('End')} ms={end} onMinus={() => nudgeEnd(-100)} onPlus={() => nudgeEnd(100)} />
           </View>
 
           <View style={styles.playRow}>
             <Pressable onPress={markStart} disabled={!previewing} style={[styles.mark, !previewing && styles.off]}>
               <Ionicons name="flag-outline" size={16} color={colors.text} />
-              <Text style={styles.markText}>Start here</Text>
+              <Text style={styles.markText}>{tr('Start here')}</Text>
             </Pressable>
-            <Pressable onPress={togglePreview} style={styles.play} accessibilityLabel={previewing ? 'Stop' : 'Play the cut'}>
+            <Pressable onPress={togglePreview} style={styles.play} accessibilityLabel={previewing ? tr('Stop') : tr('Play the cut')}>
               <Ionicons name={previewing ? 'stop' : 'play'} size={30} color={colors.onAccent} style={!previewing && { marginLeft: 3 }} />
             </Pressable>
             <Pressable onPress={markEnd} disabled={!previewing} style={[styles.mark, !previewing && styles.off]}>
               <Ionicons name="flag" size={16} color={colors.text} />
-              <Text style={styles.markText}>End here</Text>
+              <Text style={styles.markText}>{tr('End here')}</Text>
             </Pressable>
           </View>
-          <Text style={styles.hint}>Drag the white handles, or drag the green part to move it. While it plays, tap Start here / End here.</Text>
+          <Text style={styles.hint}>{tr('Drag the white handles, or drag the green part to move it. While it plays, tap Start here / End here.')}</Text>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Length</Text>
+          <Text style={styles.cardTitle}>{tr('Length')}</Text>
           <Chips
             options={[...LENGTHS.filter((l) => l < duration), duration]}
             value={end - start}
-            label={(l) => (l === duration ? 'Whole song' : `${l / 1000} s`)}
+            label={(l) => (l === duration ? tr('Whole song') : `${l / 1000} s`)}
             onChange={(l) => (l === duration ? setCut(0, duration) : setLength(l))}
           />
-          <Text style={styles.sub}>Ringtones usually play 20–30 s; SMS sounds 3–5 s.</Text>
+          <Text style={styles.sub}>{tr('Ringtones usually play 20–30 s; SMS sounds 3–5 s.')}</Text>
         </View>
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <Text style={styles.cardTitle}>Sound</Text>
-            {!!changed && <Pressable onPress={reset} hitSlop={8}><Text style={styles.reset}>Reset</Text></Pressable>}
+            <Text style={styles.cardTitle}>{tr('Sound')}</Text>
+            {!!changed && <Pressable onPress={reset} hitSlop={8}><Text style={styles.reset}>{tr('Reset')}</Text></Pressable>}
           </View>
-          <Text style={styles.label}>Fade in</Text>
-          <Chips options={FADES} value={fadeIn} label={(f) => (f ? `${f / 1000} s` : 'Off')} onChange={setFadeIn} />
-          <Text style={styles.label}>Fade out</Text>
-          <Chips options={FADES} value={fadeOut} label={(f) => (f ? `${f / 1000} s` : 'Off')} onChange={setFadeOut} />
+          <Text style={styles.label}>{tr('Fade in')}</Text>
+          <Chips options={FADES} value={fadeIn} label={(f) => (f ? `${f / 1000} s` : tr('Off'))} onChange={setFadeIn} />
+          <Text style={styles.label}>{tr('Fade out')}</Text>
+          <Chips options={FADES} value={fadeOut} label={(f) => (f ? `${f / 1000} s` : tr('Off'))} onChange={setFadeOut} />
           <View style={styles.sliderHead}>
-            <Text style={styles.label}>Volume</Text>
+            <Text style={styles.label}>{tr('Volume')}</Text>
             <Text style={styles.value}>{db(gainDb)}</Text>
           </View>
           <Slider value={gainDb} min={-10} max={10} step={1} center onChange={setGainDb} />
@@ -271,7 +272,7 @@ export default function EditorScreen({ navigation, route }) {
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <Text style={styles.cardTitle}>Equalizer</Text>
+            <Text style={styles.cardTitle}>{tr('Equalizer')}</Text>
             <Text style={styles.value}>{preset}</Text>
           </View>
           <Chips options={PRESETS.map((p) => p.name)} value={preset} label={(n) => n}
@@ -279,14 +280,14 @@ export default function EditorScreen({ navigation, route }) {
           {EQ_BANDS.map((band, i) => (
             <View key={band}>
               <View style={styles.sliderHead}>
-                <Text style={styles.label}>{band}{i === 0 ? '  · bass' : i === EQ_BANDS.length - 1 ? '  · treble' : ''}</Text>
+                <Text style={styles.label}>{band}{i === 0 ? tr('  · bass') : i === EQ_BANDS.length - 1 ? tr('  · treble') : ''}</Text>
                 <Text style={styles.value}>{db(eq[i])}</Text>
               </View>
               <Slider value={eq[i]} min={-12} max={12} step={1} center
                 onChange={(v) => setEq((cur) => cur.map((x, j) => (j === i ? v : x)))} />
             </View>
           ))}
-          <Text style={styles.sub}>Press play to hear changes as you make them.</Text>
+          <Text style={styles.sub}>{tr('Press play to hear changes as you make them.')}</Text>
         </View>
       </ScrollView>
     );
@@ -295,11 +296,11 @@ export default function EditorScreen({ navigation, route }) {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel="Close">
+        <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel={tr('Close')}>
           <Ionicons name="chevron-down" size={28} color={colors.text} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={styles.h1}>{source.title || 'Edit sound'}</Text>
+          <Text numberOfLines={1} style={styles.h1}>{source.title || tr('Edit sound')}</Text>
           {!!source.artist && <Text numberOfLines={1} style={styles.artist}>{source.artist}</Text>}
         </View>
         <Pressable
@@ -307,18 +308,18 @@ export default function EditorScreen({ navigation, route }) {
           disabled={phase !== 'ready'}
           style={[styles.saveBtn, phase !== 'ready' && styles.off]}
         >
-          <Text style={styles.saveText}>Save</Text>
+          <Text style={styles.saveText}>{tr('Save')}</Text>
         </Pressable>
       </View>
       {body}
 
       <Sheet visible={saveOpen} onClose={() => !saving && setSaveOpen(false)}>
-        <Text style={styles.sheetTitle}>Save {clock(end - start)} of sound</Text>
+        <Text style={styles.sheetTitle}>{tr('Save {x} of sound', { x: clock(end - start) })}</Text>
         <TextInput
           value={name}
           onChangeText={setName}
           style={styles.input}
-          placeholder="Name"
+          placeholder={tr('Name')}
           placeholderTextColor={colors.textDim}
           maxLength={80}
           editable={!saving}
@@ -327,7 +328,7 @@ export default function EditorScreen({ navigation, route }) {
           <SheetItem
             key={o.kind}
             icon={o.icon}
-            label={saving === o.kind ? `Saving… ${Math.round(progress * 100)}%` : o.set}
+            label={saving === o.kind ? tr('Saving… {x}%', { x: Math.round(progress * 100) }) : tr(o.set)}
             color={saving && saving !== o.kind ? colors.textDim : colors.text}
             onPress={saving ? undefined : () => doSave(o.kind)}
             right={saving === o.kind ? <ActivityIndicator color={colors.accent} /> : null}
@@ -342,17 +343,17 @@ export default function EditorScreen({ navigation, route }) {
             <View style={styles.doneHead}>
               <Ionicons name="checkmark-circle" size={36} color={colors.accent} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.sheetTitle}>Saved “{saved.name}”</Text>
+                <Text style={styles.sheetTitle}>{tr('Saved “{saved}”', { saved: saved.name })}</Text>
                 <Text style={styles.sub}>{saved.folder} · {clock(saved.durationMs)}</Text>
               </View>
             </View>
             {Object.entries(SOUND_KINDS).filter(([k]) => k !== saved.kind).map(([k, o]) => (
               <SheetItem key={k} icon={o.icon} label={o.set} onPress={() => setPhoneSound(saved.uri, k, null, saved.name)} />
             ))}
-            <SheetItem icon="folder-open-outline" label="See all my ringtones & edits"
+            <SheetItem icon="folder-open-outline" label={tr('See all my ringtones & edits')}
               onPress={() => { setSaved(null); navigation.navigate('Tabs', { screen: 'Library', params: { screen: 'Edits' } }); }} />
-            <SheetItem icon="create-outline" label="Keep editing" onPress={() => setSaved(null)} />
-            <SheetItem icon="close" label="Done" onPress={() => { setSaved(null); navigation.goBack(); }} />
+            <SheetItem icon="create-outline" label={tr('Keep editing')} onPress={() => setSaved(null)} />
+            <SheetItem icon="close" label={tr('Done')} onPress={() => { setSaved(null); navigation.goBack(); }} />
           </>
         )}
       </Sheet>

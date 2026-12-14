@@ -21,6 +21,7 @@ import { savedPosition, savePosition, isLong, loadBookSpeeds, bookSpeedOf, onBoo
 import { toast } from '../utils/platform';
 import { formatTime } from '../theme';
 import AudioEditor, { WIDGET_SUPPORTED, DEVICES_SUPPORTED } from '../../modules/audio-editor';
+import { tr } from '../i18n';
 
 const PlayerContext = createContext(null);
 
@@ -211,7 +212,7 @@ export function PlayerProvider({ children }) {
     savedPosition(t).then((at) => {
       if (!at || native.current[playlist.currentIndex]?.qid !== track.qid) return;
       playlist.seekTo(at).catch(() => {});
-      toast(`Continuing from ${formatTime(at)}`);
+      toast(tr('Continuing from {x}', { x: formatTime(at) }));
     });
   }, [playlist, fresh]);
 

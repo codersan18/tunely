@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { useLocalMusic, PLACE } from '../context/LocalMusicContext';
 import LocalSongs from '../components/LocalSongs';
+import { tr } from '../i18n';
 
 // "On this phone": songs saved on the phone (the list itself is components/LocalSongs.js, which
 // Home → Phone shows too). Everything plays straight from the phone.
@@ -20,7 +21,7 @@ export default function LocalMusicScreen({ navigation }) {
         {!!local.changeFolder && local.status === 'ready' && (
           <Pressable onPress={local.changeFolder} hitSlop={8} style={styles.folderBtn}>
             <Ionicons name="folder-open-outline" size={16} color={colors.text} />
-            <Text style={styles.folderText}>Change folder</Text>
+            <Text style={styles.folderText}>{tr('Change folder')}</Text>
           </Pressable>
         )}
       </View>

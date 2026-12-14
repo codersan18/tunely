@@ -9,6 +9,7 @@ import Sheet, { SheetItem } from '../components/Sheet';
 import { usePlayer } from '../context/PlayerContext';
 import { SOUND_KINDS, setPhoneSound } from '../utils/phoneSounds';
 import { toast, confirmAction } from '../utils/platform';
+import { tr } from '../i18n';
 
 // The sounds made with the editor, saved on the phone (Ringtones/Alarms/Notifications/Music → VibeRoom).
 const KIND_ICON = { ringtone: 'call', alarm: 'alarm', notification: 'chatbubble-ellipses', music: 'musical-note' };
@@ -18,7 +19,7 @@ const seconds = (ms) => {
 };
 
 const asTrack = (e) => ({
-  id: `edit:${e.id}`, title: e.name, artist: 'Your edit', url: e.uri, local: true, duration: e.durationMs / 1000, artwork: null,
+  id: `edit:${e.id}`, title: e.name, artist: tr('Your edit'), url: e.uri, local: true, duration: e.durationMs / 1000, artwork: null,
 });
 
 export default function EditsScreen({ navigation }) {
@@ -34,7 +35,7 @@ export default function EditsScreen({ navigation }) {
   const pickSong = () => navigation.navigate('PickSong');
 
   const remove = (e) => {
-    confirmAction('Delete this sound?', `"${e.name}" will be deleted.`, 'Delete',
+    confirmAction(tr('Delete this sound?'), tr('"{name}" will be deleted.', { name: e.name }), tr('Delete'),
       () => AudioEditor.deleteEdit(e.uri).then(() => { toast('Deleted'); load(); }).catch((err) => toast(err.message)));
   };
 
@@ -47,7 +48,7 @@ export default function EditsScreen({ navigation }) {
         <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
           <Ionicons name="chevron-back" size={28} color={colors.text} />
         </Pressable>
-        <Text style={styles.h1}>Ringtones & edits</Text>
+        <Text style={styles.h1}>{tr('Ringtones & edits')}</Text>
       </View>
 
       <FlatList
@@ -61,16 +62,16 @@ export default function EditsScreen({ navigation }) {
             <Pressable onPress={pickSong} style={({ pressed }) => [styles.newRow, pressed && { opacity: 0.6 }]}>
               <View style={[styles.icon, { backgroundColor: colors.accent }]}><Ionicons name="cut" size={24} color={colors.onAccent} /></View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.title}>New edit</Text>
-                <Text style={styles.sub}>Choose a song from VibeRoom or your own music</Text>
+                <Text style={styles.title}>{tr('New edit')}</Text>
+                <Text style={styles.sub}>{tr('Choose a song from VibeRoom or your own music')}</Text>
               </View>
             </Pressable>
-            <Text style={styles.tip}>Or open any song's ••• menu → Cut / make ringtone.</Text>
+            <Text style={styles.tip}>{tr('Or open any song\'s ••• menu → Cut / make ringtone.')}</Text>
           </View>
         )}
         ListEmptyComponent={edits === null
           ? <ActivityIndicator color={colors.accent} style={{ marginTop: 32 }} />
-          : <Text style={styles.empty}>Nothing yet. Sounds you save in the editor show up here.</Text>}
+          : <Text style={styles.empty}>{tr('Nothing yet. Sounds you save in the editor show up here.')}</Text>}
         renderItem={({ item: e, index }) => {
           const playing = currentTrack?.id === `edit:${e.id}` && isPlaying;
           const badges = [e.isRingtone && 'Ringtone', e.isAlarm && 'Alarm', e.isNotification && 'Notification'].filter(Boolean);
@@ -82,11 +83,11 @@ export default function EditsScreen({ navigation }) {
                 <Text numberOfLines={1} style={styles.sub}>{seconds(e.durationMs)} · {e.folder}</Text>
                 {!!badges.length && (
                   <View style={styles.badges}>
-                    {badges.map((b) => <Text key={b} style={styles.badge}>Your {b.toLowerCase()}</Text>)}
+                    {badges.map((b) => <Text key={b} style={styles.badge}>{tr('Your {x}', { x: b.toLowerCase() })}</Text>)}
                   </View>
                 )}
               </View>
-              <Pressable onPress={() => setOpen(e)} hitSlop={10} style={{ padding: 4 }} accessibilityLabel="More options">
+              <Pressable onPress={() => setOpen(e)} hitSlop={10} style={{ padding: 4 }} accessibilityLabel={tr('More options')}>
                 <Ionicons name="ellipsis-horizontal" size={20} color={colors.textMuted} />
               </Pressable>
             </Pressable>
@@ -102,9 +103,9 @@ export default function EditsScreen({ navigation }) {
               <SheetItem key={k} icon={o.icon} label={o.set}
                 onPress={() => { const e = open; setOpen(null); setPhoneSound(e.uri, k, load, e.name); }} />
             ))}
-            <SheetItem icon="cut-outline" label="Edit again"
+            <SheetItem icon="cut-outline" label={tr('Edit again')}
               onPress={() => { const e = open; setOpen(null); navigation.navigate('Editor', { source: { uri: e.uri, title: e.name } }); }} />
-            <SheetItem icon="trash-outline" label="Delete" color={colors.danger}
+            <SheetItem icon="trash-outline" label={tr('Delete')} color={colors.danger}
               onPress={() => { const e = open; setOpen(null); remove(e); }} />
           </>
         )}

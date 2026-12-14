@@ -6,6 +6,7 @@ import { colors } from '../theme';
 import { fetchFolder, toDriveTrack } from '../api/drive';
 import { usePlayer } from '../context/PlayerContext';
 import TrackRow from '../components/TrackRow';
+import { tr } from '../i18n';
 
 // One shared Google Drive folder (from DriveScreen): its subfolders, then its songs, streamed from Drive.
 const pickRandom = (list) => list[Math.floor(Math.random() * list.length)];
@@ -20,7 +21,7 @@ export default function DriveFolderScreen({ navigation, route }) {
   const fetchIt = useCallback((signal) => {
     fetchFolder({ id, rk }, signal)
       .then(setFolder)
-      .catch((e) => { if (e?.name !== 'AbortError') setError(e?.message || "Couldn't open that folder."); })
+      .catch((e) => { if (e?.name !== 'AbortError') setError(e?.message || tr('Couldn\'t open that folder.')); })
       .finally(() => setLoading(false));
   }, [id, rk]);
   useEffect(() => {
@@ -30,7 +31,7 @@ export default function DriveFolderScreen({ navigation, route }) {
   }, [fetchIt]);
   const load = () => { setLoading(true); setError(''); fetchIt(); };
 
-  const title = folder?.name || name || 'Google Drive';
+  const title = folder?.name || name || tr('Google Drive');
   const tracks = useMemo(() => (folder?.files || []).map((f) => toDriveTrack(f, title)), [folder, title]);
   const playingThis = isPlaying && tracks.some((t) => t.id === currentTrack?.id);
   const play = () => {
@@ -56,13 +57,13 @@ export default function DriveFolderScreen({ navigation, route }) {
       ))}
       {tracks.length > 0 && (
         <View style={styles.actions}>
-          <Pressable onPress={shuffle} style={styles.pillBtn} accessibilityRole="button" accessibilityLabel="Shuffle play">
+          <Pressable onPress={shuffle} style={styles.pillBtn} accessibilityRole="button" accessibilityLabel={tr('Shuffle play')}>
             <Ionicons name="shuffle" size={18} color={colors.text} />
-            <Text style={styles.pillText}>Shuffle</Text>
+            <Text style={styles.pillText}>{tr('Shuffle')}</Text>
           </Pressable>
-          <Text style={styles.count}>{`${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`}</Text>
+          <Text style={styles.count}>{tr(tracks.length === 1 ? '{n} song' : '{n} songs', { n: tracks.length })}</Text>
           <View style={{ flex: 1 }} />
-          <Pressable onPress={play} style={styles.playBtn} accessibilityRole="button" accessibilityLabel={playingThis ? 'Pause' : 'Play all'}>
+          <Pressable onPress={play} style={styles.playBtn} accessibilityRole="button" accessibilityLabel={playingThis ? tr('Pause') : tr('Play all')}>
             <Ionicons name={playingThis ? 'pause' : 'play'} size={26} color={colors.onAccent} style={!playingThis && { marginLeft: 3 }} />
           </Pressable>
         </View>
@@ -76,15 +77,15 @@ export default function DriveFolderScreen({ navigation, route }) {
     empty = (
       <View style={styles.center}>
         <Text style={styles.msg}>{error}</Text>
-        <Pressable onPress={() => load()} style={styles.retry} accessibilityRole="button"><Text style={styles.retryText}>Try again</Text></Pressable>
+        <Pressable onPress={() => load()} style={styles.retry} accessibilityRole="button"><Text style={styles.retryText}>{tr('Try again')}</Text></Pressable>
       </View>
     );
-  } else if (!folder?.folders?.length) empty = <Text style={styles.msg}>No songs in this folder.</Text>;
+  } else if (!folder?.folders?.length) empty = <Text style={styles.msg}>{tr('No songs in this folder.')}</Text>;
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.top}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel="Back">
+        <Pressable onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel={tr('Back')}>
           <Ionicons name="chevron-back" size={28} color={colors.text} />
         </Pressable>
         <Text numberOfLines={1} style={styles.h1}>{title}</Text>

@@ -10,7 +10,7 @@ export const LOCAL_SUPPORTED = typeof document !== 'undefined'
   && (canRememberFolder || 'webkitdirectory' in document.createElement('input'));
 
 export const PLACE = {
-  title: 'Audio',
+  title: tr('Audio'),
   where: 'on this computer',
   icon: 'laptop-outline',
   intro: tr('Play the songs in a music folder on this computer, with their covers and details. They play from the folder; nothing is uploaded or copied.'),

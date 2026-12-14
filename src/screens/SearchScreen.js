@@ -21,7 +21,7 @@ function GroupRow({ item, icon, round, kind, onPress }) {
       <Cover uri={item.artwork} seed={item.name} size={52} round={round} icon={icon} style={!round && { borderRadius: 4 }} />
       <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={styles.itemTitle}>{item.name}</Text>
-        <Text numberOfLines={1} style={styles.itemSub}>{[kind, item.artist, `${item.count} ${item.count === 1 ? 'song' : 'songs'}`].filter(Boolean).join(' · ')}</Text>
+        <Text numberOfLines={1} style={styles.itemSub}>{[tr(kind), item.artist, tr(item.count === 1 ? '{n} song' : '{n} songs', { n: item.count })].filter(Boolean).join(' · ')}</Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
     </Pressable>
@@ -95,7 +95,7 @@ export default function SearchScreen({ navigation }) {
               {groups.folders.length > 0 && <Text style={styles.h2}>{tr("Folders")}</Text>}
             </View>
           )}
-          ListEmptyComponent={!groups.artists.length && <EmptyState icon="search-outline" title={tr("Search your music")} text={`Songs, artists, albums and folders ${PLACE.where} show up here.`} />}
+          ListEmptyComponent={!groups.artists.length && <EmptyState icon="search-outline" title={tr("Search your music")} text={tr('Songs, artists, albums and folders {where} show up here.', { where: tr(PLACE.where) })} />}
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 }}
           renderItem={({ item }) => <GroupRow item={item} icon="folder" kind="Folder" onPress={() => open('folder', item.name)} />}
         />
@@ -114,13 +114,13 @@ export default function SearchScreen({ navigation }) {
               {shownVideos.map((v, i) => <VideoRow key={v.id} video={v} onPress={() => playVideo(i)} />)}
               {videoHits.length > 3 && !allVideos && (
                 <Pressable onPress={() => setAllVideos(true)} hitSlop={6}>
-                  <Text style={styles.more}>{`Show all ${videoHits.length}${videoHits.length === 30 ? '+' : ''} videos`}</Text>
+                  <Text style={styles.more}>{tr('Show all {n}{n2} videos', { n: videoHits.length, n2: videoHits.length === 30 ? '+' : '' })}</Text>
                 </Pressable>
               )}
               {videoHits.length > 0 && results.length > 0 && <Text style={styles.h2}>{tr("Songs")}</Text>}
             </View>
           )}
-          ListEmptyComponent={!artistHits.length && !albumHits.length && !videoHits.length && <EmptyState icon="search-outline" title={tr("No matches")} text={`Nothing matches "${query.trim()}". Check the spelling or try fewer words.`} />}
+          ListEmptyComponent={!artistHits.length && !albumHits.length && !videoHits.length && <EmptyState icon="search-outline" title={tr("No matches")} text={tr('Nothing matches "{x}". Check the spelling or try fewer words.', { x: query.trim() })} />}
           renderItem={({ item }) => <TrackRow track={item} list={results} />}
         />
       )}

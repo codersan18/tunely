@@ -3,6 +3,7 @@ import { View, Text, TextInput, Pressable, StyleSheet, Share, ActivityIndicator 
 import { colors } from '../theme';
 import Sheet from './Sheet';
 import { useJam } from '../context/JamContext';
+import { tr } from '../i18n';
 
 // Player → 👥: start Listen together (friends type the code) or join a friend's.
 export default function JamSheet({ visible, onClose }) {
@@ -13,55 +14,55 @@ export default function JamSheet({ visible, onClose }) {
 
   const run = (fn) => async () => {
     setBusy(true); setError('');
-    try { await fn(); } catch (e) { setError(e.message || 'Something went wrong.'); }
+    try { await fn(); } catch (e) { setError(e.message || tr('Something went wrong.')); }
     setBusy(false);
   };
   const share = (c) => Share.share({
-    message: `Listen with me on VibeRoom! Open the player, tap 👥 Listen together and type the code ${c}`,
+    message: tr('Listen with me on VibeRoom! Open the player, tap 👥 Listen together and type the code {c}', { c }),
   }).catch(() => {});
 
   return (
     <Sheet visible={visible} onClose={onClose}>
       <View style={styles.box}>
-        <Text style={styles.title}>Listen together</Text>
+        <Text style={styles.title}>{tr('Listen together')}</Text>
         {!jam && (
           <>
             <Text style={styles.text}>
-              Friends hear the same song at the same time on their own phones, if they have that song saved too.
+              {tr('Friends hear the same song at the same time on their own phones, if they have that song saved too.')}
             </Text>
             <Pressable onPress={run(async () => share(await start()))} disabled={busy} style={[styles.btn, styles.primary]}>
-              <Text style={styles.primaryText}>Start and invite friends</Text>
+              <Text style={styles.primaryText}>{tr('Start and invite friends')}</Text>
             </Pressable>
-            <Text style={styles.or}>or join a friend</Text>
+            <Text style={styles.or}>{tr('or join a friend')}</Text>
             <View style={styles.joinRow}>
-              <TextInput value={code} onChangeText={(t) => setCode(t.toUpperCase())} placeholder="CODE" maxLength={6}
+              <TextInput value={code} onChangeText={(t) => setCode(t.toUpperCase())} placeholder={tr('CODE')} maxLength={6}
                 autoCapitalize="characters" autoCorrect={false} placeholderTextColor={colors.textDim}
                 style={styles.input} selectionColor={colors.accent} />
               <Pressable onPress={run(() => join(code))} disabled={busy || code.length !== 6}
                 style={[styles.btn, styles.ghost, code.length !== 6 && { opacity: 0.5 }]}>
-                <Text style={styles.ghostText}>Join</Text>
+                <Text style={styles.ghostText}>{tr('Join')}</Text>
               </Pressable>
             </View>
           </>
         )}
         {jam?.role === 'host' && (
           <>
-            <Text style={styles.text}>Friends join with this code. Whatever you play, they hear.</Text>
+            <Text style={styles.text}>{tr('Friends join with this code. Whatever you play, they hear.')}</Text>
             <Text style={styles.code}>{jam.code}</Text>
             <Pressable onPress={() => share(jam.code)} style={[styles.btn, styles.primary]}>
-              <Text style={styles.primaryText}>Invite friends</Text>
+              <Text style={styles.primaryText}>{tr('Invite friends')}</Text>
             </Pressable>
           </>
         )}
         {jam?.role === 'guest' && (
           <>
-            <Text style={styles.text}>You&apos;re listening along with session {jam.code}.</Text>
-            {jam.missing && <Text style={styles.warn}>They&apos;re playing a song that isn&apos;t on your phone. Waiting for the next one…</Text>}
+            <Text style={styles.text}>{tr('You\'re listening along with session {code}.', { code: jam.code })}</Text>
+            {jam.missing && <Text style={styles.warn}>{tr('They\'re playing a song that isn\'t on your phone. Waiting for the next one…')}</Text>}
           </>
         )}
         {!!jam && (
           <Pressable onPress={() => { leave(); onClose(); }} style={[styles.btn, styles.ghost]}>
-            <Text style={styles.ghostText}>{jam.role === 'host' ? 'End for everyone' : 'Leave'}</Text>
+            <Text style={styles.ghostText}>{jam.role === 'host' ? tr('End for everyone') : tr('Leave')}</Text>
           </Pressable>
         )}
         {busy && <ActivityIndicator color={colors.accent} />}

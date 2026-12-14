@@ -5,11 +5,12 @@ import { colors } from '../theme';
 import { usePlayer } from '../context/PlayerContext';
 import { useSettings, SLEEP_FADE_OPTIONS } from '../context/SettingsContext';
 import Sheet, { SheetItem } from './Sheet';
+import { tr } from '../i18n';
 
 // Sleep timer: quick times, any number of minutes, or the end of this song; +10 min while it runs;
 // and how slowly the music fades out before it stops.
 const OPTIONS = [5, 15, 30, 45, 60, 90];
-const fadeLabel = (s) => (s === 0 ? 'No fade' : s < 60 ? `${s} s` : `${s / 60} min`);
+const fadeLabel = (s) => (s === 0 ? tr('No fade') : s < 60 ? `${s} s` : `${s / 60} min`);
 
 export default function SleepTimerSheet({ visible, onClose }) {
   const { sleepAt, sleepAfterTrack, setSleepTimer } = usePlayer();
@@ -23,14 +24,14 @@ export default function SleepTimerSheet({ visible, onClose }) {
   return (
     <Sheet visible={visible} onClose={onClose}>
       <ScrollView>
-        <Text style={styles.title}>Sleep timer</Text>
+        <Text style={styles.title}>{tr('Sleep timer')}</Text>
         {active && (
           <View style={styles.statusRow}>
             <Text style={styles.status}>
-              {sleepAfterTrack ? 'Music will stop at the end of this song' : `Music will stop in ${minutesLeft} min`}
+              {sleepAfterTrack ? tr('Music will stop at the end of this song') : tr('Music will stop in {minutesLeft} min', { minutesLeft })}
             </Text>
             {!!sleepAt && (
-              <Pressable onPress={() => setSleepTimer(minutesLeft + 10)} style={styles.extend} accessibilityLabel="Add 10 minutes">
+              <Pressable onPress={() => setSleepTimer(minutesLeft + 10)} style={styles.extend} accessibilityLabel={tr('Add 10 minutes')}>
                 <Text style={styles.extendText}>+10 min</Text>
               </Pressable>
             )}
@@ -38,19 +39,19 @@ export default function SleepTimerSheet({ visible, onClose }) {
         )}
 
         <View style={styles.custom}>
-          <Text style={styles.label}>Stop after</Text>
-          <Pressable onPress={() => step(-5)} onLongPress={() => step(-30)} style={styles.stepBtn} accessibilityLabel="5 minutes less">
+          <Text style={styles.label}>{tr('Stop after')}</Text>
+          <Pressable onPress={() => step(-5)} onLongPress={() => step(-30)} style={styles.stepBtn} accessibilityLabel={tr('5 minutes less')}>
             <Ionicons name="remove" size={20} color={colors.text} />
           </Pressable>
-          <Text style={styles.customValue}>{custom} min</Text>
-          <Pressable onPress={() => step(5)} onLongPress={() => step(30)} style={styles.stepBtn} accessibilityLabel="5 minutes more">
+          <Text style={styles.customValue}>{tr('{custom} min', { custom })}</Text>
+          <Pressable onPress={() => step(5)} onLongPress={() => step(30)} style={styles.stepBtn} accessibilityLabel={tr('5 minutes more')}>
             <Ionicons name="add" size={20} color={colors.text} />
           </Pressable>
           <Pressable onPress={() => pick(custom)} style={styles.startBtn} accessibilityRole="button">
-            <Text style={styles.startText}>Start</Text>
+            <Text style={styles.startText}>{tr('Start')}</Text>
           </Pressable>
         </View>
-        <Text style={styles.hint}>Tap − / + for 5 minutes, hold for 30.</Text>
+        <Text style={styles.hint}>{tr('Tap − / + for 5 minutes, hold for 30.')}</Text>
 
         <View style={styles.quick}>
           {OPTIONS.map((m) => (
@@ -59,10 +60,10 @@ export default function SleepTimerSheet({ visible, onClose }) {
             </Pressable>
           ))}
         </View>
-        <SheetItem icon="musical-note-outline" label="End of this song" onPress={() => pick('end')} />
+        <SheetItem icon="musical-note-outline" label={tr('End of this song')} onPress={() => pick('end')} />
 
-        <Text style={[styles.label, { paddingHorizontal: 20, marginTop: 6 }]}>Fade out</Text>
-        <Text style={styles.hint}>The music gets quieter slowly before it stops.</Text>
+        <Text style={[styles.label, { paddingHorizontal: 20, marginTop: 6 }]}>{tr('Fade out')}</Text>
+        <Text style={styles.hint}>{tr('The music gets quieter slowly before it stops.')}</Text>
         <View style={styles.quick}>
           {SLEEP_FADE_OPTIONS.map((s) => (
             <Pressable key={s} onPress={() => set({ sleepFade: s })} style={[styles.chip, sleepFade === s && styles.chipOn]}>
@@ -71,7 +72,7 @@ export default function SleepTimerSheet({ visible, onClose }) {
           ))}
         </View>
 
-        {active && <SheetItem icon="close-circle-outline" color={colors.danger} label="Turn off timer" onPress={() => pick(null)} />}
+        {active && <SheetItem icon="close-circle-outline" color={colors.danger} label={tr('Turn off timer')} onPress={() => pick(null)} />}
       </ScrollView>
     </Sheet>
   );

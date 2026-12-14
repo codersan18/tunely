@@ -9,20 +9,21 @@ import { getStats, onStatsChange, wrappedYears, isWrappedSeason, getStreak, getB
 import { usePlayer } from '../context/PlayerContext';
 import { useCatalog } from '../context/CatalogContext';
 import { useLocalMusic } from '../context/LocalMusicContext';
+import { tr } from '../i18n';
 
 // "Your VibeRoom": this listener's top songs, artists and listening time (kept on the phone only).
 
 const PERIODS = [
-  { key: 'month', label: 'This month' },
-  { key: 'year', label: 'This year' },
-  { key: 'all', label: 'All time' },
+  { key: 'month', label: tr('This month') },
+  { key: 'year', label: tr('This year') },
+  { key: 'all', label: tr('All time') },
 ];
 
 const formatListening = (s) => {
   const m = Math.round(s / 60);
-  if (m < 60) return { big: `${m}`, unit: m === 1 ? 'minute' : 'minutes' };
+  if (m < 60) return { big: `${m}`, unit: m === 1 ? tr('minute') : tr('minutes') };
   const h = Math.floor(m / 60);
-  return { big: `${h}h ${m % 60}m`, unit: 'listening' };
+  return { big: `${h}h ${m % 60}m`, unit: tr('listening') };
 };
 
 export default function StatsScreen({ navigation }) {
@@ -79,7 +80,7 @@ export default function StatsScreen({ navigation }) {
         <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
           <Ionicons name="chevron-back" size={28} color={colors.text} />
         </Pressable>
-        <Text style={styles.h1}>Your VibeRoom</Text>
+        <Text style={styles.h1}>{tr('Your VibeRoom')}</Text>
       </View>
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.chips}>
@@ -94,7 +95,7 @@ export default function StatsScreen({ navigation }) {
           <Pressable onPress={() => navigation.navigate('Wrapped', { year: wrapYear })} style={({ pressed }) => [styles.wrapped, pressed && { opacity: 0.7 }]}
             accessibilityRole="button">
             <Ionicons name="sparkles" size={20} color={colors.accent} />
-            <Text style={styles.wrappedText}>Your {wrapYear} Wrapped</Text>
+            <Text style={styles.wrappedText}>{tr('Your {wrapYear} Wrapped', { wrapYear })}</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
           </Pressable>
         )}
@@ -105,11 +106,11 @@ export default function StatsScreen({ navigation }) {
           <View style={styles.heroRow}>
             <View>
               <Text style={styles.heroNum}>{stats?.plays || 0}</Text>
-              <Text style={styles.heroLabel}>plays</Text>
+              <Text style={styles.heroLabel}>{tr('plays')}</Text>
             </View>
             <View>
               <Text style={styles.heroNum}>{stats?.songCount || 0}</Text>
-              <Text style={styles.heroLabel}>different songs</Text>
+              <Text style={styles.heroLabel}>{tr('different songs')}</Text>
             </View>
           </View>
         </LinearGradient>
@@ -119,10 +120,10 @@ export default function StatsScreen({ navigation }) {
             <Ionicons name="flame" size={28} color={streak.current ? '#FF8A3D' : colors.textDim} />
             <View style={{ flex: 1 }}>
               <Text style={styles.streakBig}>
-                {streak.current} {streak.current === 1 ? 'day' : 'days'} in a row
+                {tr(streak.current === 1 ? '{n} day in a row' : '{n} days in a row', { n: streak.current })}
               </Text>
               <Text style={styles.sub}>
-                {streak.current && !streak.today ? 'Play a song today to keep it going · ' : ''}Best: {streak.best} {streak.best === 1 ? 'day' : 'days'}
+                {streak.current && !streak.today ? tr('Play a song today to keep it going · ') : ''}{tr(streak.best === 1 ? 'Best: {n} day' : 'Best: {n} days', { n: streak.best })}
               </Text>
             </View>
           </View>
@@ -131,8 +132,8 @@ export default function StatsScreen({ navigation }) {
         {!!badges.length && (
           <>
             <View style={styles.badgeHead}>
-              <Text style={[styles.h2, { marginTop: 0, marginBottom: 0 }]}>Badges</Text>
-              <Text style={styles.sub}>{earned} of {badges.length}</Text>
+              <Text style={[styles.h2, { marginTop: 0, marginBottom: 0 }]}>{tr('Badges')}</Text>
+              <Text style={styles.sub}>{tr('{earned} of {n}', { earned, n: badges.length })}</Text>
             </View>
             <View style={styles.badges}>
               {shownBadges.map((b) => (
@@ -148,17 +149,17 @@ export default function StatsScreen({ navigation }) {
             </View>
             {badges.length > 6 && (
               <Pressable onPress={() => setAllBadges((v) => !v)} hitSlop={8} style={{ alignSelf: 'center', marginTop: 4 }}>
-                <Text style={styles.more}>{allBadges ? 'Show fewer' : 'Show all badges'}</Text>
+                <Text style={styles.more}>{allBadges ? tr('Show fewer') : tr('Show all badges')}</Text>
               </Pressable>
             )}
           </>
         )}
 
         {stats && !stats.plays ? (
-          <Text style={styles.empty}>Play some songs and your top songs and artists will show up here.</Text>
+          <Text style={styles.empty}>{tr('Play some songs and your top songs and artists will show up here.')}</Text>
         ) : (
           <>
-            <Text style={styles.h2}>Top songs</Text>
+            <Text style={styles.h2}>{tr('Top songs')}</Text>
             {(stats?.topSongs || []).map((r, i) => {
               const playable = available.get(r.track.id);
               return (
@@ -174,26 +175,26 @@ export default function StatsScreen({ navigation }) {
                     <Text numberOfLines={1} style={styles.title}>{r.track.title}</Text>
                     <Text numberOfLines={1} style={styles.sub}>{r.track.artist}</Text>
                   </View>
-                  <Text style={styles.plays}>{r.plays} {r.plays === 1 ? 'play' : 'plays'}</Text>
+                  <Text style={styles.plays}>{tr(r.plays === 1 ? '{n} play' : '{n} plays', { n: r.plays })}</Text>
                 </Pressable>
               );
             })}
 
-            <Text style={styles.h2}>Top artists</Text>
+            <Text style={styles.h2}>{tr('Top artists')}</Text>
             {(stats?.topArtists || []).map((a, i) => (
               <View key={a.name} style={styles.row}>
                 <Text style={styles.rank}>{i + 1}</Text>
                 <Cover seed={a.name} icon="person" round size={48} />
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={styles.title}>{a.name}</Text>
-                  <Text style={styles.sub}>{Math.round(a.seconds / 60)} min</Text>
+                  <Text style={styles.sub}>{tr('{x} min', { x: Math.round(a.seconds / 60) })}</Text>
                 </View>
-                <Text style={styles.plays}>{a.plays} {a.plays === 1 ? 'play' : 'plays'}</Text>
+                <Text style={styles.plays}>{tr(a.plays === 1 ? '{n} play' : '{n} plays', { n: a.plays })}</Text>
               </View>
             ))}
           </>
         )}
-        <Text style={styles.note}>Kept on your phone only. A song counts as played after 30 seconds.</Text>
+        <Text style={styles.note}>{tr('Kept on your phone only. A song counts as played after 30 seconds.')}</Text>
       </ScrollView>
     </SafeAreaView>
   );
