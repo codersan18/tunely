@@ -19,3 +19,11 @@ export async function restartApp() {
   try { await Updates.reloadAsync(); return; } catch (e) { /* dev build, or updates off */ }
   try { DevSettings.reload(); } catch (e) { /* nothing else to try */ }
 }
+
+// Other small choices needed before the first screen is drawn (e.g. the app language).
+export function loadPref(key) {
+  try { return SecureStore.getItem(`viberoom.${key}`); } catch (e) { return null; }
+}
+export function savePref(key, value) {
+  try { SecureStore.setItem(`viberoom.${key}`, value); } catch (e) { /* not saved */ }
+}

@@ -15,6 +15,7 @@ import SleepDetector from './src/components/SleepDetector';
 import CarVoice from './src/components/CarVoice';
 import WelcomeTour from './src/components/WelcomeTour';
 import LockScreenLyrics from './src/components/LockScreenLyrics';
+import CoverFinder from './src/components/CoverFinder';
 import { defaultOrientation } from './src/utils/orientation';
 
 defaultOrientation(); // phones upright, tablets turn freely
@@ -92,6 +93,7 @@ function ProfileGate({ openingDone }) {
               <CarVoice />
               <WelcomeTour ready={openingDone} />
               <LockScreenLyrics />
+              <CoverFinder />
               </JamProvider>
               </SelectionProvider>
             </PlayerProvider>

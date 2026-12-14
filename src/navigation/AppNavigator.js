@@ -34,6 +34,7 @@ import SongLinkHandler from '../components/SongLinkHandler';
 import OpenWithHandler from '../components/OpenWithHandler';
 import DriveScreen from '../screens/DriveScreen';
 import DriveFolderScreen from '../screens/DriveFolderScreen';
+import { tr } from '../i18n';
 
 const Root = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -99,10 +100,10 @@ function Tabs({ navigation }) {
         ),
       })}
     >
-      <Tab.Screen name="Home" component={HomeStack} />
-      <Tab.Screen name="Search" component={SearchStack} />
-      <Tab.Screen name="Library" component={LibraryStack} options={{ title: 'Your Library' }} />
-      <Tab.Screen name="Profile" component={ProfileStack} />
+      <Tab.Screen name="Home" component={HomeStack} options={{ title: tr('Home') }} />
+      <Tab.Screen name="Search" component={SearchStack} options={{ title: tr('Search') }} />
+      <Tab.Screen name="Library" component={LibraryStack} options={{ title: tr('Your Library') }} />
+      <Tab.Screen name="Profile" component={ProfileStack} options={{ title: tr('Profile') }} />
     </Tab.Navigator>
     </>
   );

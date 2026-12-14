@@ -16,6 +16,8 @@
 //   GET    /jams/:code            -> { songKey, position, playing } with position moved on to now;
 //                                    404 once the host stopped or after 6 hours without a report
 //   DELETE /jams/:code?token=     -> the host ends the session
+//   POST   /crashes               -> the app reports an error { device, message, stack?, version?, platform?,
+//                                    os?, model?, fatal? } (no names, accounts or songs; 30 a day per device)
 //   GET    /drive/folder?id=&rk=  -> a Google Drive folder shared as "Anyone with the link":
 //                                    { id, name, folders: [{ id, name, rk }], files: [{ id, name, size, rk }] }
 //                                    (needs the GOOGLE_API_KEY env var; the key never reaches the app)
@@ -43,6 +45,8 @@
 //   PATCH  /admin/songs/:id       -> edit a song's details (title, artist, album, genre, language, mood)
 //   DELETE /admin/songs/:id       -> remove a song and its files
 //   GET    /admin/storage         -> how full object storage is; uploads stop at 90%
+//   GET    /admin/crashes?hours=  -> errors of the last hours (default 24), grouped by kind
+//                                    [{ sig, message, stack, count, devices, versions, last }]
 //   GET    /admin/requests        -> song requests, open ones first
 //   PATCH  /admin/requests/:id    -> { done: true|false }
 //   DELETE /admin/requests/:id    -> remove a request
@@ -608,6 +612,46 @@ async function driveFolder(url) {
   return json(200, body);
 }
 
+// ---------- crash reports ----------
+// The app sends its errors (components/CrashReporter.js); .github/workflows/crash-alert.yml asks
+// for the last day's every few hours and opens a GitHub issue per new kind of error.
+
+async function addCrash(body) {
+  const message = clean(body.message, 300);
+  if (!message || !deviceOk(body.device)) return json(400, { error: 'bad_request' });
+  const recent = await sql(
+    `SELECT count(*)::int AS n FROM crashes WHERE device = $1 AND created_at > now() - interval '1 day'`,
+    [body.device],
+  );
+  if (Number(recent[0]?.n) >= 30) return json(200, { ok: true, dropped: true }); // a crash loop: enough
+  const stack = typeof body.stack === 'string' ? body.stack.slice(0, 4000) : null;
+  // Same kind of error = same message and first line of the stack, numbers left out.
+  const sig = createHash('sha256').update(`${message}|${(stack || '').split('\n')[1] || ''}`.replace(/\d+/g, '#')).digest('hex').slice(0, 12);
+  await sql(
+    `INSERT INTO crashes (sig, message, stack, version, platform, os, model, fatal, device)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [sig, message, stack, clean(body.version, 40) || null, clean(body.platform, 20) || null, clean(body.os, 40) || null,
+      clean(body.model, 60) || null, body.fatal === true, body.device],
+  );
+  await sql(`DELETE FROM crashes WHERE created_at < now() - interval '60 days'`).catch(() => {});
+  return json(200, { ok: true });
+}
+
+async function listCrashes(url) {
+  const hours = Math.min(Math.max(Number(url.searchParams.get('hours')) || 24, 1), 24 * 60);
+  const rows = await sql(
+    `SELECT sig, min(message) AS message, (array_agg(stack ORDER BY created_at DESC))[1] AS stack,
+            count(*)::int AS count, count(DISTINCT device)::int AS devices, bool_or(fatal) AS fatal,
+            array_agg(DISTINCT version) FILTER (WHERE version IS NOT NULL) AS versions,
+            array_agg(DISTINCT coalesce(platform, '?') || ' ' || coalesce(os, '') || ' ' || coalesce(model, '')) AS phones,
+            max(created_at) AS last
+       FROM crashes WHERE created_at > now() - make_interval(hours => $1)
+      GROUP BY sig ORDER BY count(*) DESC LIMIT 50`,
+    [hours],
+  );
+  return json(200, { crashes: rows });
+}
+
 // ---------- song requests ----------
 
 const toRequest = (r) => ({
@@ -1111,6 +1155,7 @@ async function route(request) {
       if (request.method === 'POST' && path === '/listeners') return await keyListeners(await request.json().catch(() => ({})));
       if (request.method === 'GET' && path === '/drive/folder') return await driveFolder(url);
       if (request.method === 'POST' && path === '/requests') return await addRequest(await request.json());
+      if (request.method === 'POST' && path === '/crashes') return await addCrash(obj(await request.json().catch(() => ({}))));
       if (request.method === 'POST' && path === '/jams') return await startJam();
       const jam = path.match(/^\/jams\/([^/]+)$/);
       if (jam && request.method === 'POST') return await reportJam(jam[1], obj(await request.json().catch(() => ({}))));
@@ -1162,6 +1207,7 @@ async function route(request) {
         if (request.method === 'POST' && path === '/admin/prepare') return await prepare(await request.json());
         if (request.method === 'POST' && path === '/admin/songs') return await saveSong(await request.json());
         if (request.method === 'GET' && path === '/admin/storage') return await storageStatus();
+        if (request.method === 'GET' && path === '/admin/crashes') return await listCrashes(url);
         if (request.method === 'GET' && path === '/admin/requests') return await listRequests();
         const rq = path.match(/^\/admin\/requests\/([^/]+)$/);
         if (request.method === 'PATCH' && rq) return await updateRequest(rq[1], await request.json());

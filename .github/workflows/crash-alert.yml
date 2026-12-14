@@ -1,0 +1,68 @@
+# Tells the repo owner when VibeRoom crashes on someone's phone.
+# Every 3 hours it asks the backend for the last day's errors (sent by the app, see
+# src/utils/crashReports.js), grouped by kind. Each new kind of error gets a GitHub issue assigned
+# to the owner (GitHub emails new assigned issues) with the message, where in the code, the app
+# versions and phones. A kind that already has an open issue gets a comment when it happens again.
+# Close the issue once it's fixed; if it comes back, a new one opens.
+# Needs the VIBEROOM_ADMIN_KEY repository secret.
+name: Crash alert
+
+on:
+  schedule:
+    - cron: '30 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check crashes and alert
+        env:
+          ADMIN_KEY: ${{ secrets.VIBEROOM_ADMIN_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ADMIN_KEY" ]; then echo "VIBEROOM_ADMIN_KEY secret is not set"; exit 1; fi
+          curl -sf -H "x-admin-key: $ADMIN_KEY" \
+            "https://br-polished-mud-azcthrf7-api.compute.c-3.ap-southeast-1.aws.neon.tech/admin/crashes?hours=3" > crashes.json
+          gh label create crash --repo "$REPO" --color B60205 --description "VibeRoom crashed on a phone" --force >/dev/null
+          node -e "
+            const { crashes } = JSON.parse(require('fs').readFileSync('crashes.json', 'utf8'));
+            console.log(crashes.length + ' kinds of error in the last 3 hours');
+            require('fs').writeFileSync('kinds.json', JSON.stringify(crashes));
+          "
+          count=$(node -e "console.log(JSON.parse(require('fs').readFileSync('kinds.json')).length)")
+          for i in $(seq 0 $((count - 1))); do
+            node -e "
+              const c = JSON.parse(require('fs').readFileSync('kinds.json'))[$i];
+              const fs = require('fs');
+              fs.writeFileSync('sig.txt', c.sig);
+              fs.writeFileSync('title.txt', ('Crash: ' + c.message).slice(0, 120) + ' [' + c.sig + ']');
+              fs.writeFileSync('body.md', [
+                '**' + c.count + '** time(s) on **' + c.devices + '** phone(s) in the last 3 hours' + (c.fatal ? ' — the app closed or showed \"Something went wrong\".' : '.'),
+                '',
+                '- App versions: ' + (c.versions || []).join(', '),
+                '- Phones: ' + (c.phones || []).join(', '),
+                '- Last: ' + c.last,
+                '',
+                '\`\`\`',
+                c.message,
+                (c.stack || '').slice(0, 3000),
+                '\`\`\`',
+                '',
+                'Close this issue once it is fixed. If the same error happens again later, a new issue opens.',
+              ].join('\n'));
+            "
+            sig=$(cat sig.txt)
+            open=$(gh issue list --repo "$REPO" --label crash --state open --search "$sig in:title" --json number --jq '.[0].number // empty')
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --repo "$REPO" --body-file body.md
+            else
+              gh issue create --repo "$REPO" --label crash --assignee "$OWNER" --title "$(cat title.txt)" --body-file body.md
+            fi
+          done

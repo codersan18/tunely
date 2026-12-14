@@ -13,6 +13,7 @@ import TrackRow from './TrackRow';
 import EmptyState from './EmptyState';
 import Cover from './Cover';
 import Sheet, { SheetItem } from './Sheet';
+import { tr } from '../i18n';
 
 // Songs saved on the phone: Songs, Recently played, Most played, WhatsApp audio, Others, and
 // grouped by artist, album or folder. A search box, sorting, one-tap Play / Shuffle, and each
@@ -20,20 +21,20 @@ import Sheet, { SheetItem } from './Sheet';
 // Used by the Audio screen and by Home → Audio. `header` sits above everything and scrolls with it.
 
 const GROUPS = [
-  { key: 'artists', title: 'Artists', icon: 'person', round: true },
-  { key: 'albums', title: 'Albums', icon: 'disc' },
-  { key: 'folders', title: 'Folders', icon: 'folder' },
+  { key: 'artists', title: tr('Artists'), icon: 'person', round: true },
+  { key: 'albums', title: tr('Albums'), icon: 'disc' },
+  { key: 'folders', title: tr('Folders'), icon: 'folder' },
 ];
 const SPECIAL = [
-  { key: 'recent', title: 'Recently played' },
-  { key: 'top', title: 'Most played' },
+  { key: 'recent', title: tr('Recently played') },
+  { key: 'top', title: tr('Most played') },
 ];
 const SORTS = [
-  { key: 'added', label: 'Recently added', icon: 'time-outline' },
-  { key: 'title', label: 'Title (A–Z)', icon: 'text-outline' },
-  { key: 'artist', label: 'Artist (A–Z)', icon: 'person-outline' },
-  { key: 'longest', label: 'Longest first', icon: 'hourglass-outline' },
-  { key: 'shortest', label: 'Shortest first', icon: 'timer-outline' },
+  { key: 'added', label: tr("Recently added"), icon: 'time-outline' },
+  { key: 'title', label: tr("Title (A–Z)"), icon: 'text-outline' },
+  { key: 'artist', label: tr("Artist (A–Z)"), icon: 'person-outline' },
+  { key: 'longest', label: tr("Longest first"), icon: 'hourglass-outline' },
+  { key: 'shortest', label: tr("Shortest first"), icon: 'timer-outline' },
 ];
 const SORT_KEY = 'viberoom:local-sort:v1';
 const byText = (f) => (a, b) => (a[f] || '').localeCompare(b[f] || '', undefined, { sensitivity: 'base' });
@@ -138,7 +139,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
             <>
               <Text style={styles.msg}>{denied ? PLACE.denied : PLACE.intro}</Text>
               <Pressable onPress={local.requestAccess} style={styles.allowBtn}>
-                <Text style={styles.allowText}>{denied ? 'Open settings' : PLACE.allow}</Text>
+                <Text style={styles.allowText}>{denied ? tr('Open settings') : PLACE.allow}</Text>
               </Pressable>
             </>
           ) : (
@@ -153,10 +154,10 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
   }
 
   const chips = [
-    { key: 'songs', label: `Songs · ${byCategory.songs.length}` },
-    ...(driveSongs.length || fromDrive ? [{ key: 'drive', label: `From Drive · ${driveSongs.length}` }] : []),
+    { key: 'songs', label: tr('Songs · {n}', { n: byCategory.songs.length }) },
+    ...(driveSongs.length || fromDrive ? [{ key: 'drive', label: tr('From Drive · {n}', { n: driveSongs.length }) }] : []),
     ...SPECIAL.map((s) => ({ key: s.key, label: s.title })),
-    ...CATEGORIES.filter((c) => c.key !== 'songs').map((c) => ({ key: c.key, label: `${c.title} · ${byCategory[c.key].length}` })),
+    ...CATEGORIES.filter((c) => c.key !== 'songs').map((c) => ({ key: c.key, label: `${tr(c.title)} · ${byCategory[c.key].length}` })),
     ...GROUPS.map((g) => ({ key: g.key, label: g.title })),
   ];
   const sortInfo = SORTS.find((s) => s.key === sort);
@@ -198,7 +199,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
         <View style={styles.searchRow}>
           <View style={[styles.search, { flex: 1 }]}>
             <Ionicons name="search" size={18} color={colors.textMuted} />
-            <TextInput value={query} onChangeText={setQuery} placeholder={`Search songs ${PLACE.where}`} placeholderTextColor={colors.textDim}
+            <TextInput value={query} onChangeText={setQuery} placeholder={tr(`Search songs ${PLACE.where}`)} placeholderTextColor={colors.textDim}
               style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
             {!!query && (
               <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">
@@ -225,7 +226,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
           <View style={styles.actions}>
             <Pressable onPress={() => shufflePlay(list)} style={styles.pillBtn} accessibilityRole="button" accessibilityLabel="Shuffle play">
               <Ionicons name="shuffle" size={18} color={colors.text} />
-              <Text style={styles.pillText}>Shuffle</Text>
+              <Text style={styles.pillText}>{tr("Shuffle")}</Text>
             </Pressable>
             {sortable ? (
               <Pressable onPress={() => setSortMenu(true)} style={styles.pillBtn} accessibilityRole="button" accessibilityLabel={`Sort: ${sortInfo.label}`}>
@@ -268,7 +269,7 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
   const menus = (
     <>
       <Sheet visible={sortMenu} onClose={() => setSortMenu(false)}>
-        <Text style={styles.sheetTitle}>Sort by</Text>
+        <Text style={styles.sheetTitle}>{tr("Sort by")}</Text>
         {SORTS.map((s) => (
           <SheetItem key={s.key} icon={s.icon} label={s.label} color={sort === s.key ? colors.accent : colors.text}
             onPress={() => chooseSort(s.key)} right={sort === s.key ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null} />
@@ -276,11 +277,11 @@ export default function LocalSongs({ navigation, header = null, contentStyle }) 
       </Sheet>
       <Sheet visible={!!groupMenu} onClose={() => setGroupMenu(null)}>
         <Text style={styles.sheetTitle} numberOfLines={1}>{groupMenu}</Text>
-        <SheetItem icon="play" label="Play" onPress={() => { playGroup(groupMenu); setGroupMenu(null); }} />
-        <SheetItem icon="shuffle" label="Shuffle" onPress={() => { playGroup(groupMenu, true); setGroupMenu(null); }} />
-        <SheetItem icon="list" label="Open" onPress={() => { openGroup(groupMenu); setGroupMenu(null); }} />
+        <SheetItem icon="play" label={tr("Play")} onPress={() => { playGroup(groupMenu); setGroupMenu(null); }} />
+        <SheetItem icon="shuffle" label={tr("Shuffle")} onPress={() => { playGroup(groupMenu, true); setGroupMenu(null); }} />
+        <SheetItem icon="list" label={tr("Open")} onPress={() => { openGroup(groupMenu); setGroupMenu(null); }} />
         {tab === 'folders' && (
-          <SheetItem icon="eye-off-outline" label="Hide this folder" onPress={() => {
+          <SheetItem icon="eye-off-outline" label={tr("Hide this folder")} onPress={() => {
             local.hideFolder(groupMenu); toast(`Hidden "${groupMenu}". Show it again in Settings.`); setGroupMenu(null);
           }} />
         )}

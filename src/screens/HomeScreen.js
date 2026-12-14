@@ -14,10 +14,11 @@ import ContinueListening from '../components/ContinueListening';
 import { useProfiles } from '../context/ProfilesContext';
 import { greeting } from '../utils/greeting';
 import { isWrappedSeason, wrappedYears, onStatsChange } from '../utils/stats';
+import { tr } from '../i18n';
 
 // Home: Audio (the songs saved on the phone: tap one, or Play / Shuffle) and Videos.
 const MODE_KEY = 'viberoom:home-mode:v2';
-const MODES = [['audio', 'Audio', 'musical-notes'], ['videos', 'Videos', 'film']];
+const MODES = [['audio', tr('Audio'), 'musical-notes'], ['videos', tr('Videos'), 'film']];
 
 export default function HomeScreen({ navigation }) {
   const name = useProfiles().profile?.name || '';
@@ -56,8 +57,8 @@ export default function HomeScreen({ navigation }) {
             style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.8 }]}>
             <LinearGradient colors={['#4B2BD6', '#B23A8F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
               <Ionicons name="sparkles" size={22} color="#fff" />
-              <Text style={styles.wrappedTitle} numberOfLines={1}>{year} Wrapped</Text>
-              <Text style={styles.wrappedSub} numberOfLines={2}>Your year in music</Text>
+              <Text style={styles.wrappedTitle} numberOfLines={1}>{tr('{year} Wrapped', { year })}</Text>
+              <Text style={styles.wrappedSub} numberOfLines={2}>{tr("Your year in music")}</Text>
             </LinearGradient>
           </Pressable>
         )}

@@ -21,6 +21,8 @@ import { STILL_MINUTES } from '../components/SleepDetector';
 import { ALARM_SUPPORTED, scheduleAlarm, openAlarmSettings, alarmLabel } from '../utils/wakeAlarm';
 import { useLibrary } from '../context/LibraryContext';
 import { appVersionLong } from '../utils/appVersion';
+import { crashReportsOn, setCrashReports } from '../utils/crashReports';
+import { tr, LANGUAGES, language, setLanguage } from '../i18n';
 
 function Section({ title, children }) {
   return (
@@ -53,6 +55,16 @@ function Link({ icon, title, sub, onPress }) {
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
     </Pressable>
+  );
+}
+
+// Settings → Crash reports (utils/crashReports.js): on unless turned off here.
+function CrashReportsSwitch() {
+  const [on, setOn] = useState(crashReportsOn);
+  return (
+    <SwitchRow title={tr("Send crash reports")}
+      sub={tr("When something breaks, the error, app version and phone model are sent so it can be fixed. Nothing personal is sent.")}
+      value={on} onChange={(v) => { setOn(v); setCrashReports(v); }} />
   );
 }
 
@@ -92,7 +104,7 @@ function WakeUp() {
   const sources = [['liked', 'Liked songs'], ['shuffle', 'Shuffle all'], ...playlists.slice(0, 8).map((p) => [p.id, p.title])];
   return (
     <>
-      <SwitchRow title="Wake up to music" sub="Every day at this time, your music starts quietly and gets louder over 3 minutes."
+      <SwitchRow title={tr("Wake up to music")} sub={tr("Every day at this time, your music starts quietly and gets louder over 3 minutes.")}
         value={!!a.on} onChange={(v) => change({ on: v })} />
       <Text style={styles.time}>{alarmLabel(a.h, a.m)}</Text>
       <View style={styles.timeRow}>
@@ -157,26 +169,26 @@ function BackupButtons() {
       <View style={styles.backupRow}>
         <Pressable onPress={backUp} disabled={busy} style={[styles.backupBtn, busy && { opacity: 0.5 }]} accessibilityRole="button">
           <Ionicons name="cloud-download-outline" size={18} color={colors.onAccent} />
-          <Text style={styles.backupText}>Back up now</Text>
+          <Text style={styles.backupText}>{tr("Back up now")}</Text>
         </Pressable>
         <Pressable onPress={restore} style={[styles.backupBtn, styles.backupGhost]} accessibilityRole="button">
           <Ionicons name="refresh" size={18} color={colors.text} />
-          <Text style={[styles.backupText, { color: colors.text }]}>Restore</Text>
+          <Text style={[styles.backupText, { color: colors.text }]}>{tr("Restore")}</Text>
         </Pressable>
       </View>
       {SHARE_BACKUP_SUPPORTED && (
         <>
           <Pressable onPress={toDrive} disabled={busy} style={[styles.backupBtn, styles.backupGhost, { marginTop: 10, flex: 0 }, busy && { opacity: 0.5 }]} accessibilityRole="button">
             <Ionicons name="logo-google" size={18} color={colors.text} />
-            <Text style={[styles.backupText, { color: colors.text }]}>Save to Google Drive</Text>
+            <Text style={[styles.backupText, { color: colors.text }]}>{tr("Save to Google Drive")}</Text>
           </Pressable>
-          <Text style={[styles.rowSub, { marginTop: 6 }]}>Pick Drive in the share menu. To restore it on a new phone, tap Restore and choose Drive in the file picker.</Text>
+          <Text style={[styles.rowSub, { marginTop: 6 }]}>{tr("Pick Drive in the share menu. To restore it on a new phone, tap Restore and choose Drive in the file picker.")}</Text>
         </>
       )}
       {FOLDERS_SUPPORTED && (
         <View style={[styles.switchRow, { marginTop: 14 }]}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.rowTitle}>Back up every week</Text>
+            <Text style={styles.rowTitle}>{tr("Back up every week")}</Text>
             <Text style={styles.rowSub}>
               {!auto ? "Saves the backup by itself once a week, in a folder you pick (replacing last week's)."
                 : auto.error ? `Couldn't save the last backup in ${folderName(auto.uri)}. Turn this off and on to pick the folder again.`
@@ -211,8 +223,8 @@ function LockChoice() {
   };
   return (
     <>
-      <Text style={styles.rowTitle}>App lock</Text>
-      <Text style={styles.rowSub}>Uses your phone's fingerprint, face or screen-lock PIN. "Whole app" asks when VibeRoom opens or comes back after a minute away.</Text>
+      <Text style={styles.rowTitle}>{tr("App lock")}</Text>
+      <Text style={styles.rowSub}>{tr("Uses your phone's fingerprint, face or screen-lock PIN. \"Whole app\" asks when VibeRoom opens or comes back after a minute away.")}</Text>
       <Chips options={LOCK_OPTIONS} value={lock} label={(v) => LOCK_LABELS[v]} onChange={choose} />
     </>
   );
@@ -226,7 +238,7 @@ function HiddenGate() {
   return (
     <Pressable onPress={async () => { if (await unlock('Show hidden songs')) setOpen(true); }} style={[styles.backupBtn, styles.backupGhost, { alignSelf: 'flex-start' }]} accessibilityRole="button">
       <Ionicons name="lock-closed-outline" size={18} color={colors.text} />
-      <Text style={[styles.backupText, { color: colors.text }]}>Unlock to see hidden songs</Text>
+      <Text style={[styles.backupText, { color: colors.text }]}>{tr("Unlock to see hidden songs")}</Text>
     </Pressable>
   );
 }
@@ -236,8 +248,8 @@ function ShortFiles() {
   const { minLength, setMinLength } = useLocalMusic();
   return (
     <>
-      <Text style={styles.rowTitle}>Ignore files shorter than</Text>
-      <Text style={styles.rowSub}>Keeps notification sounds and short clips out of your songs. WhatsApp audio and recordings aren't affected.</Text>
+      <Text style={styles.rowTitle}>{tr("Ignore files shorter than")}</Text>
+      <Text style={styles.rowSub}>{tr("Keeps notification sounds and short clips out of your songs. WhatsApp audio and recordings aren't affected.")}</Text>
       <Chips options={MIN_LENGTH_OPTIONS} value={minLength} label={(s) => (s ? `${s / 60} min` : '30 s')} onChange={setMinLength} />
     </>
   );
@@ -247,13 +259,13 @@ function ShortFiles() {
 function HiddenList() {
   const { hiddenSongs, hiddenFolders, unhideSong, unhideFolder } = useLocalMusic();
   if (!hiddenSongs.length && !hiddenFolders.length) {
-    return <Text style={styles.rowSub}>Nothing hidden. Hide a song from its ••• menu, or a folder by long-pressing it in Audio → Folders.</Text>;
+    return <Text style={styles.rowSub}>{tr("Nothing hidden. Hide a song from its ••• menu, or a folder by long-pressing it in Audio → Folders.")}</Text>;
   }
   const row = (key, icon, title, onShow) => (
     <View key={key} style={styles.hiddenRow}>
       <Ionicons name={icon} size={18} color={colors.textMuted} />
       <Text numberOfLines={1} style={[styles.rowTitle, { flex: 1, fontWeight: '600' }]}>{title}</Text>
-      <Pressable onPress={onShow} hitSlop={8} style={styles.showBtn}><Text style={styles.showText}>Show</Text></Pressable>
+      <Pressable onPress={onShow} hitSlop={8} style={styles.showBtn}><Text style={styles.showText}>{tr("Show")}</Text></Pressable>
     </View>
   );
   return (
@@ -291,10 +303,10 @@ function ThemePicker() {
   );
   return (
     <>
-      <Text style={styles.rowTitle}>Appearance</Text>
+      <Text style={styles.rowTitle}>{tr("Appearance")}</Text>
       <Chips options={['dark', 'light']} value={pick.mode} label={(m) => (m === 'dark' ? '🌙 Dark' : '☀️ Light')}
         onChange={(m) => setPick((p) => ({ ...p, mode: m, ...(p.id === 'wallpaper' && wall ? { primary: m === 'light' ? wall.light : wall.primary } : null) }))} />
-      <Text style={[styles.rowTitle, { marginTop: 16, marginBottom: 10 }]}>Colors</Text>
+      <Text style={[styles.rowTitle, { marginTop: 16, marginBottom: 10 }]}>{tr("Colors")}</Text>
       <View style={styles.themes}>
         {!!wall && (
           <Pressable onPress={() => setPick((p) => ({ ...p, id: 'wallpaper', primary: p.mode === 'light' ? wall.light : wall.primary, secondary: wall.secondary }))}
@@ -303,7 +315,7 @@ function ThemePicker() {
               <View style={[styles.themeDot, { backgroundColor: wall.primary }]} />
               <View style={[styles.themeDot, { backgroundColor: wall.secondary, marginLeft: -8 }]} />
             </View>
-            <Text style={[styles.themeName, wallOn && { color: wall.primary }]}>Wallpaper</Text>
+            <Text style={[styles.themeName, wallOn && { color: wall.primary }]}>{tr("Wallpaper")}</Text>
           </Pressable>
         )}
         {THEMES.map((t) => {
@@ -320,11 +332,11 @@ function ThemePicker() {
           );
         })}
       </View>
-      <Text style={[styles.rowTitle, { marginTop: 16 }]}>Primary color</Text>
-      <Text style={styles.rowSub}>Buttons, highlights, the play button.</Text>
+      <Text style={[styles.rowTitle, { marginTop: 16 }]}>{tr("Primary color")}</Text>
+      <Text style={styles.rowSub}>{tr("Buttons, highlights, the play button.")}</Text>
       {swatchRow(PRIMARY_SWATCHES, pick.primary, (c) => setPick((p) => ({ ...p, id: 'custom', primary: c })), '#000')}
-      <Text style={[styles.rowTitle, { marginTop: 14 }]}>Secondary color</Text>
-      <Text style={styles.rowSub}>The mini player, switches, backgrounds.</Text>
+      <Text style={[styles.rowTitle, { marginTop: 14 }]}>{tr("Secondary color")}</Text>
+      <Text style={styles.rowSub}>{tr("The mini player, switches, backgrounds.")}</Text>
       {swatchRow(SECONDARY_SWATCHES, pick.secondary, (c) => setPick((p) => ({ ...p, id: 'custom', secondary: c })), '#fff')}
 
       <View style={[styles.preview, { backgroundColor: pick.mode === 'light' ? '#F6F6F8' : '#0E0E10', borderWidth: 2, borderColor: pick.secondary }]}>
@@ -332,22 +344,22 @@ function ThemePicker() {
           <Ionicons name="play" size={18} color="#000" style={{ marginLeft: 2 }} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.previewTitle, { color: pick.mode === 'light' ? '#111114' : '#fff' }]}>Preview</Text>
+          <Text style={[styles.previewTitle, { color: pick.mode === 'light' ? '#111114' : '#fff' }]}>{tr("Preview")}</Text>
           <Text style={[styles.previewSub, { color: pick.primary }]}>{preset ? preset.name : 'Custom'}</Text>
         </View>
       </View>
       {changed2 && (
         <Pressable onPress={apply} style={[styles.applyBtn, { backgroundColor: pick.primary }]} accessibilityRole="button">
-          <Text style={styles.applyText}>Apply theme</Text>
+          <Text style={styles.applyText}>{tr("Apply theme")}</Text>
         </Pressable>
       )}
-      {changed2 && <Text style={[styles.rowSub, { textAlign: 'center' }]}>The app restarts to change its colors.</Text>}
+      {changed2 && <Text style={[styles.rowSub, { textAlign: 'center' }]}>{tr("The app restarts to change its colors.")}</Text>}
     </>
   );
 }
 
 export default function SettingsScreen({ navigation }) {
-  const { transitions, dataSaver, speed, eqOn, eqBands, crossfade, resumeLong, levelOn, resumeOnConnect, visualizer, sleepDetect, lockLyrics, set } = useSettings();
+  const { transitions, dataSaver, speed, eqOn, eqBands, crossfade, resumeLong, levelOn, resumeOnConnect, visualizer, sleepDetect, lockLyrics, findCovers, set } = useSettings();
   const [eqMenu, setEqMenu] = useState(false);
 
   return (
@@ -356,18 +368,31 @@ export default function SettingsScreen({ navigation }) {
         <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
           <Ionicons name="chevron-back" size={28} color={colors.text} />
         </Pressable>
-        <Text style={styles.h1}>Settings</Text>
+        <Text style={styles.h1}>{tr("Settings")}</Text>
       </View>
       <ScrollView contentContainerStyle={styles.body}>
-        <Section title="Playback">
-          <Text style={styles.rowTitle}>Crossfade</Text>
-          <Text style={styles.rowSub}>The end of a song blends into the start of the next one, with no silence between them.</Text>
+        <Section title={tr('Language')}>
+          <View style={styles.chips}>
+            {LANGUAGES.map((l) => (
+              <Pressable key={l.id} onPress={() => l.id !== language && setLanguage(l.id)}
+                style={[styles.chip, language === l.id && styles.chipOn]} accessibilityRole="button"
+                accessibilityState={{ selected: language === l.id }} accessibilityLabel={l.english || l.label}>
+                <Text style={[styles.chipText, language === l.id && { color: colors.onAccent }]}>{l.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={[styles.rowSub, { marginTop: 8 }]}>{tr('The app restarts in the new language.')}</Text>
+        </Section>
+
+        <Section title={tr("Playback")}>
+          <Text style={styles.rowTitle}>{tr("Crossfade")}</Text>
+          <Text style={styles.rowSub}>{tr("The end of a song blends into the start of the next one, with no silence between them.")}</Text>
           <Chips options={CROSSFADE_OPTIONS} value={crossfade} label={(s) => (s ? `${s} s` : 'Off')} onChange={(s) => set({ crossfade: s })} />
 
           {!crossfade && (
             <>
-              <Text style={[styles.rowTitle, { marginTop: 18 }]}>Smooth transitions</Text>
-              <Text style={styles.rowSub}>Each song fades out at the end and the next one fades in.</Text>
+              <Text style={[styles.rowTitle, { marginTop: 18 }]}>{tr("Smooth transitions")}</Text>
+              <Text style={styles.rowSub}>{tr("Each song fades out at the end and the next one fades in.")}</Text>
               <Chips options={TRANSITION_OPTIONS} value={transitions} label={(s) => (s ? `${s} s` : 'Off')} onChange={(s) => set({ transitions: s })} />
             </>
           )}
@@ -375,8 +400,8 @@ export default function SettingsScreen({ navigation }) {
           {DEVICES_SUPPORTED && (
             <View style={[styles.switchRow, { marginTop: 18 }]}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.rowTitle}>Play when headphones connect</Text>
-                <Text style={styles.rowSub}>Carries on playing when headphones, a Bluetooth speaker or your car connect. Unplugging always pauses.</Text>
+                <Text style={styles.rowTitle}>{tr("Play when headphones connect")}</Text>
+                <Text style={styles.rowSub}>{tr("Carries on playing when headphones, a Bluetooth speaker or your car connect. Unplugging always pauses.")}</Text>
               </View>
               <Switch
                 value={resumeOnConnect}
@@ -390,8 +415,8 @@ export default function SettingsScreen({ navigation }) {
           {LEVEL_AVAILABLE && (
             <View style={[styles.switchRow, { marginTop: 18 }]}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.rowTitle}>Even out volume</Text>
-                <Text style={styles.rowSub}>Quiet and loud songs play at a similar volume, so you don't keep changing it. Needs Android 9 or newer.</Text>
+                <Text style={styles.rowTitle}>{tr("Even out volume")}</Text>
+                <Text style={styles.rowSub}>{tr("Quiet and loud songs play at a similar volume, so you don't keep changing it. Needs Android 9 or newer.")}</Text>
               </View>
               <Switch
                 value={levelOn}
@@ -404,8 +429,8 @@ export default function SettingsScreen({ navigation }) {
 
           <View style={[styles.switchRow, { marginTop: 18 }]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Continue long files</Text>
-              <Text style={styles.rowSub}>Recordings, audiobooks and other files over 10 minutes carry on where you stopped.</Text>
+              <Text style={styles.rowTitle}>{tr("Continue long files")}</Text>
+              <Text style={styles.rowSub}>{tr("Recordings, audiobooks and other files over 10 minutes carry on where you stopped.")}</Text>
             </View>
             <Switch
               value={resumeLong}
@@ -416,14 +441,14 @@ export default function SettingsScreen({ navigation }) {
           </View>
 
           {Platform.OS !== 'web' && (
-            <SwitchRow style={{ marginTop: 18 }} title="Lyrics on the lock screen"
-              sub="For songs with timed lyrics, the line being sung shows on the lock screen, in the notification and in the car."
+            <SwitchRow style={{ marginTop: 18 }} title={tr("Lyrics on the lock screen")}
+              sub={tr("For songs with timed lyrics, the line being sung shows on the lock screen, in the notification and in the car.")}
               value={!!lockLyrics} onChange={(v) => set({ lockLyrics: v })} />
           )}
 
           {VISUALIZER_SUPPORTED && (
-            <SwitchRow style={{ marginTop: 18 }} title="Music visualizer"
-              sub="Bars that move with the music over the cover. Android asks for the microphone, but nothing is recorded."
+            <SwitchRow style={{ marginTop: 18 }} title={tr("Music visualizer")}
+              sub={tr("Bars that move with the music over the cover. Android asks for the microphone, but nothing is recorded.")}
               value={!!visualizer}
               onChange={async (v) => {
                 if (v && !(await allowVisualizer())) { toast('The visualizer needs that permission.'); return; }
@@ -431,21 +456,21 @@ export default function SettingsScreen({ navigation }) {
               }} />
           )}
 
-          <Text style={[styles.rowTitle, { marginTop: 18 }]}>Playback speed</Text>
-          <Text style={styles.rowSub}>Also in the player (the speed button).</Text>
+          <Text style={[styles.rowTitle, { marginTop: 18 }]}>{tr("Playback speed")}</Text>
+          <Text style={styles.rowSub}>{tr("Also in the player (the speed button).")}</Text>
           <Chips options={SPEED_OPTIONS} value={speed} label={(s) => `${s}×`} onChange={(s) => set({ speed: s })} />
 
           {EQ_AVAILABLE && (
             <View style={{ marginTop: 10 }}>
-              <Link icon="options-outline" title="Equalizer" sub={eqOn ? `On · ${presetName(eqBands)}` : 'Off · bass, treble and presets'} onPress={() => setEqMenu(true)} />
+              <Link icon="options-outline" title={tr("Equalizer")} sub={eqOn ? `On · ${presetName(eqBands)}` : 'Off · bass, treble and presets'} onPress={() => setEqMenu(true)} />
             </View>
           )}
         </Section>
 
         {(ALARM_SUPPORTED || STILLNESS_SUPPORTED) && (
-          <Section title="Night & morning">
+          <Section title={tr("Night & morning")}>
             {STILLNESS_SUPPORTED && (
-              <SwitchRow title="Sleep detection"
+              <SwitchRow title={tr("Sleep detection")}
                 sub={`From 10 PM to 6 AM, if your phone lies still for ${STILL_MINUTES} minutes while music plays, it fades out and stops.`}
                 value={!!sleepDetect} onChange={(v) => set({ sleepDetect: v })} style={{ marginBottom: 18 }} />
             )}
@@ -454,10 +479,10 @@ export default function SettingsScreen({ navigation }) {
         )}
 
         {DATA_SAVER_AVAILABLE && (
-          <Section title="Data">
+          <Section title={tr("Data")}>
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.rowTitle}>Data saver</Text>
+                <Text style={styles.rowTitle}>{tr("Data saver")}</Text>
                 <Text style={styles.rowSub}>
                   On mobile data, load only a little ahead instead of the whole song and the next one.
                   Uses less data; songs may pause on a weak signal. Wi-Fi is not affected.
@@ -473,32 +498,44 @@ export default function SettingsScreen({ navigation }) {
           </Section>
         )}
 
-        <Section title="Backup">
+        <Section title={tr("Backup")}>
           <BackupButtons />
         </Section>
 
         {LOCAL_SUPPORTED && (
-          <Section title="Short files">
+          <Section title={tr("Covers")}>
+            <SwitchRow title={tr("Find missing covers")}
+              sub={tr("Songs without a picture get their real cover from Apple's music catalogue. Only the song's title and artist are sent.")}
+              value={findCovers !== false} onChange={(v) => set({ findCovers: v })} />
+          </Section>
+        )}
+
+        {LOCAL_SUPPORTED && (
+          <Section title={tr("Short files")}>
             <ShortFiles />
           </Section>
         )}
 
         {LOCK_SUPPORTED && (
-          <Section title="Privacy">
+          <Section title={tr("Privacy")}>
             <LockChoice />
           </Section>
         )}
 
-        <Section title="Hidden songs & folders">
+        <Section title={tr("Crash reports")}>
+          <CrashReportsSwitch />
+        </Section>
+
+        <Section title={tr("Hidden songs & folders")}>
           <HiddenGate />
         </Section>
 
-        <Section title="Theme">
+        <Section title={tr("Theme")}>
           <ThemePicker />
         </Section>
 
-        <Section title="More">
-          <Link icon="stats-chart" title="Your VibeRoom" sub="Your top songs, artists and listening time" onPress={() => navigation.navigate('Stats')} />
+        <Section title={tr("More")}>
+          <Link icon="stats-chart" title={tr("Your VibeRoom")} sub={tr("Your top songs, artists and listening time")} onPress={() => navigation.navigate('Stats')} />
         </Section>
 
         <Text style={styles.version} selectable>

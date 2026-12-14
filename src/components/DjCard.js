@@ -9,6 +9,7 @@ import { useLibrary } from '../context/LibraryContext';
 import { buildDjMix } from '../utils/djMix';
 import { press } from '../utils/haptics';
 import { toast } from '../utils/platform';
+import { tr } from '../i18n';
 
 // Home: "Your DJ", one tap for a long mix of your favourites and songs like them (utils/djMix.js).
 // `compact`: a half-width tile beside the Wrapped tile.
@@ -35,8 +36,8 @@ export default function DjCard({ compact = false }) {
         accessibilityRole="button" accessibilityLabel={label}>
         <LinearGradient colors={[colors.accentDark, '#3A1F5C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
           {busy ? <ActivityIndicator color="#fff" style={{ alignSelf: 'flex-start' }} /> : <Ionicons name="radio" size={22} color="#fff" />}
-          <Text style={styles.title} numberOfLines={1}>Your DJ</Text>
-          <Text style={styles.sub} numberOfLines={2}>A mix of what you love</Text>
+          <Text style={styles.title} numberOfLines={1}>{tr("Your DJ")}</Text>
+          <Text style={styles.sub} numberOfLines={2}>{tr("A mix of what you love")}</Text>
         </LinearGradient>
       </Pressable>
     );
@@ -50,8 +51,8 @@ export default function DjCard({ compact = false }) {
           {busy ? <ActivityIndicator color={colors.onAccent} /> : <Ionicons name="radio" size={26} color={colors.onAccent} />}
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Your DJ</Text>
-          <Text style={styles.sub}>Your favourites and songs like them, mixed for you</Text>
+          <Text style={styles.title}>{tr("Your DJ")}</Text>
+          <Text style={styles.sub}>{tr("Your favourites and songs like them, mixed for you")}</Text>
         </View>
         <Ionicons name="play-circle" size={36} color="#fff" />
       </LinearGradient>

@@ -22,6 +22,7 @@ in the Neon project **tunely** (`round-pond-23269926`, branch `main` = `br-polis
 | POST | `/jams/:code` | host | `{ token, songKey, position, playing }`: what the host plays (hashed key, never the name) |
 | GET | `/jams/:code` | anyone | `{ songKey, position, playing }`, position moved on to now; 404 when ended or 6 h quiet |
 | DELETE | `/jams/:code?token=` | host | end the session |
+| POST | `/crashes` | anyone | the app reports an error `{ device, message, stack?, version?, platform?, os?, model?, fatal? }` (no names, accounts or songs; 30 a day per device; kept 60 days) |
 | GET | `/drive/folder?id=&rk=` | anyone | list a Google Drive folder shared as "Anyone with the link" (subfolders + audio files) |
 | POST | `/admin/verify` | admin | check the password |
 | POST | `/admin/prepare` | admin | duplicate check, returns 15-minute upload URLs |
@@ -29,6 +30,7 @@ in the Neon project **tunely** (`round-pond-23269926`, branch `main` = `br-polis
 | PATCH | `/admin/songs/:id` | admin | edit title, artist, album, genre, language, mood |
 | DELETE | `/admin/songs/:id` | admin | remove a song and its files |
 | GET | `/admin/storage` | admin | how full object storage is (uploads stop at 90%) |
+| GET | `/admin/crashes?hours=24` | admin | errors of the last hours, grouped by kind (used by `.github/workflows/crash-alert.yml`) |
 | GET | `/admin/requests` | admin | song requests, open ones first |
 | PATCH | `/admin/requests/:id` | admin | `{ done: true/false }` |
 | DELETE | `/admin/requests/:id` | admin | remove a request |
@@ -136,6 +138,19 @@ CREATE TABLE song_requests (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX song_requests_device ON song_requests (device, created_at DESC);
+
+-- Crash reports from the app (components/CrashReporter.js); rows older than 60 days are removed
+CREATE TABLE crashes (
+  id bigserial PRIMARY KEY,
+  sig text NOT NULL,                          -- kind of error: hash of message + first stack line
+  message text NOT NULL, stack text,
+  version text, platform text, os text, model text,
+  fatal boolean NOT NULL DEFAULT false,
+  device text NOT NULL,                       -- random install ID from the app
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX crashes_recent ON crashes (created_at, sig);
+CREATE INDEX crashes_device ON crashes (device, created_at DESC);
 ```
 
 ## Accounts and sync

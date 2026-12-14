@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { readTags } from '../utils/readTags';
 import { localCover } from '../utils/localCover';
 import * as source from '../utils/localSource';
+import { cleanTitle, cleanArtist } from '../utils/songNames';
 
 // Songs already saved on the phone (Music, Download, WhatsApp audio…), found through Android's
 // media library, or on the web the songs in a music folder on the computer (utils/localSource*.js).
@@ -16,6 +17,7 @@ export const IMPORT_FOLDER = source.IMPORT_FOLDER; // where songs added from Dri
 const TAGS_KEY = 'tunely:localTags:v1'; // { [file id]: { m: modificationTime, title, artist, album } }
 const EDITS_KEY = 'tunely:localDetails:v1'; // { [track id]: { title, artist, album } } the person typed
 const HIDDEN_KEY = 'tunely:localHidden:v1'; // { songs: [track id], folders: [folder name] }
+const COVERS_KEY = 'tunely:onlineCovers:v1'; // { [track id]: { u: cover link | 'file' (has its own) | '' (none found), m } }
 const MIN_KEY = 'tunely:localMinLength:v1'; // seconds: shorter files are left out of Songs (0 = the built-in 30 s)
 export const MIN_LENGTH_OPTIONS = [0, 60, 120, 180];
 const RESCAN_MS = 30000; // coming back to the app looks for new songs, at most this often
@@ -48,14 +50,15 @@ function placeOf(where) {
   return { folder, category };
 }
 
+// Titles and artists are tidied (no "(Official Video)", "01 - " or download-site names; utils/songNames.js).
 const toTrack = (f, tags) => {
   const guess = fromFilename(f.filename);
   return {
     ...placeOf(f.path),
     id: `local:${f.id}`,
     file: f.filename,
-    title: tags?.title || guess.title,
-    artist: tags?.artist || guess.artist || 'Unknown artist',
+    title: cleanTitle(tags?.title || guess.title),
+    artist: cleanArtist(tags?.artist) || cleanArtist(guess.artist) || 'Unknown artist',
     album: tags?.album || '',
     url: f.uri,
     artwork: localCover(f.uri), // read from the file when shown (utils/localCover.js)
@@ -115,6 +118,19 @@ export function LocalMusicProvider({ children }) {
     setMinLengthState(s);
     AsyncStorage.setItem(MIN_KEY, String(s)).catch(() => {});
   }, []);
+  // Covers found online for songs without one in the file (components/CoverFinder.js does the looking).
+  const [covers, setCovers] = useState(null); // null until loaded
+  useEffect(() => {
+    AsyncStorage.getItem(COVERS_KEY).then((raw) => setCovers(raw ? JSON.parse(raw) : {})).catch(() => setCovers({}));
+  }, []);
+  const coversSave = useRef(null);
+  const saveCover = useCallback((id, u, m) => setCovers((c) => {
+    const next = { ...(c || {}), [id]: { u, m } };
+    clearTimeout(coversSave.current); // written at most every few seconds
+    coversSave.current = setTimeout(() => AsyncStorage.setItem(COVERS_KEY, JSON.stringify(next)).catch(() => {}), 3000);
+    return next;
+  }), []);
+
   const tracks = useMemo(() => {
     const songs = new Set(hidden.songs);
     const folders = new Set(hidden.folders);
@@ -123,12 +139,14 @@ export function LocalMusicProvider({ children }) {
       .filter((t) => !minLength || t.category !== 'songs' || !(t.duration > 0) || t.duration >= minLength)
       .map((t) => {
         const d = details[t.id];
+        const found = covers?.[t.id];
+        if (found?.u && found.u !== 'file' && found.m === t.added) t = { ...t, artwork: found.u };
         return d ? {
           ...t, title: d.title || t.title, artist: d.artist || 'Unknown artist', album: d.album || '',
           ...(d.artwork ? { artwork: d.artwork, coverOverride: d.artwork } : null), // a cover found online
         } : t;
       });
-  }, [allTracks, hidden, details, minLength]);
+  }, [allTracks, hidden, details, minLength, covers]);
   const statusRef = useRef(status); statusRef.current = status;
   const scanning = useRef(false);
   const lastScan = useRef(0);
@@ -287,7 +305,8 @@ export function LocalMusicProvider({ children }) {
     status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder,
     hiddenSongs, hiddenFolders: hidden.folders, hideSong, hideFolder, unhideSong, unhideFolder,
     setDetails, resetDetails, hasDetails, deleteSong, minLength, setMinLength, importFiles, importUri,
-  }), [status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder, hiddenSongs, hidden, hideSong, hideFolder, unhideSong, unhideFolder,
+    covers, saveCover,
+  }), [covers, saveCover, status, tracks, groups, tracksOf, requestAccess, rescan, changeFolder, hiddenSongs, hidden, hideSong, hideFolder, unhideSong, unhideFolder,
     setDetails, resetDetails, hasDetails, deleteSong, minLength, setMinLength, importFiles, importUri]);
   return <LocalMusicContext.Provider value={value}>{children}</LocalMusicContext.Provider>;
 }

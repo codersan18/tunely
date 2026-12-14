@@ -12,3 +12,10 @@ export function saveThemeChoice(choice) {
 export async function restartApp() {
   window.location.reload();
 }
+
+export function loadPref(key) {
+  try { return localStorage.getItem(`viberoom.${key}`); } catch (e) { return null; }
+}
+export function savePref(key, value) {
+  try { localStorage.setItem(`viberoom.${key}`, value); } catch (e) { /* not saved */ }
+}

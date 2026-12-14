@@ -3,6 +3,7 @@
 // one click); other browsers ask for it each visit. Files are played and read in place: nothing is
 // uploaded or copied.
 import { keepOnly, linkFor } from './localFiles';
+import { tr } from '../i18n';
 
 const canRememberFolder = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
 export const LOCAL_SUPPORTED = typeof document !== 'undefined'
@@ -12,9 +13,9 @@ export const PLACE = {
   title: 'Audio',
   where: 'on this computer',
   icon: 'laptop-outline',
-  intro: 'Play the songs in a music folder on this computer, with their covers and details. They play from the folder; nothing is uploaded or copied.',
+  intro: tr('Play the songs in a music folder on this computer, with their covers and details. They play from the folder; nothing is uploaded or copied.'),
   denied: '',
-  allow: 'Choose your music folder',
+  allow: tr('Choose your music folder'),
   canChangeFolder: true,
 };
 

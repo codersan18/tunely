@@ -16,6 +16,7 @@ import { SOUND_KINDS, setPhoneSound } from '../utils/phoneSounds';
 
 import { toast, confirmAction } from '../utils/platform';
 import { songPageId, openSongPage } from '../utils/songPages';
+import { tr } from '../i18n';
 
 // "..." menu for a song: like, add to playlist, play next, add to queue, cut / ringtone.
 export default function TrackOptions({ track, visible, onClose, playlistId }) {
@@ -65,35 +66,35 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
               label={liked ? 'Remove from Liked Songs' : 'Add to Liked Songs'}
               onPress={() => { toggleLike(track); close(); }}
             />
-            <SheetItem icon="add-circle-outline" label="Add to playlist" onPress={() => setMode('pick')} />
+            <SheetItem icon="add-circle-outline" label={tr("Add to playlist")} onPress={() => setMode('pick')} />
             {inUserPlaylist && (
-              <SheetItem icon="remove-circle-outline" label="Remove from this playlist"
+              <SheetItem icon="remove-circle-outline" label={tr("Remove from this playlist")}
                 onPress={() => { removeFromPlaylist(playlistId, track.id); close(); }} />
             )}
-            <SheetItem icon="play-forward-outline" label="Play next" onPress={() => { playNext(track); toast('Playing next'); close(); }} />
-            <SheetItem icon="list-outline" label="Add to queue" onPress={() => { addToQueue(track); toast('Added to queue'); close(); }} />
+            <SheetItem icon="play-forward-outline" label={tr("Play next")} onPress={() => { playNext(track); toast('Playing next'); close(); }} />
+            <SheetItem icon="list-outline" label={tr("Add to queue")} onPress={() => { addToQueue(track); toast('Added to queue'); close(); }} />
             {!!songPageId(track, 'artist') && (
-              <SheetItem icon="person-outline" label="Go to artist" onPress={() => { const t = track; close(); openSongPage(navigation, t, 'artist'); }} />
+              <SheetItem icon="person-outline" label={tr("Go to artist")} onPress={() => { const t = track; close(); openSongPage(navigation, t, 'artist'); }} />
             )}
             {!!songPageId(track, 'album') && (
-              <SheetItem icon="disc-outline" label="Go to album" onPress={() => { const t = track; close(); openSongPage(navigation, t, 'album'); }} />
+              <SheetItem icon="disc-outline" label={tr("Go to album")} onPress={() => { const t = track; close(); openSongPage(navigation, t, 'album'); }} />
             )}
             {EDITOR_SUPPORTED && (
-              <SheetItem icon="cut-outline" label="Cut / make ringtone" onPress={onEdit} />
+              <SheetItem icon="cut-outline" label={tr("Cut / make ringtone")} onPress={onEdit} />
             )}
             {track.local && EDITOR_SUPPORTED && (
-              <SheetItem icon="notifications-outline" label="Set as ringtone or alarm" onPress={() => setMode('sound')} />
+              <SheetItem icon="notifications-outline" label={tr("Set as ringtone or alarm")} onPress={() => setMode('sound')} />
             )}
             {track.local && (
-              <SheetItem icon="create-outline" label="Edit song details" onPress={() => setEditing(true)} />
+              <SheetItem icon="create-outline" label={tr("Edit song details")} onPress={() => setEditing(true)} />
             )}
             {track.local && (
-              <SheetItem icon="eye-off-outline" label="Hide this song" onPress={() => {
+              <SheetItem icon="eye-off-outline" label={tr("Hide this song")} onPress={() => {
                 hideSong(track.id); toast('Hidden. Show it again in Settings → Hidden songs.'); close();
               }} />
             )}
             {track.local && !!deleteSong && (
-              <SheetItem icon="trash-outline" color={colors.danger} label="Delete from phone" onPress={() => {
+              <SheetItem icon="trash-outline" color={colors.danger} label={tr("Delete from phone")} onPress={() => {
                 const t = track;
                 close();
                 confirmAction('Delete this song?', `"${t.title}" will be deleted from your phone. This can't be undone.`, 'Delete', () => {
@@ -102,12 +103,12 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
               }} />
             )}
             {!!track.songId && (
-              <SheetItem icon="share-social-outline" label="Share" onPress={() => { close(); shareSong(track); }} />
+              <SheetItem icon="share-social-outline" label={tr("Share")} onPress={() => { close(); shareSong(track); }} />
             )}
           </ScrollView>
         ) : mode === 'sound' ? (
           <ScrollView>
-            <Text style={styles.hint}>The whole song plays. To use just part of it, choose "Cut / make ringtone" instead.</Text>
+            <Text style={styles.hint}>{tr("The whole song plays. To use just part of it, choose \"Cut / make ringtone\" instead.")}</Text>
             {Object.entries(SOUND_KINDS).map(([kind, o]) => (
               <SheetItem key={kind} icon={o.icon} label={o.set} onPress={() => {
                 const uri = String(track.id).replace(/^local:/, '');
@@ -118,7 +119,7 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
           </ScrollView>
         ) : (
           <ScrollView>
-            <SheetItem icon="add" label="New playlist" onPress={() => setNaming(true)} />
+            <SheetItem icon="add" label={tr("New playlist")} onPress={() => setNaming(true)} />
             {playlists.map((p) => {
               const has = p.tracks.some((t) => t.id === track.id);
               return (
@@ -134,14 +135,14 @@ export default function TrackOptions({ track, visible, onClose, playlistId }) {
                 />
               );
             })}
-            {!playlists.length && <Text style={styles.hint}>You haven't made any playlists yet.</Text>}
+            {!playlists.length && <Text style={styles.hint}>{tr("You haven't made any playlists yet.")}</Text>}
           </ScrollView>
         )}
       </Sheet>
 
       <NamePrompt
         visible={naming}
-        title="Give your playlist a name"
+        title={tr("Give your playlist a name")}
         onCancel={() => setNaming(false)}
         onConfirm={(name) => {
           const p = createPlaylist(name, track);

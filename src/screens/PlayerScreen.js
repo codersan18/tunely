@@ -26,6 +26,7 @@ import JamSheet from '../components/JamSheet';
 import Visualizer from '../components/Visualizer';
 import { useJam } from '../context/JamContext';
 import { press, tap } from '../utils/haptics';
+import { tr } from '../i18n';
 
 const MAX_ART = 520;
 const WIDE_MAX = 1100;
@@ -118,8 +119,8 @@ function LyricsView({ lyrics, size, position, onSeek, onClose }) {
       {!lyrics ? (
         <View style={styles.lyricsEmpty}>
           <Ionicons name="document-text-outline" size={40} color={colors.textMuted} />
-          <Text style={styles.lyricsNone}>No lyrics for this song.</Text>
-          <Text style={styles.lyricsHint}>Put a .lrc file with the same name next to the song, or save the lyrics in the song's details.</Text>
+          <Text style={styles.lyricsNone}>{tr("No lyrics for this song.")}</Text>
+          <Text style={styles.lyricsHint}>{tr("Put a .lrc file with the same name next to the song, or save the lyrics in the song's details.")}</Text>
         </View>
       ) : (
         <ScrollView ref={scroll} contentContainerStyle={{ paddingVertical: size / 3 }} showsVerticalScrollIndicator={false}>
@@ -213,7 +214,7 @@ export default function PlayerScreen({ navigation }) {
   if (!currentTrack) {
     return (
       <View style={[styles.screen, { alignItems: 'center', justifyContent: 'center' }]}>
-        <Text style={{ color: colors.textMuted }}>Nothing playing</Text>
+        <Text style={{ color: colors.textMuted }}>{tr("Nothing playing")}</Text>
       </View>
     );
   }
@@ -238,7 +239,7 @@ export default function PlayerScreen({ navigation }) {
             <Ionicons name="chevron-down" size={28} color={colors.text} />
           </Pressable>
           <View style={styles.topMeta}>
-            <Text style={styles.topLabel} numberOfLines={1}>{isDownloaded(currentTrack.id) ? 'PLAYING OFFLINE' : 'NOW PLAYING'}</Text>
+            <Text style={styles.topLabel} numberOfLines={1}>{tr(isDownloaded(currentTrack.id) ? 'PLAYING OFFLINE' : 'NOW PLAYING')}</Text>
             {!!currentTrack.album && <Text style={styles.topTitle} numberOfLines={1}>{currentTrack.album}</Text>}
           </View>
           <Pressable onPress={() => setMenu(true)} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="More options">
@@ -256,7 +257,7 @@ export default function PlayerScreen({ navigation }) {
               style={{ transform: [{ translateX: swipeX }, { scale }], opacity: swipeX.interpolate({ inputRange: [-art.size, 0, art.size], outputRange: [0.3, 1, 0.3] }) }}>
               <Pressable onPress={() => setShowLyrics(true)} accessibilityLabel="Cover. Tap to show lyrics"
                 accessibilityHint="Swipe left or right to skip songs"
-                accessibilityActions={[{ name: 'increment', label: 'Next song' }, { name: 'decrement', label: 'Previous song' }]}
+                accessibilityActions={[{ name: 'increment', label: tr("Next song") }, { name: 'decrement', label: tr("Previous song") }]}
                 onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'increment' ? next() : previous())}>
                 <Cover uri={currentTrack.artwork} seed={currentTrack.title} style={[styles.art, { width: art.size, height: art.size }]} />
                 <Visualizer width={art.size} />
@@ -324,16 +325,16 @@ export default function PlayerScreen({ navigation }) {
         </View>
 
         <View style={styles.shortcuts}>
-          <PlayerShortcut icon={showLyrics ? 'document-text' : 'document-text-outline'} label="Lyrics"
+          <PlayerShortcut icon={showLyrics ? 'document-text' : 'document-text-outline'} label={tr("Lyrics")}
             active={showLyrics} onPress={() => setShowLyrics((value) => !value)} />
-          <PlayerShortcut icon="list-outline" label="Queue" onPress={() => navigation.navigate('Queue')} />
-          <PlayerShortcut icon="options-outline" label="Tools" onPress={() => setToolsMenu(true)} />
+          <PlayerShortcut icon="list-outline" label={tr("Queue")} onPress={() => navigation.navigate('Queue')} />
+          <PlayerShortcut icon="options-outline" label={tr("Tools")} onPress={() => setToolsMenu(true)} />
         </View>
         {!!nextPick && (
           <Pressable onPress={() => navigation.navigate('Queue')} style={styles.smartPill} accessibilityRole="button">
             <Ionicons name="sparkles" size={14} color={colors.accent} />
             <Text numberOfLines={1} style={styles.smartText}>
-              Next: {nextPick.title}{vibeLabel(nextPick) ? ` · ${vibeLabel(nextPick)}` : ''}
+              {tr('Next: {title}', { title: nextPick.title })}{vibeLabel(nextPick) ? ` · ${vibeLabel(nextPick)}` : ''}
             </Text>
           </Pressable>
         )}
@@ -343,13 +344,13 @@ export default function PlayerScreen({ navigation }) {
       </SafeAreaView>
       {menu && <TrackOptions track={currentTrack} visible={menu} onClose={() => setMenu(false)} />}
       <Sheet visible={toolsMenu} onClose={() => setToolsMenu(false)}>
-        <Text style={styles.fxTitle}>Playback tools</Text>
+        <Text style={styles.fxTitle}>{tr("Playback tools")}</Text>
         <ScrollView>
           <SheetItem icon="moon-outline" label={sleepMinutes ? `Sleep timer · ${sleepMinutes} min` : sleepAfterTrack ? 'Sleep timer · End of track' : 'Sleep timer'}
             onPress={() => openTool(setSleepMenu)} />
           <SheetItem icon="speedometer-outline" label={`Playback speed · ${shownSpeed}×`} onPress={nextSpeed} />
           {EQ_AVAILABLE && <SheetItem icon="stats-chart-outline" label={eqOn ? 'Equalizer · On' : 'Equalizer'} onPress={() => openTool(setEqMenu)} />}
-          {EFFECTS_AVAILABLE && <SheetItem icon="sparkles-outline" label="Sound effects" onPress={() => openTool(setFxMenu)} />}
+          {EFFECTS_AVAILABLE && <SheetItem icon="sparkles-outline" label={tr("Sound effects")} onPress={() => openTool(setFxMenu)} />}
           <SheetItem icon="people-outline" label={jam ? 'Listen together · Active' : 'Listen together'} onPress={() => openTool(setJamMenu)} />
         </ScrollView>
       </Sheet>
@@ -358,7 +359,7 @@ export default function PlayerScreen({ navigation }) {
       {EQ_AVAILABLE && <EqualizerSheet visible={eqMenu} onClose={() => setEqMenu(false)} />}
       {EFFECTS_AVAILABLE && (
         <Sheet visible={fxMenu} onClose={() => setFxMenu(false)}>
-          <Text style={styles.fxTitle}>Sound effects</Text>
+          <Text style={styles.fxTitle}>{tr("Sound effects")}</Text>
           <ScrollView>
             {SOUND_EFFECTS.map((e) => {
               const on = (effect || 'none') === e.key;

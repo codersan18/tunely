@@ -9,6 +9,7 @@ import { useLocalMusic } from '../context/LocalMusicContext';
 import Sheet, { SheetItem } from './Sheet';
 import NamePrompt from './NamePrompt';
 import { toast } from '../utils/platform';
+import { tr } from '../i18n';
 
 // The bar shown while songs are selected: play them, queue them, add them to a playlist, like or
 // hide them. ✕ (or the back button) stops selecting.
@@ -65,7 +66,7 @@ export default function SelectionBar() {
       </ScrollView>
       <Sheet visible={picking && !naming} onClose={() => setPicking(false)}>
         <ScrollView>
-          <SheetItem icon="add" label="New playlist" onPress={() => setNaming(true)} />
+          <SheetItem icon="add" label={tr("New playlist")} onPress={() => setNaming(true)} />
           {playlists.map((p) => (
             <SheetItem key={p.id} icon="musical-notes-outline" label={`${p.title}  ·  ${p.tracks.length}`} onPress={() => toPlaylist(p)} />
           ))}
@@ -73,7 +74,7 @@ export default function SelectionBar() {
       </Sheet>
       <NamePrompt
         visible={naming}
-        title="New playlist"
+        title={tr("New playlist")}
         onCancel={() => setNaming(false)}
         onConfirm={(name) => { setNaming(false); const p = createPlaylist(name); toPlaylist(p); }}
       />

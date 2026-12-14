@@ -9,6 +9,7 @@ import TrackRow from '../components/TrackRow';
 import Cover from '../components/Cover';
 import VideoThumb, { videoTime } from '../components/VideoThumb';
 import { useVideos } from '../context/VideosContext';
+import { tr } from '../i18n';
 
 // Searches the songs and videos saved on the phone (works offline). With nothing typed: the songs'
 // artists and folders.
@@ -61,13 +62,13 @@ export default function SearchScreen({ navigation }) {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
-      <Text style={styles.h1}>Search</Text>
+      <Text style={styles.h1}>{tr("Search")}</Text>
       <View style={styles.inputWrap}>
         <Ionicons name="search" size={20} color={colors.textMuted} />
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Songs, artists, albums, folders or videos"
+          placeholder={tr("Songs, artists, albums, folders or videos")}
           placeholderTextColor={colors.textDim}
           style={styles.input}
           returnKeyType="search"
@@ -87,14 +88,14 @@ export default function SearchScreen({ navigation }) {
           keyExtractor={(g) => `f-${g.name}`}
           ListHeaderComponent={(
             <View>
-              {groups.artists.length > 0 && <Text style={styles.h2}>Artists</Text>}
+              {groups.artists.length > 0 && <Text style={styles.h2}>{tr("Artists")}</Text>}
               {groups.artists.slice(0, 8).map((a) => (
                 <GroupRow key={a.name} item={a} icon="person" round kind="Artist" onPress={() => open('artist', a.name)} />
               ))}
-              {groups.folders.length > 0 && <Text style={styles.h2}>Folders</Text>}
+              {groups.folders.length > 0 && <Text style={styles.h2}>{tr("Folders")}</Text>}
             </View>
           )}
-          ListEmptyComponent={!groups.artists.length && <EmptyState icon="search-outline" title="Search your music" text={`Songs, artists, albums and folders ${PLACE.where} show up here.`} />}
+          ListEmptyComponent={!groups.artists.length && <EmptyState icon="search-outline" title={tr("Search your music")} text={`Songs, artists, albums and folders ${PLACE.where} show up here.`} />}
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 }}
           renderItem={({ item }) => <GroupRow item={item} icon="folder" kind="Folder" onPress={() => open('folder', item.name)} />}
         />
@@ -109,17 +110,17 @@ export default function SearchScreen({ navigation }) {
             <View style={{ marginBottom: 8 }}>
               {albumHits.map((a) => <GroupRow key={`al-${a.name}`} item={a} icon="disc" kind="Album" onPress={() => open('album', a.name)} />)}
               {artistHits.map((a) => <GroupRow key={`ar-${a.name}`} item={a} icon="person" round kind="Artist" onPress={() => open('artist', a.name)} />)}
-              {videoHits.length > 0 && <Text style={styles.h2}>Videos</Text>}
+              {videoHits.length > 0 && <Text style={styles.h2}>{tr("Videos")}</Text>}
               {shownVideos.map((v, i) => <VideoRow key={v.id} video={v} onPress={() => playVideo(i)} />)}
               {videoHits.length > 3 && !allVideos && (
                 <Pressable onPress={() => setAllVideos(true)} hitSlop={6}>
                   <Text style={styles.more}>{`Show all ${videoHits.length}${videoHits.length === 30 ? '+' : ''} videos`}</Text>
                 </Pressable>
               )}
-              {videoHits.length > 0 && results.length > 0 && <Text style={styles.h2}>Songs</Text>}
+              {videoHits.length > 0 && results.length > 0 && <Text style={styles.h2}>{tr("Songs")}</Text>}
             </View>
           )}
-          ListEmptyComponent={!artistHits.length && !albumHits.length && !videoHits.length && <EmptyState icon="search-outline" title="No matches" text={`Nothing matches "${query.trim()}". Check the spelling or try fewer words.`} />}
+          ListEmptyComponent={!artistHits.length && !albumHits.length && !videoHits.length && <EmptyState icon="search-outline" title={tr("No matches")} text={`Nothing matches "${query.trim()}". Check the spelling or try fewer words.`} />}
           renderItem={({ item }) => <TrackRow track={item} list={results} />}
         />
       )}

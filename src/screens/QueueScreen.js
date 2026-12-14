@@ -10,6 +10,7 @@ import { useLibrary } from '../context/LibraryContext';
 import { vibeLabel } from '../utils/smartShuffle';
 import { toast } from '../utils/platform';
 import EmptyState from '../components/EmptyState';
+import { tr } from '../i18n';
 
 // The queue: what's playing and what comes next. Drag a song by its ≡ handle to move it, swipe a
 // song sideways to take it out, and "Save" keeps the whole queue as a playlist.
@@ -124,9 +125,9 @@ export default function QueueScreen({ navigation }) {
         <Pressable onPress={() => navigation.goBack()} style={styles.topAction} accessibilityRole="button" accessibilityLabel="Close queue">
           <Ionicons name="chevron-down" size={28} color={colors.text} />
         </Pressable>
-        <Text style={styles.heading}>Queue</Text>
+        <Text style={styles.heading}>{tr("Queue")}</Text>
         <Pressable onPress={() => setNaming(true)} style={styles.topAction} disabled={!currentTrack} accessibilityRole="button" accessibilityLabel="Save the queue as a playlist">
-          <Text style={[styles.save, !currentTrack && { opacity: 0.4 }]}>Save</Text>
+          <Text style={[styles.save, !currentTrack && { opacity: 0.4 }]}>{tr("Save")}</Text>
         </Pressable>
       </View>
 
@@ -137,10 +138,10 @@ export default function QueueScreen({ navigation }) {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
         ListHeaderComponent={
           <View>
-            <Text style={styles.section}>Now playing</Text>
-            {currentTrack ? <Row track={currentTrack} active /> : <Text style={styles.empty}>Nothing playing</Text>}
+            <Text style={styles.section}>{tr("Now playing")}</Text>
+            {currentTrack ? <Row track={currentTrack} active /> : <Text style={styles.empty}>{tr("Nothing playing")}</Text>}
             <View style={styles.nextHead}>
-              <Text style={styles.nextTitle}>Next up</Text>
+              <Text style={styles.nextTitle}>{tr("Next up")}</Text>
               <View style={styles.nextActions}>
                 {repeats.length > 0 && (
                   <Pressable onPress={removeRepeats} hitSlop={8} accessibilityLabel="Remove songs that are in the queue twice">
@@ -149,22 +150,22 @@ export default function QueueScreen({ navigation }) {
                 )}
                 {!!upNext.length && (
                   <Pressable onPress={clearUpNext} hitSlop={8}>
-                    <Text style={styles.clear}>Clear</Text>
+                    <Text style={styles.clear}>{tr("Clear")}</Text>
                   </Pressable>
                 )}
               </View>
             </View>
             {smartShuffle ? (
-              <Text style={styles.hint}>Smart shuffle picks songs like the one playing. Tap ✕ on a pick to get a different one.</Text>
+              <Text style={styles.hint}>{tr("Smart shuffle picks songs like the one playing. Tap ✕ on a pick to get a different one.")}</Text>
             ) : shuffle ? (
-              <Text style={styles.hint}>Shuffle is on, so songs play in a random order. Turn it off to play this list in order.</Text>
+              <Text style={styles.hint}>{tr("Shuffle is on, so songs play in a random order. Turn it off to play this list in order.")}</Text>
             ) : !!upNext.length && (
-              <Text style={styles.hint}>Drag ≡ to move a song · swipe a song sideways to remove it</Text>
+              <Text style={styles.hint}>{tr("Drag ≡ to move a song · swipe a song sideways to remove it")}</Text>
             )}
           </View>
         }
         ListEmptyComponent={(
-          <EmptyState icon="list-outline" title="Nothing up next"
+          <EmptyState icon="list-outline" title={tr("Nothing up next")}
             text={'Long-press songs to select them, or use "Play next" / "Add to queue" from any song’s ••• menu.'}
             action="Find songs" onAction={() => { navigation.goBack(); navigation.navigate('Tabs', { screen: 'Search' }); }} />
         )}
@@ -191,7 +192,7 @@ export default function QueueScreen({ navigation }) {
       />
       <NamePrompt
         visible={naming}
-        title="Save the queue as a playlist"
+        title={tr("Save the queue as a playlist")}
         onCancel={() => setNaming(false)}
         onConfirm={saveAsPlaylist}
       />

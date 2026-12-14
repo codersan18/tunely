@@ -6,15 +6,16 @@ import {
 } from 'expo-media-library';
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
+import { tr } from '../i18n';
 
 export const LOCAL_SUPPORTED = Platform.OS === 'android';
 export const PLACE = {
   title: 'Audio',
   where: 'on your phone',
   icon: 'phone-portrait',
-  intro: 'Play the songs saved on your phone: Music, Download, WhatsApp audio and more. They play from your phone; nothing is copied or uploaded.',
-  denied: 'VibeRoom isn\'t allowed to see the music on your phone. Turn on "Music and audio" in Settings → Permissions.',
-  allow: 'Allow access',
+  intro: tr('Play the songs saved on your phone: Music, Download, WhatsApp audio and more. They play from your phone; nothing is copied or uploaded.'),
+  denied: tr('VibeRoom isn\'t allowed to see the music on your phone. Turn on "Music and audio" in Settings → Permissions.'),
+  allow: tr('Allow access'),
   canChangeFolder: false,
 };
 

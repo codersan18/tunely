@@ -5,6 +5,7 @@ import { colors } from '../theme';
 import Sheet from './Sheet';
 import { newerRelease, thisVersion, installUpdateNow, downloadNewApk } from '../utils/newVersion';
 import { appVersion, appCommit } from '../utils/appVersion';
+import { tr } from '../i18n';
 
 const day = (d) => (d ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'unknown');
 
@@ -31,14 +32,14 @@ export default function UpdatesSheet({ visible, onClose }) {
   return (
     <Sheet visible={visible} onClose={onClose}>
       <ScrollView contentContainerStyle={styles.box}>
-        <Text style={styles.title}>App updates</Text>
+        <Text style={styles.title}>{tr("App updates")}</Text>
         <View style={styles.versionBox} accessibilityLabel={`Version ${appVersion}`}>
-          <Text style={styles.versionLabel}>VERSION</Text>
+          <Text style={styles.versionLabel}>{tr("VERSION")}</Text>
           <Text style={styles.version} selectable>{appVersion}</Text>
           {!!appCommit && <Text style={styles.small} selectable>{`Build ${appCommit}`}</Text>}
         </View>
         {!android ? (
-          <Text style={styles.text}>This is the website: it&apos;s always the newest version. Reload the page to get the latest changes.</Text>
+          <Text style={styles.text}>{tr("This is the website: it's always the newest version. Reload the page to get the latest changes.")}</Text>
         ) : (
           <Text style={styles.small}>
             {`Updated ${day(me.builtAt)}${me.fromUpdate ? ' · with the latest small update' : ''}`}
@@ -46,25 +47,25 @@ export default function UpdatesSheet({ visible, onClose }) {
         )}
 
         {android && (<View style={styles.card}>
-          <Text style={styles.h2}>Small updates</Text>
-          <Text style={styles.text}>New features and fixes arrive by themselves when VibeRoom opens. Get one right now:</Text>
+          <Text style={styles.h2}>{tr("Small updates")}</Text>
+          <Text style={styles.text}>{tr("New features and fixes arrive by themselves when VibeRoom opens. Get one right now:")}</Text>
           <Pressable onPress={checkOta} disabled={ota === 'checking' || ota === 'restarting'} style={[styles.btn, styles.ghost]} accessibilityRole="button">
-            {ota === 'checking' ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.ghostText}>Check for updates</Text>}
+            {ota === 'checking' ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.ghostText}>{tr("Check for updates")}</Text>}
           </Pressable>
           {ota === 'none' && <Text style={styles.ok}>✓ You have the latest small update.</Text>}
-          {ota === 'restarting' && <Text style={styles.ok}>Installing… VibeRoom restarts in a moment.</Text>}
-          {ota === 'unsupported' && <Text style={styles.text}>Updates aren&apos;t available in this version (website or development).</Text>}
-          {ota === 'error' && <Text style={styles.warn}>Couldn&apos;t check. Check your internet and try again.</Text>}
+          {ota === 'restarting' && <Text style={styles.ok}>{tr("Installing… VibeRoom restarts in a moment.")}</Text>}
+          {ota === 'unsupported' && <Text style={styles.text}>{tr("Updates aren't available in this version (website or development).")}</Text>}
+          {ota === 'error' && <Text style={styles.warn}>{tr("Couldn't check. Check your internet and try again.")}</Text>}
         </View>)}
 
         {android && (
           <View style={styles.card}>
-            <Text style={styles.h2}>New app version</Text>
+            <Text style={styles.h2}>{tr("New app version")}</Text>
             {release === undefined && <ActivityIndicator color={colors.accent} />}
             {release === 'error' && (
               <>
-                <Text style={styles.warn}>Couldn&apos;t reach GitHub to check.</Text>
-                <Pressable onPress={look} style={[styles.btn, styles.ghost]}><Text style={styles.ghostText}>Try again</Text></Pressable>
+                <Text style={styles.warn}>{tr("Couldn't reach GitHub to check.")}</Text>
+                <Pressable onPress={look} style={[styles.btn, styles.ghost]}><Text style={styles.ghostText}>{tr("Try again")}</Text></Pressable>
               </>
             )}
             {release === null && <Text style={styles.ok}>✓ You have the newest app version.</Text>}
@@ -76,9 +77,9 @@ export default function UpdatesSheet({ visible, onClose }) {
                 </View>
                 {!!release.notes && <Text style={styles.text} numberOfLines={6}>{release.notes}</Text>}
                 <Pressable onPress={downloadNewApk} style={[styles.btn, styles.primary]} accessibilityRole="button">
-                  <Text style={styles.primaryText}>Download and install</Text>
+                  <Text style={styles.primaryText}>{tr("Download and install")}</Text>
                 </Pressable>
-                <Text style={styles.small}>Open the downloaded file to install it. Your liked songs, playlists and downloads stay.</Text>
+                <Text style={styles.small}>{tr("Open the downloaded file to install it. Your liked songs, playlists and downloads stay.")}</Text>
               </>
             )}
           </View>

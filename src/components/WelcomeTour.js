@@ -9,6 +9,7 @@ import { saveThemeChoice, restartApp } from '../utils/themeStore';
 import { wallpaperColors } from '../../modules/audio-editor';
 import { useLocalMusic, LOCAL_SUPPORTED, PLACE } from '../context/LocalMusicContext';
 import { usePlayer } from '../context/PlayerContext';
+import { tr, LANGUAGES, language, setLanguage } from '../i18n';
 
 const KEY = 'viberoom:welcome:v1';
 const TIPS = [
@@ -71,28 +72,38 @@ export default function WelcomeTour({ ready = true }) {
       <LinearGradient colors={[colors.accentDark, colors.bg]} locations={[0, 0.6]} style={{ flex: 1 }}>
         <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1 }}>
         <Pressable onPress={() => finish(false)} style={styles.skip} accessibilityRole="button">
-          <Text style={styles.skipText}>Skip</Text>
+          <Text style={styles.skipText}>{tr("Skip")}</Text>
         </Pressable>
         <ScrollView ref={scroller} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
           onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}>
           {pageView(0, (
             <>
               <Text style={styles.big}>🎧</Text>
-              <Text style={styles.h1} accessibilityRole="header">Welcome to VibeRoom</Text>
-              <Text style={styles.p}>All your music in one place: the songs on your phone, beautifully organised, with lyrics, effects and stats.</Text>
+              <Text style={styles.h1} accessibilityRole="header">{tr("Welcome to VibeRoom")}</Text>
+              <Text style={styles.p}>{tr("All your music in one place: the songs on your phone, beautifully organised, with lyrics, effects and stats.")}</Text>
               {needsAccess ? (
                 <Pressable onPress={local.requestAccess} style={styles.primary} accessibilityRole="button">
-                  <Text style={styles.primaryText}>{local.status === 'denied' ? 'Open settings' : PLACE.allow}</Text>
+                  <Text style={styles.primaryText}>{tr(local.status === 'denied' ? 'Open settings' : PLACE.allow)}</Text>
                 </Pressable>
               ) : local.status === 'ready' ? (
-                <Text style={styles.ok}>✓ Found {local.tracks.length} songs {PLACE.where}</Text>
+                <Text style={styles.ok}>{`✓ ${tr(`Found {n} songs ${PLACE.where}`, { n: local.tracks.length })}`}</Text>
               ) : null}
+              {/* Language: choosing one restarts the app in it (the tour shows again, in that language). */}
+              <View style={styles.langs}>
+                {LANGUAGES.map((l) => (
+                  <Pressable key={l.id} onPress={() => l.id !== language && setLanguage(l.id)}
+                    style={[styles.lang, language === l.id && styles.langOn]} accessibilityRole="button"
+                    accessibilityState={{ selected: language === l.id }} accessibilityLabel={l.english || l.label}>
+                    <Text style={[styles.langText, language === l.id && { color: colors.onAccent }]}>{l.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
             </>
           ))}
           {pageView(1, (
             <>
-              <Text style={styles.h1} accessibilityRole="header">Pick your colours</Text>
-              <Text style={styles.p}>Change them any time in Settings → Theme.</Text>
+              <Text style={styles.h1} accessibilityRole="header">{tr("Pick your colours")}</Text>
+              <Text style={styles.p}>{tr("Change them any time in Settings → Theme.")}</Text>
               <View style={styles.themes}>
                 {themeOptions.map((t) => {
                   const on = current === t.id;
@@ -110,7 +121,7 @@ export default function WelcomeTour({ ready = true }) {
           ))}
           {pageView(2, (
             <>
-              <Text style={styles.h1} accessibilityRole="header">A few tricks</Text>
+              <Text style={styles.h1} accessibilityRole="header">{tr("A few tricks")}</Text>
               {TIPS.map(([icon, title, text]) => (
                 <View key={title} style={styles.tip}>
                   <Ionicons name={icon} size={24} color={colors.accent} />
@@ -122,15 +133,15 @@ export default function WelcomeTour({ ready = true }) {
           {pageView(3, (
             <>
               <Text style={styles.big}>✨</Text>
-              <Text style={styles.h1} accessibilityRole="header">You&apos;re all set</Text>
+              <Text style={styles.h1} accessibilityRole="header">{tr("You're all set")}</Text>
               <Text style={styles.p}>{theme ? 'VibeRoom restarts once to put on your new colours.' : 'Enjoy your music.'}</Text>
               {local.tracks.length > 0 && (
                 <Pressable onPress={() => finish(true)} style={styles.primary} accessibilityRole="button">
-                  <Text style={styles.primaryText}>Shuffle my music</Text>
+                  <Text style={styles.primaryText}>{tr("Shuffle my music")}</Text>
                 </Pressable>
               )}
               <Pressable onPress={() => finish(false)} style={styles.secondary} accessibilityRole="button">
-                <Text style={styles.secondaryText}>Start exploring</Text>
+                <Text style={styles.secondaryText}>{tr("Start exploring")}</Text>
               </Pressable>
             </>
           ))}
@@ -152,6 +163,10 @@ export default function WelcomeTour({ ready = true }) {
 }
 
 const styles = StyleSheet.create({
+  langs: { flexDirection: 'row', gap: 8, marginTop: 28, flexWrap: 'wrap', justifyContent: 'center' },
+  lang: { borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', paddingHorizontal: 16, paddingVertical: 8 },
+  langOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  langText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   skip: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 20 },
   skipText: { color: colors.textMuted, fontWeight: '700', fontSize: 15 },
   page: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', padding: 24, gap: 14 },

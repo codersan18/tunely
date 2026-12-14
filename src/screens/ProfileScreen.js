@@ -14,6 +14,7 @@ import { confirmAction } from '../utils/platform';
 import UpdatesSheet from '../components/UpdatesSheet';
 import { newerRelease } from '../utils/newVersion';
 import { appVersion } from '../utils/appVersion';
+import { tr } from '../i18n';
 
 // The Profile tab: the profile that's listening (picture, name: Home greets with it), Edit and
 // Switch profile, what this profile holds, the account, and Log out.
@@ -61,7 +62,7 @@ export default function ProfileScreen({ navigation }) {
     <LinearGradient colors={[colors.tint, colors.bg]} locations={[0, 0.45]} style={{ flex: 1 }}>
       <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.body}>
-          <Text style={styles.h1} accessibilityRole="header">Profile</Text>
+          <Text style={styles.h1} accessibilityRole="header">{tr("Profile")}</Text>
 
           <View style={styles.card}>
             <ProfileAvatar avatar={profile?.avatar} size={96} photo={user?.image} name={profile?.name || ''} />
@@ -69,7 +70,7 @@ export default function ProfileScreen({ navigation }) {
             <View style={styles.actions}>
               <Pressable onPress={() => setEditing(true)} style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]} accessibilityRole="button">
                 <Ionicons name="create-outline" size={17} color={colors.text} />
-                <Text style={styles.actionText}>Edit profile</Text>
+                <Text style={styles.actionText}>{tr("Edit profile")}</Text>
               </Pressable>
               <Pressable onPress={switchProfile} style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]} accessibilityRole="button">
                 <Ionicons name="people" size={16} color={colors.text} />
@@ -77,9 +78,9 @@ export default function ProfileScreen({ navigation }) {
               </Pressable>
             </View>
             <View style={styles.counts}>
-              <Count value={liked.length} label="Liked" />
+              <Count value={liked.length} label={tr("Liked")} />
               <Count value={playlists.length} label={playlists.length === 1 ? 'Playlist' : 'Playlists'} />
-              <Count value={phoneSongs.length} label="Songs" />
+              <Count value={phoneSongs.length} label={tr("Songs")} />
             </View>
           </View>
 
@@ -90,10 +91,10 @@ export default function ProfileScreen({ navigation }) {
           </Text>
 
           <View style={styles.links}>
-            <Link icon="stats-chart" title="Your VibeRoom" sub="Top songs, artists and listening time" onPress={() => navigation.navigate('Stats')} />
-            <Link icon="settings-outline" title="Settings" sub="Playback, equalizer and data" onPress={() => navigation.navigate('Settings')} />
-            <Link icon="cloud-download-outline" title="App updates" badge={hasNew}
-              sub={hasNew ? `Version ${appVersion} · a new version is ready` : `Version ${appVersion} · check for the latest`}
+            <Link icon="stats-chart" title={tr("Your VibeRoom")} sub={tr("Top songs, artists and listening time")} onPress={() => navigation.navigate('Stats')} />
+            <Link icon="settings-outline" title={tr("Settings")} sub={tr("Playback, equalizer and data")} onPress={() => navigation.navigate('Settings')} />
+            <Link icon="cloud-download-outline" title={tr("App updates")} badge={hasNew}
+              sub={tr(hasNew ? 'Version {v} · a new version is ready' : 'Version {v} · check for the latest', { v: appVersion })}
               onPress={() => setUpdates(true)} />
           </View>
 
@@ -102,19 +103,19 @@ export default function ProfileScreen({ navigation }) {
               <View style={styles.account}>
                 <Ionicons name="mail-outline" size={18} color={colors.textMuted} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.accountLabel}>Account</Text>
+                  <Text style={styles.accountLabel}>{tr("Account")}</Text>
                   <Text numberOfLines={1} style={styles.accountEmail}>{user.email}</Text>
                 </View>
               </View>
               <Pressable onPress={logOut} style={({ pressed }) => [styles.logOut, pressed && { opacity: 0.6 }]} accessibilityRole="button">
                 <Ionicons name="log-out-outline" size={20} color={colors.danger} />
-                <Text style={styles.logOutText}>Log out</Text>
+                <Text style={styles.logOutText}>{tr("Log out")}</Text>
               </Pressable>
             </>
           ) : (
             <Pressable onPress={() => navigation.navigate('SignIn')} style={({ pressed }) => [styles.signIn, pressed && { opacity: 0.6 }]} accessibilityRole="button">
               <Ionicons name="log-in-outline" size={20} color={colors.accent} />
-              <Text style={styles.signInText}>Sign in to sync (optional)</Text>
+              <Text style={styles.signInText}>{tr("Sign in to sync (optional)")}</Text>
             </Pressable>
           )}
         </ScrollView>

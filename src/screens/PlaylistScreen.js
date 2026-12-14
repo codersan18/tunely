@@ -19,6 +19,7 @@ import EmptyState from '../components/EmptyState';
 import { SMART_LISTS } from '../utils/smartLists';
 import { playInfo, monthPlays, artistTotals, onStatsChange } from '../utils/stats';
 import { weeklyListeners } from '../utils/listeners';
+import { tr } from '../i18n';
 
 const formatMB = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
@@ -314,20 +315,20 @@ export default function PlaylistScreen({ route, navigation }) {
       </SafeAreaView>
 
       <Sheet visible={menu} onClose={() => setMenu(false)}>
-        <SheetItem icon="create-outline" label="Rename playlist" onPress={() => { setMenu(false); setRenaming(true); }} />
+        <SheetItem icon="create-outline" label={tr("Rename playlist")} onPress={() => { setMenu(false); setRenaming(true); }} />
         {!!playlist?.tracks?.length && (
-          <SheetItem icon="share-outline" label="Export as .m3u file" onPress={() => {
+          <SheetItem icon="share-outline" label={tr("Export as .m3u file")} onPress={() => {
             setMenu(false);
             exportM3u(playlist.title, playlist.tracks)
               .then((name) => { if (name) toast(`Saved ${name}`); })
               .catch(() => toast("Couldn't save the playlist. Try another folder."));
           }} />
         )}
-        <SheetItem icon="trash-outline" color={colors.danger} label="Delete playlist" onPress={onDelete} />
+        <SheetItem icon="trash-outline" color={colors.danger} label={tr("Delete playlist")} onPress={onDelete} />
       </Sheet>
       <NamePrompt
         visible={renaming}
-        title="Rename playlist"
+        title={tr("Rename playlist")}
         confirmLabel="Save"
         initialValue={playlist.title}
         onCancel={() => setRenaming(false)}

@@ -15,6 +15,7 @@ import { importM3u, matchList } from '../utils/m3u';
 import PasteListPrompt from '../components/PasteListPrompt';
 import { DRIVE_FOLDERS_ENABLED } from '../api/drive';
 import { toast } from '../utils/platform';
+import { tr } from '../i18n';
 
 
 function GradientArt({ icon, from, to }) {
@@ -49,7 +50,7 @@ export default function LibraryScreen({ navigation }) {
     <View>
       <Item
         art={<GradientArt icon="heart" from="#4B2BD6" to={colors.accentLight} />}
-        title="Liked Songs"
+        title={tr("Liked Songs")}
         sub={`Playlist · ${liked.length} songs`}
         onPress={() => open('liked')}
       />
@@ -64,14 +65,14 @@ export default function LibraryScreen({ navigation }) {
       {DRIVE_FOLDERS_ENABLED && (
         <Item
           art={<GradientArt icon="logo-google" from="#1A4C8B" to="#6BB6FF" />}
-          title="Google Drive"
-          sub="Play songs from a shared Drive folder"
+          title={tr("Google Drive")}
+          sub={tr("Play songs from a shared Drive folder")}
           onPress={() => navigation.navigate('Drive')}
         />
       )}
       {LOCAL_SUPPORTED && local.status === 'ready' && (
         <>
-          <Text style={styles.group}>Made for you</Text>
+          <Text style={styles.group}>{tr("Made for you")}</Text>
           {SMART_LISTS.map((l) => (
             <Item key={l.key}
               art={<GradientArt icon={l.icon} from={l.color} to={colors.accentLight} />}
@@ -80,17 +81,17 @@ export default function LibraryScreen({ navigation }) {
               onPress={() => open(`device:smart:${l.key}`)}
             />
           ))}
-          <Text style={styles.group}>More</Text>
+          <Text style={styles.group}>{tr("More")}</Text>
           <Item
             art={<GradientArt icon="copy" from="#5C3A10" to="#FFB86B" />}
-            title="Duplicate songs"
+            title={tr("Duplicate songs")}
             sub={dupes ? `${dupes} ${dupes === 1 ? 'song is' : 'songs are'} saved more than once` : 'No duplicates found'}
             onPress={() => navigation.navigate('Duplicates')}
           />
           <Item
             art={<GradientArt icon="download" from="#1F4D3A" to="#6BFFC0" />}
-            title="Import a playlist"
-            sub="From an .m3u file made by another music player"
+            title={tr("Import a playlist")}
+            sub={tr("From an .m3u file made by another music player")}
             onPress={async () => {
               try {
                 const got = await importM3u(local.tracks);
@@ -107,8 +108,8 @@ export default function LibraryScreen({ navigation }) {
           />
           <Item
             art={<GradientArt icon="clipboard" from="#2A3F6B" to="#8FB1FF" />}
-            title="Paste a list of songs"
-            sub="Make a playlist from a list copied from anywhere"
+            title={tr("Paste a list of songs")}
+            sub={tr("Make a playlist from a list copied from anywhere")}
             onPress={() => setPasting(true)}
           />
           <PasteListPrompt
@@ -129,16 +130,16 @@ export default function LibraryScreen({ navigation }) {
       {EDITOR_SUPPORTED && (
         <Item
           art={<GradientArt icon="cut" from="#6B1F4A" to="#FF8FB1" />}
-          title="Ringtones & edits"
-          sub="Cut songs, change their sound, set ringtones"
+          title={tr("Ringtones & edits")}
+          sub={tr("Cut songs, change their sound, set ringtones")}
           onPress={() => navigation.navigate('Edits')}
         />
       )}
       {VIDEO_TOOLS_SUPPORTED && (
         <Item
           art={<GradientArt icon="film" from="#123A5C" to="#6BC6FF" />}
-          title="Video editor"
-          sub="Trim, cut a part out, remove the sound, rotate"
+          title={tr("Video editor")}
+          sub={tr("Trim, cut a part out, remove the sound, rotate")}
           onPress={() => navigation.navigate('PickVideo')}
         />
       )}
@@ -153,7 +154,7 @@ export default function LibraryScreen({ navigation }) {
       ListFooterComponent={!playlists.length && (
         <Pressable onPress={() => setNaming(true)} style={styles.createRow}>
           <View style={[styles.art, styles.placeholder]}><Ionicons name="add" size={30} color={colors.text} /></View>
-          <Text style={styles.title}>Create a playlist</Text>
+          <Text style={styles.title}>{tr("Create a playlist")}</Text>
         </Pressable>
       )}
       contentContainerStyle={styles.list}
@@ -171,7 +172,7 @@ export default function LibraryScreen({ navigation }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <View style={styles.top}>
-        <Text style={styles.h1} accessibilityRole="header">Your Library</Text>
+        <Text style={styles.h1} accessibilityRole="header">{tr("Your Library")}</Text>
         <View style={styles.topIcons}>
           <Pressable onPress={() => navigation.navigate('Stats')} style={styles.topButton} accessibilityRole="button" accessibilityLabel="Your VibeRoom">
             <Ionicons name="stats-chart-outline" size={21} color={colors.textMuted} />
@@ -187,7 +188,7 @@ export default function LibraryScreen({ navigation }) {
       {content}
       <NamePrompt
         visible={naming}
-        title="Give your playlist a name"
+        title={tr("Give your playlist a name")}
         onCancel={() => setNaming(false)}
         onConfirm={(name) => {
           const p = createPlaylist(name);
