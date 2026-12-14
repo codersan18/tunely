@@ -15,7 +15,7 @@ export const SLEEP_FADE_OPTIONS = [0, 30, 120, 300];
 //   crossfade:   seconds the end of a song overlaps the start of the next (0 = off)
 //   resumeLong:  long audio files (recordings, audiobooks) carry on where they were stopped
 export const CROSSFADE_OPTIONS = [0, 2, 4, 6, 8, 12];
-const DEFAULTS = { transitions: 0, dataSaver: false, speed: 1, eqOn: false, eqBands: [0, 0, 0, 0, 0], sleepFade: 30, crossfade: 0, resumeLong: true, levelOn: false, lock: 'off', resumeOnConnect: true, effect: 'none',
+const DEFAULTS = { transitions: 0, dataSaver: false, speed: 1, eqOn: false, eqBands: [0, 0, 0, 0, 0], sleepFade: 30, crossfade: 0, resumeLong: true, levelOn: false, levelSongs: true, skipSilence: true, lock: 'off', resumeOnConnect: true, effect: 'none',
   visualizer: false, sleepDetect: false, lockLyrics: false, findCovers: true, alarm: { on: false, h: 7, m: 0, source: 'liked' } };
 //   visualizer:  moving bars over the cover in the player (needs the microphone permission)
 //   findCovers:  look up covers online for songs without one (components/CoverFinder.js)
@@ -23,6 +23,8 @@ const DEFAULTS = { transitions: 0, dataSaver: false, speed: 1, eqOn: false, eqBa
 //   sleepDetect: at night, fade out and pause when the phone hasn't moved for 15 minutes
 //   alarm:       wake up to music: { on, h, m, source: 'liked' | 'shuffle' | playlist id }
 //   effect:      sound effect for songs as they play (utils/soundEffects.js): 'none', 'slowed', ...
+//   levelSongs:  loud songs are turned down to match the rest (each song measured once, utils/loudness.js)
+//   skipSilence: skip silent starts and endings; the crossfade starts where the music really ends
 //   resumeOnConnect: carry on playing when headphones, a Bluetooth speaker or the car connect
 //   lock:        'off' | 'app' (fingerprint/PIN to open the app) | 'hidden' (only to see hidden songs)
 

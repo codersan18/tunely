@@ -737,4 +737,10 @@ export default {
   "{n} different songs. Always looking for something new.": "{n} வெவ்வேறு பாடல்கள். எப்போதும் புதியதைத் தேடுபவர்.",
   "{n} hours of music this year. Headphones never off.": "இந்த ஆண்டு {n} மணிநேர இசை. ஹெட்ஃபோன் எப்போதும் காதில்.",
   "{p}% of your listening": "நீங்கள் கேட்டதில் {p}%",
+  "Also evens out loud and quiet moments inside a song while it plays, good for noisy places. Needs Android 9 or newer.": "பாடல் ஒலிக்கும்போது அதனுள் உள்ள சத்தமான, மெல்லிய பகுதிகளையும் சமன் செய்கிறது; சத்தமான இடங்களுக்கு நல்லது. Android 9 அல்லது அதற்குப் பிந்தையது தேவை.",
+  "Even out loud and quiet parts": "சத்தமான, மெல்லிய பகுதிகளைச் சமன் செய்",
+  "Loud songs are turned down to match the rest, so you don't keep reaching for the volume. Each song is measured once, the first time it plays.": "சத்தமான பாடல்கள் மற்றவற்றுக்கு இணையாகக் குறைக்கப்படும், அதனால் ஒலியளவை அடிக்கடி மாற்ற வேண்டியதில்லை. ஒவ்வொரு பாடலும் முதல் முறை ஒலிக்கும்போது ஒருமுறை அளக்கப்படும்.",
+  "Same volume for every song": "எல்லாப் பாடல்களுக்கும் ஒரே ஒலியளவு",
+  "Silent starts and endings of songs are skipped, and the crossfade begins where the music really ends.": "பாடல்களின் தொடக்கத்திலும் முடிவிலும் உள்ள அமைதி தவிர்க்கப்படும்; இசை உண்மையில் முடியும் இடத்தில் கிராஸ்ஃபேட் தொடங்கும்.",
+  "Skip silence": "அமைதியைத் தவிர்",
 };

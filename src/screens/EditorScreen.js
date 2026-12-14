@@ -14,6 +14,7 @@ import { SOUND_KINDS, SAVE_OPTIONS, SAVE_NOTE, setPhoneSound } from '../utils/ph
 import { toast } from '../utils/platform';
 import { EQ_PRESETS, FLAT, presetName } from '../utils/eqPresets';
 import { tr } from '../i18n';
+import { holdMeasuring } from '../utils/loudness';
 
 // Audio editor: cut a song, shape its sound, and save it on the phone as a ringtone, alarm,
 // notification sound or just a new file. Everything runs on the phone (modules/audio-editor).
@@ -84,6 +85,9 @@ export default function EditorScreen({ navigation, route }) {
   const params = { gainDb, eq, fadeInMs: fadeIn, fadeOutMs: fadeOut };
   const paramsRef = useRef(params); paramsRef.current = params;
   const previewing = preview !== null;
+
+  // Song measuring for the player waits while the editor reads the file (utils/loudness.js).
+  useEffect(() => { holdMeasuring(true); return () => holdMeasuring(false); }, []);
 
   // Read the song: its length and loudness outline.
   const load = useCallback(() => {

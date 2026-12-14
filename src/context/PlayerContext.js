@@ -17,6 +17,7 @@ import { songKey } from '../utils/songKey';
 import { PLAYLIST_OPTIONS, applyEq, applyLevel, applyDataSaver, onPlayerStatus, applyEffect, effectRate, EFFECTS_AVAILABLE,
   setCarQueue, onCarPick } from '../utils/playerExtras';
 import { effectOf } from '../utils/soundEffects';
+import { measureSong, songLevel, gainOf } from '../utils/loudness';
 import { savedPosition, savePosition, isLong, loadBookSpeeds, bookSpeedOf, onBookSpeedChange } from '../utils/longAudio';
 import { toast } from '../utils/platform';
 import { formatTime } from '../theme';
@@ -39,6 +40,16 @@ const PLAY_SECONDS = 30;             // listening this long (or half a short son
 let qidCounter = 0;
 const toEntry = (track, extra) => ({ ...track, ...extra, qid: `q${++qidCounter}` });
 
+// Where a song's music really ends (before a silent outro), once it has been measured (utils/loudness.js).
+function musicEnd(entry, dur, on) {
+  const l = on && entry && songLevel(entry.id);
+  if (!l || !dur || !Number.isFinite(dur) || Math.abs(l.d - dur) > 2 || dur - l.e < 1) return dur;
+  return l.e + 0.3;
+}
+// Equal-power curves: as one song fades out and the other fades in, the music stays equally loud.
+const fadeOutCurve = (x) => Math.cos(Math.min(1, Math.max(0, x)) * Math.PI / 2);
+const fadeInCurve = (x) => Math.sin(Math.min(1, Math.max(0, x)) * Math.PI / 2);
+
 // Lock screen: covers of songs on the phone are added once read from the file (see below).
 const metaOf = (t) => ({
   title: t.title, artist: t.artist, albumTitle: t.album || undefined,
@@ -59,7 +70,7 @@ const metaOf = (t) => ({
 export function PlayerProvider({ children }) {
   const { playableSource, addRecent } = useLibrary();
   const { songs } = useCatalog();
-  const { transitions, dataSaver, speed, eqOn, eqBands, sleepFade, crossfade, resumeLong, levelOn, resumeOnConnect, effect } = useSettings();
+  const { transitions, dataSaver, speed, eqOn, eqBands, sleepFade, crossfade, resumeLong, levelOn, resumeOnConnect, effect, levelSongs, skipSilence } = useSettings();
   const network = useNetworkState();
 
   // The native playlist. One for the whole app session: after a playback error, play() prepares it
@@ -220,13 +231,16 @@ export function PlayerProvider({ children }) {
   // A few seconds before a song ends, a second player carries on its last seconds, fading out, while
   // the main playlist moves to the next song and fades it in. So the queue, the lock screen and
   // everything else keep following the main playlist as usual.
+  // It starts where the music ends (not at a silent outro), and both songs follow equal-power curves,
+  // updated many times a second for a smooth blend.
   const tail = useRef(null); // { qid, player, started }
-  const fadeInQid = useRef(null); // the song that started under a crossfade
+  const fadeIn = useRef(null); // { qid, len }: the song that started under a crossfade, and over how many seconds
   const stopTail = useCallback(() => {
     const t = tail.current;
     tail.current = null;
     if (!t) return;
     clearTimeout(t.timer);
+    clearInterval(t.ticker);
     try { t.sub?.remove(); } catch (e) { /* gone */ }
     try { t.player.pause(); t.player.release(); } catch (e) { /* gone */ }
   }, []);
@@ -241,7 +255,8 @@ export function PlayerProvider({ children }) {
     const at = playlist.currentIndex;
     const entry = native.current[at];
     if (!entry || dur < crossfade * 3 || native.current.length < at + 2) return;
-    const left = dur - pos;
+    const end = musicEnd(entry, dur, skipSilence);
+    const left = end - pos;
     if (left > crossfade + 5 || left < 1) return;
     if (t?.started) return;
     // Load the second player a few seconds early, so it can start at once.
@@ -266,12 +281,23 @@ export function PlayerProvider({ children }) {
       p.play();
     } catch (e) { stopTail(); return; }
     t.started = true;
-    fadeInQid.current = native.current[at + 1]?.qid || null;
+    const after = native.current[at + 1];
+    fadeIn.current = after ? { qid: after.qid, len: from, at: Date.now() } : null;
+    const fadeTail = (rest) => {
+      if (rest <= 0.15) { if (tail.current === t) stopTail(); return; }
+      try { p.volume = startVolume * fadeOutCurve(1 - rest / from); } catch (e) { /* gone */ }
+    };
     t.sub = p.addListener('playbackStatusUpdate', (s) => {
-      const rest = (s.duration || dur) - (s.currentTime || 0);
-      if (s.didJustFinish || rest <= 0.15) { if (tail.current === t) stopTail(); return; }
-      try { p.volume = Math.max(0, Math.min(startVolume, startVolume * (rest / from))); } catch (e) { /* gone */ }
+      if (s.didJustFinish) { if (tail.current === t) stopTail(); return; }
+      fadeTail(end - (s.currentTime || 0));
     });
+    // The status above comes twice a second: this keeps both fades smooth in between.
+    t.ticker = setInterval(() => {
+      let at2 = 0;
+      try { at2 = p.currentTime || 0; } catch (e) { return; }
+      fadeTail(end - at2);
+      if (tail.current === t) setVolume(volumeAt.current(playlist.currentTime || 0, Infinity));
+    }, 80);
     t.timer = setTimeout(() => { if (tail.current === t) stopTail(); }, (from + 3) * 1000);
     nextRef.current?.();
   }, [status.currentTime, status.playing]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -538,35 +564,79 @@ export function PlayerProvider({ children }) {
     try { playlist.volume = v; } catch (e) { /* ignore */ }
   }, [playlist]);
 
-  useEffect(() => {
-    if (!status.playing) { setVolume(1); return; }
+  // The volume right now: fades (sleep timer, wake-up, crossfade, transitions) times the song's level.
+  const volumeAt = useRef(null);
+  volumeAt.current = (pos, dur) => {
     let v = 1;
-    if (sleepAt) {
-      const left = sleepAt - Date.now();
-      if (left <= 0) { // works with the screen off, unlike a timer
-        playlist.pause();
-        setSleepAt(null);
-        setVolume(1);
-        return;
-      }
-      if (sleepFade > 0) v = Math.min(v, left / (sleepFade * 1000)); // fade out over the chosen time
-    }
+    if (sleepAt && sleepFade > 0) v = Math.min(v, (sleepAt - Date.now()) / (sleepFade * 1000)); // fade out over the chosen time
     if (wakeFade.current) {
       const f = (Date.now() - wakeFade.current.start) / wakeFade.current.ms;
       if (f >= 1) wakeFade.current = null; else v = Math.min(v, Math.max(0.05, f));
     }
-    const dur = status.duration || 0;
-    const pos = status.currentTime || 0;
     const entryNow = native.current[playlist.currentIndex];
-    if (crossfade > 0 && entryNow && entryNow.qid === fadeInQid.current) {
-      if (pos < crossfade) v = Math.min(v, Math.max(0.05, pos / crossfade)); // fading in under the crossfade
-      else fadeInQid.current = null;
+    const f = fadeIn.current;
+    if (crossfade > 0 && entryNow && f && entryNow.qid === f.qid) {
+      const lead = skipSilence ? (songLevel(entryNow.id)?.s || 0) : 0; // its silent start gets skipped
+      const x = (pos - lead) / f.len;
+      if (x < 1) { f.seen = true; v = Math.min(v, Math.max(0.05, fadeInCurve(x))); } // fading in under the crossfade
+      else if (f.seen || Date.now() - f.at > (f.len + 3) * 1000) fadeIn.current = null;
+      else v = Math.min(v, 0.05); // just switched: the player still reports the last song's position
     }
     if (!crossfade && transitions > 0 && dur > transitions * 4 && repeat !== 'one') {
-      v = Math.min(v, Math.max(0.05, pos / (transitions / 2)), Math.max(0.05, (dur - pos) / transitions));
+      const end = musicEnd(entryNow, dur, skipSilence);
+      v = Math.min(v, Math.max(0.05, pos / (transitions / 2)), Math.max(0.05, (end - pos) / transitions));
     }
-    setVolume(Math.max(0, Math.min(1, v)));
-  }, [status.currentTime, status.playing, sleepAt, transitions, repeat, sleepFade, crossfade]); // eslint-disable-line react-hooks/exhaustive-deps
+    // "Same volume for every song": loud songs are turned down to the level of the rest.
+    const gain = levelSongs && entryNow ? gainOf(entryNow.id) : 1;
+    return Math.max(0, Math.min(1, v)) * gain;
+  };
+
+  // A new song: set its volume straight away, before its first status update.
+  useEffect(() => {
+    if (currentQid) setVolume(volumeAt.current(playlist.currentTime || 0, Infinity));
+  }, [currentQid]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const introDone = useRef(null); // the entry whose silent start was already skipped
+  const outroDone = useRef(null); // the entry whose silent ending was already skipped
+  useEffect(() => {
+    const entryNow = native.current[playlist.currentIndex];
+    if (!status.playing) {
+      // Paused (or between two songs): back to the song's own level, unless it is fading in.
+      if (!(fadeIn.current && entryNow && fadeIn.current.qid === entryNow.qid)) setVolume(levelSongs && entryNow ? gainOf(entryNow.id) : 1);
+      return;
+    }
+    if (sleepAt && sleepAt - Date.now() <= 0) { // works with the screen off, unlike a timer
+      playlist.pause();
+      setSleepAt(null);
+      setVolume(1);
+      return;
+    }
+    const dur = status.duration || 0;
+    const pos = status.currentTime || 0;
+
+    // Measure this song and the next one (once each) for levelling and silence skipping.
+    if (levelSongs || skipSilence) {
+      if (entryNow) measureSong(entryNow.id, sourceOf(entryNow)?.uri);
+      const after = native.current[playlist.currentIndex + 1];
+      if (after) measureSong(after.id, sourceOf(after)?.uri);
+    }
+
+    // Skip silence at the start and the end of the song.
+    const l = skipSilence && entryNow && songLevel(entryNow.id);
+    if (l && dur && Math.abs(l.d - dur) <= 2) {
+      if (introDone.current !== entryNow.qid && pos < 1.5) {
+        introDone.current = entryNow.qid;
+        if (l.s - pos > 0.6) playlist.seekTo(l.s - 0.2).catch(() => {});
+      }
+      if (outroDone.current !== entryNow.qid && dur - l.e > 2 && pos > l.e + 0.5 && dur - pos > 1
+        && repeat !== 'one' && !sleepAfterTrack && !tail.current?.started && playlist.currentIndex < playlist.trackCount - 1) {
+        outroDone.current = entryNow.qid;
+        nextRef.current?.();
+        return;
+      }
+    }
+    setVolume(volumeAt.current(pos, dur));
+  }, [status.currentTime, status.playing, sleepAt, transitions, repeat, sleepFade, crossfade, levelSongs, skipSilence]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A playback error (the network dropped, or the song's file is gone): try the same song again a
   // moment later, from the same spot. If it fails again, move on to the next song. After a few songs

@@ -359,7 +359,7 @@ function ThemePicker() {
 }
 
 export default function SettingsScreen({ navigation }) {
-  const { transitions, dataSaver, speed, eqOn, eqBands, crossfade, resumeLong, levelOn, resumeOnConnect, visualizer, sleepDetect, lockLyrics, findCovers, set } = useSettings();
+  const { transitions, dataSaver, speed, eqOn, eqBands, crossfade, resumeLong, levelOn, levelSongs, skipSilence, resumeOnConnect, visualizer, sleepDetect, lockLyrics, findCovers, set } = useSettings();
   const [eqMenu, setEqMenu] = useState(false);
 
   return (
@@ -397,6 +397,13 @@ export default function SettingsScreen({ navigation }) {
             </>
           )}
 
+          <SwitchRow style={{ marginTop: 18 }} title={tr('Same volume for every song')}
+            sub={tr("Loud songs are turned down to match the rest, so you don't keep reaching for the volume. Each song is measured once, the first time it plays.")}
+            value={levelSongs !== false} onChange={(v) => set({ levelSongs: v })} />
+          <SwitchRow style={{ marginTop: 18 }} title={tr('Skip silence')}
+            sub={tr('Silent starts and endings of songs are skipped, and the crossfade begins where the music really ends.')}
+            value={skipSilence !== false} onChange={(v) => set({ skipSilence: v })} />
+
           {DEVICES_SUPPORTED && (
             <View style={[styles.switchRow, { marginTop: 18 }]}>
               <View style={{ flex: 1 }}>
@@ -415,8 +422,8 @@ export default function SettingsScreen({ navigation }) {
           {LEVEL_AVAILABLE && (
             <View style={[styles.switchRow, { marginTop: 18 }]}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.rowTitle}>{tr("Even out volume")}</Text>
-                <Text style={styles.rowSub}>{tr("Quiet and loud songs play at a similar volume, so you don't keep changing it. Needs Android 9 or newer.")}</Text>
+                <Text style={styles.rowTitle}>{tr('Even out loud and quiet parts')}</Text>
+                <Text style={styles.rowSub}>{tr('Also evens out loud and quiet moments inside a song while it plays, good for noisy places. Needs Android 9 or newer.')}</Text>
               </View>
               <Switch
                 value={levelOn}

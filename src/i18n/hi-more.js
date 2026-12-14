@@ -737,4 +737,10 @@ export default {
   "{n} different songs. Always looking for something new.": "{n} अलग गाने। हमेशा कुछ नया ढूँढते हुए।",
   "{n} hours of music this year. Headphones never off.": "इस साल {n} घंटे संगीत। हेडफ़ोन कभी नहीं उतरे।",
   "{p}% of your listening": "आपके सुनने का {p}%",
+  "Also evens out loud and quiet moments inside a song while it plays, good for noisy places. Needs Android 9 or newer.": "गाना चलते समय उसके अंदर के तेज़ और धीमे हिस्सों को भी बराबर करता है, शोर वाली जगहों के लिए अच्छा। Android 9 या नया चाहिए।",
+  "Even out loud and quiet parts": "तेज़ और धीमे हिस्से बराबर करें",
+  "Loud songs are turned down to match the rest, so you don't keep reaching for the volume. Each song is measured once, the first time it plays.": "तेज़ गानों की आवाज़ बाकी गानों जितनी कर दी जाती है, ताकि आपको बार-बार वॉल्यूम न बदलना पड़े। हर गाना पहली बार चलने पर एक बार मापा जाता है।",
+  "Same volume for every song": "हर गाने की एक जैसी आवाज़",
+  "Silent starts and endings of songs are skipped, and the crossfade begins where the music really ends.": "गानों की शुरुआत और अंत की खामोशी छोड़ दी जाती है, और क्रॉसफ़ेड वहीं से शुरू होता है जहाँ संगीत सच में खत्म होता है।",
+  "Skip silence": "खामोशी छोड़ें",
 };
