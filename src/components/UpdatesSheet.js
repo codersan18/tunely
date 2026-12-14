@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import Sheet from './Sheet';
 import { newerRelease, thisVersion, installUpdateNow, downloadNewApk } from '../utils/newVersion';
+import { appVersion, appCommit } from '../utils/appVersion';
 
 const day = (d) => (d ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'unknown');
 
@@ -31,11 +32,16 @@ export default function UpdatesSheet({ visible, onClose }) {
     <Sheet visible={visible} onClose={onClose}>
       <ScrollView contentContainerStyle={styles.box}>
         <Text style={styles.title}>App updates</Text>
+        <View style={styles.versionBox} accessibilityLabel={`Version ${appVersion}`}>
+          <Text style={styles.versionLabel}>VERSION</Text>
+          <Text style={styles.version} selectable>{appVersion}</Text>
+          {!!appCommit && <Text style={styles.small} selectable>{`Build ${appCommit}`}</Text>}
+        </View>
         {!android ? (
           <Text style={styles.text}>This is the website: it&apos;s always the newest version. Reload the page to get the latest changes.</Text>
         ) : (
           <Text style={styles.small}>
-            {`This version: ${day(me.builtAt)}${me.fromUpdate ? ' (with the latest small update)' : ''}`}
+            {`Updated ${day(me.builtAt)}${me.fromUpdate ? ' · with the latest small update' : ''}`}
           </Text>
         )}
 
@@ -86,6 +92,9 @@ const styles = StyleSheet.create({
   box: { padding: 18, gap: 12 },
   title: { color: colors.text, fontSize: 18, fontWeight: '800', textAlign: 'center' },
   small: { color: colors.textMuted, fontSize: 12, textAlign: 'center' },
+  versionBox: { alignItems: 'center', gap: 2 },
+  versionLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  version: { color: colors.accent, fontSize: 28, fontWeight: '900' },
   card: { backgroundColor: colors.surfaceHigh, borderRadius: 12, padding: 14, gap: 10 },
   h2: { color: colors.text, fontSize: 15, fontWeight: '800' },
   text: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },

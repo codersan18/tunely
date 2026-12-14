@@ -21,6 +21,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the whole history, to count commits for the version number
+
+      # Version number shown in the app (Profile, App updates): 1.0.<commits on main>, plus the
+      # short commit. The same commit gives the same number in the update, the APK and the website.
+      - name: Version number
+        run: |
+          echo "EXPO_PUBLIC_BUILD=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+          echo "EXPO_PUBLIC_COMMIT=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
@@ -37,4 +46,4 @@ jobs:
       - name: Publish update to the preview channel
         env:
           MESSAGE: ${{ github.event.head_commit.message || 'Manual update' }}
-        run: eas update --channel preview --platform android --environment preview --non-interactive --message "$(echo "$MESSAGE" | head -n 1)"
+        run: eas update --channel preview --platform android --environment preview --non-interactive --message "1.0.$EXPO_PUBLIC_BUILD · $(echo "$MESSAGE" | head -n 1)"

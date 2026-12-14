@@ -13,6 +13,7 @@ import ProfileEditor from '../components/ProfileEditor';
 import { confirmAction } from '../utils/platform';
 import UpdatesSheet from '../components/UpdatesSheet';
 import { newerRelease } from '../utils/newVersion';
+import { appVersion } from '../utils/appVersion';
 
 // The Profile tab: the profile that's listening (picture, name: Home greets with it), Edit and
 // Switch profile, what this profile holds, the account, and Log out.
@@ -92,7 +93,7 @@ export default function ProfileScreen({ navigation }) {
             <Link icon="stats-chart" title="Your VibeRoom" sub="Top songs, artists and listening time" onPress={() => navigation.navigate('Stats')} />
             <Link icon="settings-outline" title="Settings" sub="Playback, equalizer and data" onPress={() => navigation.navigate('Settings')} />
             <Link icon="cloud-download-outline" title="App updates" badge={hasNew}
-              sub={hasNew ? 'A new version is ready to install' : 'Check for and install the latest version'}
+              sub={hasNew ? `Version ${appVersion} · a new version is ready` : `Version ${appVersion} · check for the latest`}
               onPress={() => setUpdates(true)} />
           </View>
 

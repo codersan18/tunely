@@ -20,6 +20,7 @@ import { STILLNESS_SUPPORTED, wallpaperColors } from '../../modules/audio-editor
 import { STILL_MINUTES } from '../components/SleepDetector';
 import { ALARM_SUPPORTED, scheduleAlarm, openAlarmSettings, alarmLabel } from '../utils/wakeAlarm';
 import { useLibrary } from '../context/LibraryContext';
+import { appVersionLong } from '../utils/appVersion';
 
 function Section({ title, children }) {
   return (
@@ -500,11 +501,9 @@ export default function SettingsScreen({ navigation }) {
           <Link icon="stats-chart" title="Your VibeRoom" sub="Your top songs, artists and listening time" onPress={() => navigation.navigate('Stats')} />
         </Section>
 
-        {!!Updates.runtimeVersion && (
-          <Text style={styles.version}>
-            VibeRoom · build {Updates.runtimeVersion.slice(0, 7)}{Updates.updateId ? ` · update ${Updates.updateId.slice(0, 8)}` : ''}
-          </Text>
-        )}
+        <Text style={styles.version} selectable>
+          {`VibeRoom ${appVersionLong}`}{Updates.runtimeVersion ? ` · runtime ${Updates.runtimeVersion.slice(0, 7)}` : ''}
+        </Text>
       </ScrollView>
       {EQ_AVAILABLE && <EqualizerSheet visible={eqMenu} onClose={() => setEqMenu(false)} />}
     </SafeAreaView>
