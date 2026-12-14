@@ -155,7 +155,7 @@ Only upload music you own or have permission to share: everyone who installs the
 
 ### Building the APK on GitHub
 
-`.github/workflows/build-apk.yml` builds the APK on GitHub's Linux machines instead of EAS Build. It's free, and the result is always a clean build. Run it from **Actions → Build APK → Run workflow** and type what's new. It builds the APK, checks it's signed with the app's key and has the runtime that updates are published for, and publishes the GitHub release, as `scripts/release-apk.mjs` does for EAS builds. A build takes about 20–30 minutes.
+`.github/workflows/build-apk.yml` builds the APK on GitHub's Linux machines instead of EAS Build. It's free, and the result is always a clean build. It runs by itself on every push to `main`, but only builds when the app's native part changed (no release has this runtime yet); otherwise it stops after a minute, since the change reaches phones as an app update. Automatic builds are released with the commit titles since the last release as notes. It can also be run by hand from **Actions → Build APK → Run workflow** (always builds; type what's new). It builds the APK, checks it's signed with the app's key and has the runtime that updates are published for, and publishes the GitHub release, as `scripts/release-apk.mjs` does for EAS builds. A build takes about 20–30 minutes.
 
 It needs the signing key EAS has been using; without it, phones refuse to install the new APK over the old one. One-time setup, in a terminal in this folder:
 

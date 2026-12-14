@@ -1,5 +1,8 @@
 # Builds the Android APK on GitHub (instead of EAS Build) and publishes it as a GitHub release.
-# Run it by hand: Actions → Build APK → Run workflow.
+#
+# Runs by itself on every push to main, but only builds when the app's native part changed (its
+# runtime fingerprint has no release yet): plain code changes reach phones as app updates and need
+# no APK. It can also be run by hand: Actions → Build APK → Run workflow (always builds).
 #
 # Needs these repository secrets: the same signing key EAS used, so the new APK installs over the
 # old one (see README → "Building the APK on GitHub"):
@@ -10,6 +13,14 @@
 name: Build APK
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'backend/**'
+      - 'scripts/**'
+      - '.github/workflows/optimize.yml'
+      - '.github/workflows/storage-alert.yml'
   workflow_dispatch:
     inputs:
       notes:
@@ -33,7 +44,42 @@ env:
   EXPECTED_CERT: adafe55a8a5db982d5f37908212706c89852e48d42f71f53e165c728efe3b3ef
 
 jobs:
+  # Is an APK needed? On a push: only if no release has this commit's runtime fingerprint yet.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      needed: ${{ steps.decide.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Already released?
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "push" ]; then echo "needed=true" >> "$GITHUB_OUTPUT"; echo "Started by hand: building."; exit 0; fi
+          HASH=$(npx expo-updates fingerprint:generate --platform android | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).hash))")
+          echo "Runtime: $HASH"
+          if gh release list --repo "${{ github.repository }}" --limit 50 --json tagName -q '.[].tagName' | while read t; do gh release view "$t" --repo "${{ github.repository }}" --json body -q .body; done | grep -q "runtime: $HASH"; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            echo "### No APK needed" >> "$GITHUB_STEP_SUMMARY"
+            echo "The native part didn't change: this push reaches phones as an app update." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            echo "### Native part changed: building a new APK" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -155,13 +201,19 @@ jobs:
 
       # Same release format as scripts/release-apk.mjs: the hidden runtime line is what installed apps
       # compare against to show "New version available" (src/utils/newVersion.js).
+      # Automatic builds (push) are always released, with the changes since the last release as notes.
       - name: Publish the release
-        if: ${{ inputs.release }}
+        if: ${{ github.event_name == 'push' || inputs.release }}
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ inputs.notes }}
           RUNTIME: ${{ steps.fp.outputs.hash }}
         run: |
+          if [ -z "$NOTES" ]; then
+            LAST=$(gh release list --limit 1 --json tagName -q '.[0].tagName')
+            NOTES=$( (git log --no-merges --format='- %s' "$LAST..HEAD" 2>/dev/null || git log -1 --format='- %s') | head -n 20)
+            [ -z "$NOTES" ] && NOTES='Fixes and improvements'
+          fi
           if gh release list --limit 50 --json tagName -q '.[].tagName' | while read t; do gh release view "$t" --json body -q .body; done | grep -q "runtime: $RUNTIME"; then
             echo "An APK with runtime $RUNTIME is already released; nothing to publish."
             exit 0
