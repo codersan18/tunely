@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, FlatList, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -133,14 +133,6 @@ export default function LibraryScreen({ navigation }) {
           title={tr("Ringtones & edits")}
           sub={tr("Cut songs, change their sound, set ringtones")}
           onPress={() => navigation.navigate('Edits')}
-        />
-      )}
-      {EDITOR_SUPPORTED && Platform.OS === 'android' && Platform.Version >= 29 && (
-        <Item
-          art={<GradientArt icon="download" from="#174838" to="#49C8A5" />}
-          title={tr("Import audio or video")}
-          sub={tr("Paste an MP4 or MP3 link, or choose a file")}
-          onPress={() => navigation.navigate('MediaImport')}
         />
       )}
       {VIDEO_TOOLS_SUPPORTED && (
