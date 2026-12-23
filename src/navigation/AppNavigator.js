@@ -17,6 +17,7 @@ import SettingsScreen from '../screens/SettingsScreen';
 import StatsScreen from '../screens/StatsScreen';
 import RequestScreen from '../screens/RequestScreen';
 import EditorScreen from '../screens/EditorScreen';
+import MediaImportScreen from '../screens/MediaImportScreen';
 import EditsScreen from '../screens/EditsScreen';
 import PickSongScreen from '../screens/PickSongScreen';
 import ProfileScreen from '../screens/ProfileScreen';
@@ -139,6 +140,11 @@ export default function AppNavigator() {
           name="PickSong"
           component={PickSongScreen}
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
+        <Root.Screen
+          name="MediaImport"
+          component={MediaImportScreen}
+          options={{ presentation: 'modal', animation: 'slide_from_bottom', gestureEnabled: false }}
         />
         <Root.Screen
           name="VideoPlayer"
