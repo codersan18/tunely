@@ -8,6 +8,7 @@ import { useCatalog } from './CatalogContext';
 import { useSettings } from './SettingsContext';
 import { useLocalMusic } from './LocalMusicContext';
 import { pickSimilar } from '../utils/smartShuffle';
+import { duplicateSongKeys, newShuffleRound, recordShuffleTrack, shuffleCandidates } from '../utils/shuffleRound';
 import { isLocalCover, lockScreenCover } from '../utils/localCover';
 import { addListen } from '../utils/stats';
 import { scoped } from '../utils/profileScope';
@@ -127,54 +128,55 @@ export function PlayerProvider({ children }) {
   }, []);
 
   // ---- smart shuffle state ----
-  const played = useRef([]);          // song ids played this session, newest first
   const skipped = useRef(new Set());  // songs skipped early this session
   const context = useRef(new Set());  // ids of the list the user started playing from
-  const [smartNext, setSmartNext] = useState(null);
+  const shuffleRound = useRef(null);
+  const [shufflePick, setShufflePick] = useState(null);
   const [smartSeed, setSmartSeed] = useState(0); // bump to pick again
-  const [randomNext, setRandomNext] = useState(null);
+
+  const copyKeys = useMemo(() => duplicateSongKeys(localTracks), [localTracks]);
+  const shuffleKey = useCallback((t) => t.songId ? `song:${t.songId}` : copyKeys.get(t.id) || t.id, [copyKeys]);
 
   // Smart shuffle picks from the list the person started playing (e.g. all the songs on the phone),
   // so it never wanders off into other songs.
   const playable = useMemo(() => {
-    const fromList = [...context.current].map((id) => latest.get(id)).filter(Boolean);
+    const queued = new Map(queue.map((t) => [t.id, t]));
+    const fromList = [...context.current].map((id) => latest.get(id) || queued.get(id)).filter(Boolean);
     return fromList.length > 1 ? fromList : localTracks.filter((t) => t.category === 'songs');
   }, [latest, localTracks, queue]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!smart || !currentTrack) { setSmartNext(null); return; }
-    // Every song in the list plays once before any song comes back.
-    const avoid = new Set([...played.current.slice(0, Math.max(1, playable.length - 1)), ...skipped.current]);
-    const pick = pickSimilar(currentTrack, playable, { avoid, context: context.current });
-    setSmartNext(pick ? toEntry(pick, { smart: true }) : null);
-  }, [smart, currentTrack?.qid, playable, smartSeed]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Shuffle: every song in the queue plays once, in random order, before any song repeats.
-  // `heard` holds the queue entries already played in this round.
-  const heard = useRef(new Set());
-  useEffect(() => { heard.current = new Set(currentTrack ? [currentTrack.qid] : []); }, [shuffleMode]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!shuffle || !currentTrack || queue.length < 2) { setRandomNext(null); return; }
-    heard.current.add(currentTrack.qid);
-    let left = queue.filter((t) => !heard.current.has(t.qid));
-    if (!left.length) { // the whole list has played: start a new round
-      heard.current = new Set([currentTrack.qid]);
-      left = queue.filter((t) => t.qid !== currentTrack.qid);
+    if (!currentTrack) return;
+    const round = shuffleRound.current ??= newShuffleRound();
+    recordShuffleTrack(round, currentTrack, shuffleKey);
+    if (shuffleMode === 'off') return;
+    const after = queue[index + 1];
+    let entry = after?.manual && !round.manual.has(after.qid) ? after : null;
+    if (!entry) {
+      const pool = shuffleCandidates(round, currentTrack, smart ? playable : queue, shuffleKey, smart ? skipped.current : null);
+      if (smart) {
+        const pick = pickSimilar(currentTrack, pool, { context: context.current });
+        if (pick) entry = toEntry(pick, { smart: true, manual: false });
+      } else {
+        entry = pool[Math.floor(Math.random() * pool.length)] || null;
+      }
     }
-    setRandomNext(left[Math.floor(Math.random() * left.length)]);
-  }, [shuffle, currentTrack?.qid, queue.length]); // eslint-disable-line react-hooks/exhaustive-deps
+    setShufflePick({ from: currentTrack.qid, mode: shuffleMode, queue, entry });
+  }, [currentTrack, index, queue, playable, shuffleMode, shuffleKey, smart, smartSeed]);
+
+  const shuffleNext = shufflePick && shufflePick.from === currentTrack?.qid && shufflePick.mode === shuffleMode && shufflePick.queue === queue
+    ? shufflePick.entry : null;
+  const smartNext = smart && shuffleNext?.smart && !shuffleNext.manual ? shuffleNext : null;
 
   // The one song that should play after this one.
   const plannedNext = useMemo(() => {
     if (!currentTrack || sleepAfterTrack) return null;
+    if (shuffleMode !== 'off') return shuffleNext;
     const after = queue[index + 1];
-    if (after?.manual) return after;     // "Play next" / "Add to queue" always come first
-    if (smart) return smartNext;
-    if (shuffle) return randomNext;
     if (after) return after;
     if (repeat === 'all' && queue.length) return queue[0];
     return null;
-  }, [currentTrack, sleepAfterTrack, queue, index, smart, smartNext, shuffle, randomNext, repeat]);
+  }, [currentTrack, sleepAfterTrack, queue, index, shuffleMode, shuffleNext, repeat]);
 
   // ---- native playlist helpers ----
   const truncateAfter = useCallback((pos) => {
@@ -352,7 +354,6 @@ export function PlayerProvider({ children }) {
   useEffect(() => {
     if (!currentTrack) return;
     addRecent(currentTrack);
-    played.current = [currentTrack.id, ...played.current.filter((id) => id !== currentTrack.id)].slice(0, 5000);
     try {
       const meta = metaOf(fresh(currentTrack));
       if (!lockScreenOn.current) {
@@ -684,7 +685,7 @@ export function PlayerProvider({ children }) {
     }
     const source = list && list.length ? list : [track];
     context.current = new Set(source.map((t) => t.id));
-    heard.current = new Set(); // a new list: a new shuffle round
+    shuffleRound.current = null;
     const newQueue = source.map((t) => toEntry(fresh(t)));
     const i = source.findIndex((t) => t.id === track.id);
     setQueue(newQueue);
@@ -703,6 +704,10 @@ export function PlayerProvider({ children }) {
 
   const next = useCallback(() => {
     if (!currentTrack) return;
+    if (!sleepAfterTrack && shuffleMode !== 'off') {
+      const ready = native.current[playlist.currentIndex + 1];
+      if (ready?.qid !== plannedNext?.qid || (!plannedNext && queue.length > 1)) return;
+    }
     if (playlist.currentIndex < playlist.trackCount - 1) {
       playlist.next();
       followNative();
@@ -711,7 +716,7 @@ export function PlayerProvider({ children }) {
     } else {
       playlist.seekTo(0).catch(() => {});
     }
-  }, [currentTrack, playlist, followNative, queue.length, index]);
+  }, [currentTrack, playlist, followNative, queue.length, index, plannedNext, shuffleMode, sleepAfterTrack]);
   nextRef.current = next;
 
   const previous = useCallback(() => {
